@@ -73,7 +73,7 @@ class _EquipmentGrid extends StatelessWidget {
       itemBuilder: (context, i) {
         final equipment = catalog.equipment[i];
         return Material(
-          color: AppColors.surface,
+          color: AppColors.surfaceAlt,
           borderRadius: BorderRadius.circular(16),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
@@ -100,7 +100,9 @@ class _EquipmentGrid extends StatelessWidget {
                   ),
                   Text(
                     '${equipment.id} · ${_codeRange(equipment)}',
-                    style: text.bodySmall?.copyWith(color: AppColors.muted),
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
                   ),
                 ],
               ),

@@ -1,0 +1,158 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+
+import '../domain/session.dart';
+
+/// Sessions, sets and cardio under `users/{uid}` (spec 5.2). Every write is
+/// fire-and-forget with a client-side ID, so logging works offline and the
+/// UI never waits for the server (spec 2.2).
+class SessionRepository {
+  SessionRepository(this._db);
+
+  final FirebaseFirestore _db;
+
+  DocumentReference<Map<String, dynamic>> _user(String uid) =>
+      _db.collection('users').doc(uid);
+
+  CollectionReference<Map<String, dynamic>> _sessions(String uid) =>
+      _user(uid).collection('sessions');
+
+  CollectionReference<Map<String, dynamic>> _sets(String uid) =>
+      _user(uid).collection('sets');
+
+  /// Newest first.
+  Stream<List<SessionInfo>> watchRecentSessions(String uid, {int limit = 14}) =>
+      _sessions(uid)
+          .orderBy('date', descending: true)
+          .limit(limit)
+          .snapshots()
+          .map(
+            (q) => [
+              for (final d in q.docs)
+                SessionInfo.fromJson(d.id, _plain(d.data())),
+            ],
+          );
+
+  /// Every set logged on or after [date] (`YYYY-MM-DD`).
+  Stream<List<LoggedSet>> watchSetsSince(String uid, String date) => _sets(uid)
+      .where('date', isGreaterThanOrEqualTo: date)
+      .snapshots()
+      .map(
+        (q) => [for (final d in q.docs) LoggedSet.fromJson(_plain(d.data()))],
+      );
+
+  /// Sets of the most recent earlier session of [exerciseCode], for auto-fill
+  /// and the progression suggestion. Reads the cache first, so it also
+  /// answers offline.
+  Future<List<LoggedSet>> lastSessionSets(
+    String uid,
+    String exerciseCode, {
+    required String excludeSessionId,
+  }) async {
+    final query = _sets(uid)
+        .where('exerciseCode', isEqualTo: exerciseCode)
+        .orderBy('performedAt', descending: true)
+        .limit(20);
+    final QuerySnapshot<Map<String, dynamic>> snapshot;
+    try {
+      snapshot = await query.snapshots().first;
+    } on FirebaseException {
+      return const [];
+    }
+    final sets = [
+      for (final d in snapshot.docs) LoggedSet.fromJson(_plain(d.data())),
+    ].where((s) => s.sessionId != excludeSessionId).toList();
+    if (sets.isEmpty) return const [];
+    final latest = sets.first.sessionId;
+    return sets.where((s) => s.sessionId == latest).toList()
+      ..sort((a, b) => a.setNumber.compareTo(b.setNumber));
+  }
+
+  void startSession(
+    String uid, {
+    required String sessionId,
+    required String date,
+    required String dayId,
+    required String title,
+    required DateTime now,
+  }) {
+    unawaited(
+      _sessions(uid).doc(sessionId).set({
+        'date': date,
+        'dayId': dayId,
+        'title': title,
+        'startedAt': Timestamp.fromDate(now),
+        'finishedAt': null,
+        'swaps': <String, String>{},
+        'note': null,
+      }),
+    );
+  }
+
+  /// Writes all sets of one exercise in one batch. Set IDs are derived from
+  /// the session, exercise and set number, so logging an exercise again
+  /// overwrites it instead of duplicating it.
+  void logExercise(
+    String uid, {
+    required String sessionId,
+    required String date,
+    required String exerciseCode,
+    required List<SetEntry> sets,
+    required DateTime now,
+  }) {
+    final batch = _db.batch();
+    for (final (i, entry) in sets.indexed) {
+      final number = i + 1;
+      batch.set(_sets(uid).doc('${sessionId}_${exerciseCode}_$number'), {
+        'sessionId': sessionId,
+        'date': date,
+        // Client time keeps the order correct while offline.
+        'performedAt': Timestamp.fromDate(now.add(Duration(seconds: i))),
+        'exerciseCode': exerciseCode,
+        'setNumber': number,
+        'weightKg': entry.weightKg,
+        'reps': entry.reps,
+        'rir': null,
+      });
+    }
+    unawaited(batch.commit());
+  }
+
+  void logCardio(
+    String uid, {
+    required String sessionId,
+    required String date,
+    required String exerciseCode,
+    required int minutes,
+    double? incline,
+    double? speedKmh,
+  }) {
+    unawaited(
+      _user(uid).collection('cardio').doc('${sessionId}_$exerciseCode').set({
+        'sessionId': sessionId,
+        'date': date,
+        'exerciseCode': exerciseCode,
+        'minutes': minutes,
+        'incline': incline,
+        'speedKmh': speedKmh,
+        'distanceKm': null,
+      }),
+    );
+  }
+
+  void finishSession(String uid, String sessionId, DateTime now) {
+    unawaited(
+      _sessions(uid)
+          .doc(sessionId)
+          .update({'finishedAt': Timestamp.fromDate(now)}),
+    );
+  }
+
+  /// Firestore [Timestamp]s become [DateTime]s, so the domain models stay
+  /// free of Firestore types.
+  static Map<String, dynamic> _plain(Map<String, dynamic> data) => {
+    for (final e in data.entries)
+      e.key: e.value is Timestamp ? (e.value as Timestamp).toDate() : e.value,
+  };
+}

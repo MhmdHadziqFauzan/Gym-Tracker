@@ -325,15 +325,16 @@ users/{uid}/program_days/{dayId}  -- dayId = 'mon'..'sun'
     { exerciseCode, sets, repsMin, repsMax, restSeconds }
   ]
 
-users/{uid}/sessions/{sessionId}
+users/{uid}/sessions/{sessionId}   -- sessionId = tanggal 'YYYY-MM-DD' (1 sesi per hari, bisa dilanjutkan)
   date: 'YYYY-MM-DD'
   dayId: string
+  title: string                    -- salinan judul hari (untuk laporan/riwayat)
   startedAt: Timestamp
   finishedAt: Timestamp | null
   swaps: { '001': '003' }          -- ganti variasi, hanya untuk sesi ini
   note: string | null
 
-users/{uid}/sets/{setId}           -- koleksi datar agar query per gerakan mudah
+users/{uid}/sets/{setId}           -- koleksi datar agar query per gerakan mudah; setId = '{sessionId}_{kode}_{noSet}' (catat ulang = timpa)
   sessionId: string
   date: 'YYYY-MM-DD'
   performedAt: Timestamp
@@ -343,7 +344,7 @@ users/{uid}/sets/{setId}           -- koleksi datar agar query per gerakan mudah
   reps: int | null
   rir: int | null                  -- opsional, 0-4
 
-users/{uid}/cardio/{cardioId}
+users/{uid}/cardio/{cardioId}     -- cardioId = '{sessionId}_{kode}'
   sessionId: string | null
   date: 'YYYY-MM-DD'
   exerciseCode: string             -- 061-063
@@ -434,7 +435,17 @@ pub fn exercise_stats(sets: Vec<SetRecord>) -> ExerciseStats;        // beban ma
 pub fn weekly_summary(sessions: Vec<SessionRecord>, sets: Vec<SetRecord>) -> Vec<WeekSummary>; // jumlah sesi & volume per minggu
 pub fn validate_backup(json: String) -> Result<BackupSummary, BackupError>;
 pub fn migrate_backup(json: String) -> Result<String, BackupError>;  // ke schemaVersion terbaru
+pub fn session_choices(plan: Vec<PlanItem>, done_codes: Vec<String>) -> SessionChoices; // pemilih alat sesi (2026-12-23)
 ```
+
+Aturan `session_choices` (ditambahkan 2026-12-23 atas permintaan pemilik: pengguna boleh memilih alat karena alat bisa sedang dipakai orang, tapi awal sesi tidak boleh sembarangan):
+
+1. Gerakan cardio dikeluarkan (treadmill punya langkah sendiri di akhir). Kode ganda diabaikan.
+2. Sampai `min(2, jumlah compound hari itu)` gerakan compound selesai, hanya gerakan compound yang boleh dipilih. Berlaku juga untuk pilihan gerakan di satu alat (misal Cable Station hari Jumat: 007 boleh, 017/018 terkunci).
+3. Setelah itu semua gerakan tersisa boleh dipilih, urutan bebas.
+4. Gerakan pertama yang boleh (urut program) = `Recommended`, begitu juga alatnya.
+5. Alat `Done` jika semua gerakannya selesai, `Locked` jika tidak ada gerakan tersisa yang boleh.
+6. `hint` berisi teks petunjuk berbahasa Indonesia untuk UI.
 
 Aturan `suggest_next`:
 
@@ -469,20 +480,20 @@ Catatan implementasi (M2, 2026-12-23):
 
 0. **Login**: tombol "Masuk dengan Google". Katalog tetap bisa dibuka tanpa login.
    - **Mode simulasi (hanya build debug)**: kolom username (default "Fauzan") tanpa password, untuk uji di emulator. Memakai Firebase Anonymous Auth + `displayName`; data terikat ke instalasi itu dan terpisah dari akun Google. Tidak muncul di build rilis (`kDebugMode`).
-1. **Hari Ini** (tab utama)
-   - Judul hari dan daftar gerakan hari itu, dengan gambar alat kecil (tampak depan), set x rep, dan status selesai.
-   - Tombol "Mulai Latihan".
-2. **Sesi Latihan**
-   - Satu gerakan per layar. Susunan layar dari atas ke bawah:
-     1. **Header**: gambar alat kecil (tampak depan) + nama alat.
-     2. **Tengah**: gambar gerakan (dengan orang), kode gerakan (misal `022`), nama gerakan, dan target set x reps.
-     3. **Bawah**: input beban + reps per set dan tombol "Selesai Set".
-   - **Animasi pergantian alat** (lihat 8.1) diputar setiap kali gerakan berikutnya memakai alat yang berbeda.
-   - Input beban dan reps per set, **terisi otomatis dari sesi terakhir** gerakan yang sama.
-   - Tombol besar "Selesai Set" langsung menyimpan set dan memulai **timer rest** sesuai `restSeconds` (bunyi atau getar saat habis).
-   - Tombol "Ganti Variasi": menukar ke gerakan lain di alat yang sama (misal 001 ke 003). Hanya untuk sesi itu (`swaps`).
-   - Ringkasan beban terakhir dan saran progresi dari Rust (`suggest_next`).
-   - Di akhir: form treadmill (menit, incline, speed, jarak km), lalu tombol "Selesai".
+1. **Hari Ini** (tab utama, diperbarui 2026-12-23)
+   - Sapaan + tanggal, indikator sinkron, menu Keluar.
+   - Strip minggu Sen-Min: hari ini disorot lime, hari yang sudah latihan diberi titik.
+   - **Kartu "Latihan hari ini"**: judul hari, jumlah gerakan/set/treadmill, deretan gambar alat, ring progres (selesai/total), tombol besar "Mulai latihan" / "Lanjutkan latihan" / "Lihat ringkasan". Hari rest: kartu "Hari istirahat".
+   - Ringkasan "Minggu ini" (sesi, set, kg volume) dan **"Laporan terakhir"**: 5 sesi terakhir (tanggal, judul, gerakan, set, volume).
+2. **Sesi Latihan** (layar penuh, alur diperbarui 2026-12-23 atas permintaan pemilik)
+   1. **Pilih alat dulu**: kartu alat hari itu (dikelompokkan per alat). Status dari Rust `session_choices` (bagian 6): "MULAI DI SINI", tersedia, "NANTI" (terkunci), "SELESAI". Petunjuk di atas (misal "Mulai dengan 2 gerakan compound selagi tenaga penuh"). Tombol "Selesaikan sesi".
+   2. **Animasi alat** (8.1): gambar alat muncul di tengah, lalu mengecil ke header di samping nama alat.
+   3. **Tengah**: pilihan gerakan hari itu di alat tersebut (jika lebih dari 1, misal Cable Station), lalu gambar gerakan, kode, nama, catatan.
+   4. **Bawah**: target set × reps, chip saran progresi Rust (`suggest_next`, tap = alasan), catatan sesi terakhir, input beban (−/+ sesuai langkah beban alat, tap angka = ketik), reps per set (−/+), lalu **geser kiri→kanan untuk simpan**.
+   5. Setelah geser: semua set gerakan itu ditulis sekaligus (fire-and-forget). Jika masih ada gerakan yang boleh di alat yang sama → pilihan gerakan (crossfade); jika tidak → kembali ke pilih alat.
+   6. Semua gerakan selesai → **treadmill** (menit, incline, speed terisi dari program; geser untuk simpan atau "Lewati") → **ringkasan** (gerakan, set, volume, durasi) dan sesi ditandai selesai (`finishedAt`).
+   - Isi otomatis: beban dari saran Rust (Increase/Hold/Deload; gerakan baru = langkah beban terkecil); reps = reps sesi terakhir jika beban ditahan, selain itu batas bawah rentang (deload: batas atas, set dikurangi).
+   - **Belum dikerjakan** (bagian M3 berikutnya): timer rest + notifikasi per set, "Ganti Variasi" (`swaps`), input RIR, uji mode pesawat.
 3. **Riwayat**: daftar sesi per tanggal, buka detail set.
 4. **Progres**: grafik berat badan, grafik beban maksimum / e1RM per gerakan, jumlah sesi per minggu (data dihitung oleh Rust).
 5. **Katalog**: daftar alat (gambar alat tampak depan), lalu detail alat berisi variasi gerakan lengkap dengan kode dan gambar gerakannya. Foto asli bisa dibuka dengan tap. Ada pencarian berdasarkan kode atau nama. Membuka detail alat memakai animasi yang sama (8.1).
@@ -512,6 +523,12 @@ Aturan:
 - Jika gerakan berikutnya memakai **alat yang sama** (termasuk "Ganti Variasi"), langkah 1-2 dilewati. Hanya gambar gerakan yang berganti (crossfade).
 - Ikuti pengaturan "kurangi animasi" di sistem (`MediaQuery.disableAnimations`). Jika aktif, cukup crossfade singkat.
 - Implementasi di Flutter: `AnimationController` + `Hero`/overlay untuk perpindahan ke header. Sebaiknya prototipe dulu sebelum dipakai di semua layar.
+
+### 8.1a Gaya visual (2026-12-23)
+
+- Palet dari pemilik: primary `#CCFF00`, on-primary `#0A0A0A`, surface `#0F1115`, surface-alt `#181B21`, surface-muted `#2A2F38`, on-surface `#F0F2F5`, on-surface-variant `#9CA3AF`, border `#22262E`, error `#FF3B30`, chart-1..5 `#CCFF00 #A3CC00 #7A9900 #526600 #293300`. Token di `lib/app/theme.dart`.
+- Referensi: mockup app fitness gelap + neon lime dari pemilik dan awesome-mobile-design-md (`midnight-pro`): permukaan berlapis tanpa bayangan berat, kartu radius 20, tombol pil, tekan = scale 0.97.
+- Gerak: 150/220/420 ms, easeOutCubic / easeInOutCubicEmphasized, tidak memantul. Daftar masuk bertahap (stagger 55 ms). Semua animasi menghormati "kurangi animasi".
 
 ### 8.2 Umum
 

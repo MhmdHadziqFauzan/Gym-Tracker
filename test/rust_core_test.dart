@@ -7,7 +7,6 @@
 library;
 
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -15,25 +14,11 @@ import 'package:gymtracker/src/rust/api/backup.dart';
 import 'package:gymtracker/src/rust/api/model.dart';
 import 'package:gymtracker/src/rust/api/progression.dart';
 import 'package:gymtracker/src/rust/api/stats.dart';
-import 'package:gymtracker/src/rust/frb_generated.dart';
 
-String _hostLibraryPath() {
-  final name = Platform.isWindows
-      ? 'gym_core.dll'
-      : Platform.isMacOS
-      ? 'libgym_core.dylib'
-      : 'libgym_core.so';
-  return 'rust/target/debug/$name';
-}
+import 'support/rust_host.dart';
 
 void main() {
-  setUpAll(() async {
-    final path = _hostLibraryPath();
-    if (!File(path).existsSync()) {
-      fail('Missing $path. Run `cargo build` in rust/ first.');
-    }
-    await RustLib.init(externalLibrary: ExternalLibrary.open(path));
-  });
+  setUpAll(initRustHost);
 
   final machine = LoadConfig(
     loadType: LoadType.selectorized,

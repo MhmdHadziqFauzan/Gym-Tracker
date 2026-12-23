@@ -6,9 +6,12 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../data/auth_repository.dart';
 import '../data/seed_repository.dart';
+import '../data/session_repository.dart';
 import '../data/user_repository.dart';
 import '../domain/catalog.dart';
+import '../domain/format.dart';
 import '../domain/program.dart';
+import '../domain/session.dart';
 
 final seedRepositoryProvider = Provider<SeedRepository>(
   (ref) => SeedRepository(rootBundle),
@@ -37,9 +40,73 @@ final userRepositoryProvider = Provider<UserRepository>(
 
 /// Today's program day of the signed-in user, live from Firestore (cache
 /// first, so it also works offline).
+/// The current date. A provider so tests can pin it.
+final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
+
+final uidProvider = Provider<String?>(
+  (ref) => ref.watch(authStateProvider.select((user) => user.value?.uid)),
+);
+
+/// Today's program day of the signed-in user, live from Firestore (cache
+/// first, so it also works offline).
 final todayProgramProvider = StreamProvider<ProgramDaySnapshot?>((ref) {
-  final uid = ref.watch(authStateProvider.select((user) => user.value?.uid));
+  final uid = ref.watch(uidProvider);
   if (uid == null) return Stream.value(null);
-  final dayId = ProgramDay.dayIdForWeekday(DateTime.now().weekday);
+  final today = ref.watch(clockProvider)();
+  final dayId = ProgramDay.dayIdForWeekday(today.weekday);
   return ref.watch(userRepositoryProvider).watchProgramDay(uid, dayId);
+});
+
+final sessionRepositoryProvider = Provider<SessionRepository>(
+  (ref) => SessionRepository(FirebaseFirestore.instance),
+);
+
+final userSettingsProvider = StreamProvider<UserSettings>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const UserSettings());
+  return ref.watch(userRepositoryProvider).watchSettings(uid);
+});
+
+/// Today's session ID: the date (one session per day, spec 5.2).
+final todaySessionIdProvider = Provider<String>(
+  (ref) => formatIsoDate(ref.watch(clockProvider)()),
+);
+
+/// The latest sessions, newest first.
+final recentSessionsProvider = StreamProvider<List<SessionInfo>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(sessionRepositoryProvider).watchRecentSessions(uid);
+});
+
+/// Sets of the last 4 weeks: the home report, the week strip and the sets
+/// of today's session all come from this one listener.
+final recentSetsProvider = StreamProvider<List<LoggedSet>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  final today = ref.watch(clockProvider)();
+  final since = formatIsoDate(
+    mondayOf(today).subtract(const Duration(days: 21)),
+  );
+  return ref.watch(sessionRepositoryProvider).watchSetsSince(uid, since);
+});
+
+/// Exercise codes already logged in today's session.
+final todayDoneCodesProvider = Provider<Set<String>>((ref) {
+  final id = ref.watch(todaySessionIdProvider);
+  final sets = ref.watch(recentSetsProvider).value ?? const [];
+  return {
+    for (final s in sets)
+      if (s.sessionId == id) s.exerciseCode,
+  };
+});
+
+/// Today's session document, if it was started.
+final todaySessionProvider = Provider<SessionInfo?>((ref) {
+  final id = ref.watch(todaySessionIdProvider);
+  final sessions = ref.watch(recentSessionsProvider).value ?? const [];
+  for (final s in sessions) {
+    if (s.id == id) return s;
+  }
+  return null;
 });

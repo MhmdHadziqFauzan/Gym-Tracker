@@ -4,6 +4,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../domain/program.dart';
+import '../domain/session.dart';
 
 /// A program day read from Firestore, with its sync state (spec 2.2).
 class ProgramDaySnapshot {
@@ -80,6 +81,14 @@ class UserRepository {
               hasPendingWrites: doc.metadata.hasPendingWrites,
             );
           });
+
+  Stream<UserSettings> watchSettings(String uid) => _userDoc(uid)
+      .snapshots()
+      .map(
+        (doc) => UserSettings.fromJson(
+          doc.data()?['settings'] as Map<String, dynamic>?,
+        ),
+      );
 
   /// `YYYY-MM-DD` in the device time zone.
   static String formatDate(DateTime date) =>

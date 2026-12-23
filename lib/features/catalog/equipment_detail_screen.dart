@@ -56,7 +56,7 @@ class EquipmentDetailScreen extends ConsumerWidget {
           Text(
             '${equipment.id} · ${equipment.loadType.label} · '
             '${exercises.length} gerakan',
-            style: text.bodyMedium?.copyWith(color: AppColors.muted),
+            style: text.bodyMedium?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           for (final exercise in exercises)
@@ -86,7 +86,7 @@ class _ExerciseCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     return Card(
-      color: AppColors.surface,
+      color: AppColors.surfaceAlt,
       margin: const EdgeInsets.only(bottom: 12),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -100,12 +100,12 @@ class _ExerciseCard extends StatelessWidget {
             const SizedBox(height: 12),
             Row(
               children: [
-                _Chip(exercise.code, color: AppColors.lime),
+                _Chip(exercise.code, color: AppColors.primary),
                 const SizedBox(width: 8),
-                _Chip(exercise.kind.label, color: AppColors.muted),
+                _Chip(exercise.kind.label, color: AppColors.onSurfaceVariant),
                 if (loadType != equipmentLoadType) ...[
                   const SizedBox(width: 8),
-                  _Chip(loadType.label, color: AppColors.accent),
+                  _Chip(loadType.label, color: AppColors.primaryDim),
                 ],
               ],
             ),
@@ -114,7 +114,9 @@ class _ExerciseCard extends StatelessWidget {
             const SizedBox(height: 4),
             Text(
               exercise.note,
-              style: text.bodyMedium?.copyWith(color: AppColors.muted),
+              style: text.bodyMedium?.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
           ],
         ),

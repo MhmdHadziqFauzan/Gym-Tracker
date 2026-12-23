@@ -1,27 +1,204 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Colors shared with the illustrations (see tools/illustrations/geom.mjs).
+/// Palette chosen by the owner (2026-12-23): neon lime on near-black.
 abstract final class AppColors {
-  static const background = Color(0xFF1A1D23);
-  static const surface = Color(0xFF262A31);
-  static const lime = Color(0xFFC6E23A);
-  static const accent = Color(0xFFFF6B3D);
-  static const muted = Color(0xFF8A9099);
+  static const primary = Color(0xFFCCFF00);
+  static const onPrimary = Color(0xFF0A0A0A);
+
+  /// Second chart step, for secondary accents.
+  static const primaryDim = Color(0xFFA3CC00);
+
+  /// Screen background.
+  static const surface = Color(0xFF0F1115);
+
+  /// Cards and sheets, one layer above the background.
+  static const surfaceAlt = Color(0xFF181B21);
+
+  /// Inputs, tracks, inactive chips.
+  static const surfaceMuted = Color(0xFF2A2F38);
+  static const onSurface = Color(0xFFF0F2F5);
+  static const onSurfaceVariant = Color(0xFF9CA3AF);
+  static const border = Color(0xFF22262E);
+  static const error = Color(0xFFFF3B30);
+
+  /// Charts, strongest first.
+  static const chart = [
+    Color(0xFFCCFF00),
+    Color(0xFFA3CC00),
+    Color(0xFF7A9900),
+    Color(0xFF526600),
+    Color(0xFF293300),
+  ];
+}
+
+/// Motion tokens: quick and slightly sharp, never bouncy.
+abstract final class Motion {
+  static const fast = Duration(milliseconds: 150);
+  static const normal = Duration(milliseconds: 220);
+  static const slow = Duration(milliseconds: 420);
+
+  /// Delay between items of a staggered list.
+  static const stagger = Duration(milliseconds: 55);
+
+  static const curve = Curves.easeOutCubic;
+  static const emphasized = Curves.easeInOutCubicEmphasized;
+
+  /// `true` when the system asks for reduced motion (spec 8.1).
+  static bool reduced(BuildContext context) =>
+      MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+}
+
+abstract final class AppRadii {
+  static const card = 20.0;
+  static const input = 14.0;
+  static const chip = 12.0;
 }
 
 ThemeData buildDarkTheme() {
-  final scheme =
-      ColorScheme.fromSeed(
-        seedColor: AppColors.lime,
-        brightness: Brightness.dark,
-      ).copyWith(
-        primary: AppColors.lime,
-        onPrimary: AppColors.background,
-        secondary: AppColors.accent,
-        surface: AppColors.background,
-      );
-  return ThemeData(
-    colorScheme: scheme,
-    scaffoldBackgroundColor: AppColors.background,
+  const scheme = ColorScheme.dark(
+    primary: AppColors.primary,
+    onPrimary: AppColors.onPrimary,
+    secondary: AppColors.primaryDim,
+    onSecondary: AppColors.onPrimary,
+    surface: AppColors.surface,
+    onSurface: AppColors.onSurface,
+    onSurfaceVariant: AppColors.onSurfaceVariant,
+    surfaceContainerLowest: AppColors.surface,
+    surfaceContainerLow: AppColors.surfaceAlt,
+    surfaceContainer: AppColors.surfaceAlt,
+    surfaceContainerHigh: AppColors.surfaceMuted,
+    surfaceContainerHighest: AppColors.surfaceMuted,
+    outline: AppColors.surfaceMuted,
+    outlineVariant: AppColors.border,
+    error: AppColors.error,
+    onError: AppColors.onSurface,
+  );
+
+  final base = ThemeData(colorScheme: scheme, brightness: Brightness.dark);
+  final text = base.textTheme.apply(
+    bodyColor: AppColors.onSurface,
+    displayColor: AppColors.onSurface,
+  );
+  const pill = StadiumBorder();
+
+  return base.copyWith(
+    scaffoldBackgroundColor: AppColors.surface,
+    splashFactory: InkSparkle.splashFactory,
+    textTheme: text.copyWith(
+      displaySmall: text.displaySmall?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -1,
+      ),
+      headlineMedium: text.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w800,
+        letterSpacing: -0.5,
+      ),
+      headlineSmall: text.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: -0.3,
+      ),
+      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+      labelLarge: text.labelLarge?.copyWith(
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.2,
+      ),
+    ),
+    appBarTheme: const AppBarTheme(
+      backgroundColor: AppColors.surface,
+      surfaceTintColor: Colors.transparent,
+      scrolledUnderElevation: 0,
+      centerTitle: false,
+    ),
+    cardTheme: const CardThemeData(
+      color: AppColors.surfaceAlt,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.card)),
+        side: BorderSide(color: AppColors.border),
+      ),
+    ),
+    filledButtonTheme: FilledButtonThemeData(
+      style: FilledButton.styleFrom(
+        backgroundColor: AppColors.primary,
+        foregroundColor: AppColors.onPrimary,
+        disabledBackgroundColor: AppColors.surfaceMuted,
+        minimumSize: const Size(64, 54),
+        shape: pill,
+        textStyle: text.labelLarge?.copyWith(
+          fontSize: 16,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    ),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(
+        foregroundColor: AppColors.onSurface,
+        minimumSize: const Size(64, 54),
+        shape: pill,
+        side: const BorderSide(color: AppColors.surfaceMuted),
+      ),
+    ),
+    textButtonTheme: TextButtonThemeData(
+      style: TextButton.styleFrom(
+        foregroundColor: AppColors.primary,
+        shape: pill,
+      ),
+    ),
+    inputDecorationTheme: const InputDecorationTheme(
+      filled: true,
+      fillColor: AppColors.surfaceAlt,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.input)),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.input)),
+        borderSide: BorderSide(color: AppColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.input)),
+        borderSide: BorderSide(color: AppColors.primary, width: 1.5),
+      ),
+    ),
+    chipTheme: ChipThemeData(
+      backgroundColor: AppColors.surfaceMuted,
+      side: BorderSide.none,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.all(Radius.circular(AppRadii.chip)),
+      ),
+      labelStyle: text.labelMedium?.copyWith(color: AppColors.onSurface),
+    ),
+    navigationBarTheme: NavigationBarThemeData(
+      backgroundColor: AppColors.surfaceAlt,
+      indicatorColor: AppColors.primary,
+      surfaceTintColor: Colors.transparent,
+      elevation: 0,
+      height: 72,
+      iconTheme: WidgetStateProperty.resolveWith(
+        (states) => IconThemeData(
+          color: states.contains(WidgetState.selected)
+              ? AppColors.onPrimary
+              : AppColors.onSurfaceVariant,
+        ),
+      ),
+      labelTextStyle: WidgetStateProperty.resolveWith(
+        (states) => text.labelMedium?.copyWith(
+          color: states.contains(WidgetState.selected)
+              ? AppColors.onSurface
+              : AppColors.onSurfaceVariant,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    ),
+    snackBarTheme: const SnackBarThemeData(
+      behavior: SnackBarBehavior.floating,
+      backgroundColor: AppColors.surfaceMuted,
+      contentTextStyle: TextStyle(color: AppColors.onSurface),
+    ),
+    pageTransitionsTheme: const PageTransitionsTheme(
+      builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
+    ),
   );
 }

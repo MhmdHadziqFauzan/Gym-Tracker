@@ -90,7 +90,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     Text(
                       'Catat set, beban, dan reps langsung di gym.\n'
                       'Cukup masuk sekali, setelah itu bisa dipakai offline.',
-                      style: text.bodyLarge?.copyWith(color: AppColors.muted),
+                      style: text.bodyLarge?.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
                       textAlign: TextAlign.center,
                     ),
                     const Spacer(),
@@ -147,7 +149,9 @@ class _SimulationLogin extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        border: Border.all(color: AppColors.muted.withValues(alpha: 0.4)),
+        border: Border.all(
+          color: AppColors.onSurfaceVariant.withValues(alpha: 0.4),
+        ),
         borderRadius: BorderRadius.circular(16),
       ),
       child: Column(
@@ -158,7 +162,7 @@ class _SimulationLogin extends StatelessWidget {
           Text(
             'Cukup username, tanpa password. Data simulasi terpisah dari '
             'akun Google.',
-            style: text.bodySmall?.copyWith(color: AppColors.muted),
+            style: text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
           TextField(
