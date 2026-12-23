@@ -1,0 +1,12 @@
+{
+  "name": "gym-tracker-illustrations",
+  "private": true,
+  "type": "module",
+  "description": "Generates the equipment and exercise illustrations (SVG, rounded style) and PNG previews",
+  "scripts": {
+    "render": "node render.mjs"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}
