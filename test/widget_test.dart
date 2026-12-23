@@ -12,7 +12,9 @@ import 'package:material_ui/material_ui.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Catalog catalog;
-  setUpAll(() async => catalog = await SeedRepository(rootBundle).loadCatalog());
+  setUpAll(
+    () async => catalog = await SeedRepository(rootBundle).loadCatalog(),
+  );
 
   Future<void> pumpCatalog(WidgetTester tester) async {
     await tester.pumpWidget(

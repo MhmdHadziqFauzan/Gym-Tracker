@@ -11,6 +11,10 @@ class AuthRepository {
 
   Stream<User?> authStateChanges() => _auth.authStateChanges();
 
+  /// Like [authStateChanges], but also emits when the profile (display name)
+  /// changes.
+  Stream<User?> userChanges() => _auth.userChanges();
+
   User? get currentUser => _auth.currentUser;
 
   /// Returns `false` when the user closed the account picker.
@@ -30,6 +34,17 @@ class AuthRepository {
       GoogleAuthProvider.credential(idToken: idToken),
     );
     return true;
+  }
+
+  /// Debug-only simulation login (owner's choice 2026-12-23): a username and
+  /// no password. Uses Firebase Anonymous Auth, so the data is tied to this
+  /// install and kept apart from the real Google account.
+  Future<User> signInForSimulation(String username) async {
+    final credential = await _auth.signInAnonymously();
+    final user = credential.user!;
+    await user.updateDisplayName(username);
+    await user.reload();
+    return _auth.currentUser!;
   }
 
   Future<void> signOut() async {

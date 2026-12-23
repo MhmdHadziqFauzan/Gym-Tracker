@@ -17,6 +17,7 @@ class TodayScreen extends ConsumerWidget {
     final program = ref.watch(todayProgramProvider);
     final catalog = ref.watch(catalogProvider).value;
     final weekday = DateTime.now().weekday;
+    final name = ref.watch(authStateProvider).value?.displayName;
 
     return Scaffold(
       appBar: AppBar(
@@ -43,7 +44,7 @@ class TodayScreen extends ConsumerWidget {
           if (day.isRestDay) {
             return const _Message('Hari ini istirahat. Sampai besok!');
           }
-          return _DayView(day: day, catalog: catalog);
+          return _DayView(day: day, catalog: catalog, name: name);
         },
       ),
     );
@@ -51,10 +52,11 @@ class TodayScreen extends ConsumerWidget {
 }
 
 class _DayView extends StatelessWidget {
-  const _DayView({required this.day, required this.catalog});
+  const _DayView({required this.day, required this.catalog, this.name});
 
   final ProgramDay day;
   final Catalog catalog;
+  final String? name;
 
   @override
   Widget build(BuildContext context) {
@@ -63,6 +65,11 @@ class _DayView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
       children: [
+        if (name != null && name!.isNotEmpty)
+          Text(
+            "Halo, $name",
+            style: text.titleMedium?.copyWith(color: AppColors.muted),
+          ),
         Text(day.title, style: text.headlineMedium),
         const SizedBox(height: 16),
         for (final item in day.exercises)

@@ -24,7 +24,7 @@ Tujuan kedua: **proyek portofolio**. Kode, arsitektur, tes, dan dokumentasi haru
 | --- | --- |
 | Framework UI | Flutter (Dart) |
 | Platform target | **Android** dulu. iOS di luar cakupan MVP (butuh Mac untuk build) |
-| Auth | Firebase Auth, Google Sign-In |
+| Auth | Firebase Auth, Google Sign-In (+ Anonymous Auth untuk mode simulasi di build debug) |
 | Database | Cloud Firestore dengan **cache offline persisten** (aktif default di Android/iOS) |
 | Logika domain | Rust crate `gym_core`, dipanggil dari Dart lewat `flutter_rust_bridge` (v2) |
 | State | Riverpod |
@@ -459,6 +459,7 @@ String alasan (`reason`) ditulis dalam bahasa Indonesia, karena langsung ditampi
 ### MVP
 
 0. **Login**: tombol "Masuk dengan Google". Katalog tetap bisa dibuka tanpa login.
+   - **Mode simulasi (hanya build debug)**: kolom username (default "Fauzan") tanpa password, untuk uji di emulator. Memakai Firebase Anonymous Auth + `displayName`; data terikat ke instalasi itu dan terpisah dari akun Google. Tidak muncul di build rilis (`kDebugMode`).
 1. **Hari Ini** (tab utama)
    - Judul hari dan daftar gerakan hari itu, dengan gambar alat kecil (tampak depan), set x rep, dan status selesai.
    - Tombol "Mulai Latihan".

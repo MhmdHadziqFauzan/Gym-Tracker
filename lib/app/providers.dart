@@ -26,8 +26,9 @@ final authRepositoryProvider = Provider<AuthRepository>(
   (ref) => AuthRepository(FirebaseAuth.instance, GoogleSignIn.instance),
 );
 
+/// Signed-in user, re-emitted on profile changes (display name).
 final authStateProvider = StreamProvider<User?>(
-  (ref) => ref.watch(authRepositoryProvider).authStateChanges(),
+  (ref) => ref.watch(authRepositoryProvider).userChanges(),
 );
 
 final userRepositoryProvider = Provider<UserRepository>(
@@ -37,8 +38,8 @@ final userRepositoryProvider = Provider<UserRepository>(
 /// Today's program day of the signed-in user, live from Firestore (cache
 /// first, so it also works offline).
 final todayProgramProvider = StreamProvider<ProgramDaySnapshot?>((ref) {
-  final user = ref.watch(authStateProvider).value;
-  if (user == null) return Stream.value(null);
+  final uid = ref.watch(authStateProvider.select((user) => user.value?.uid));
+  if (uid == null) return Stream.value(null);
   final dayId = ProgramDay.dayIdForWeekday(DateTime.now().weekday);
-  return ref.watch(userRepositoryProvider).watchProgramDay(user.uid, dayId);
+  return ref.watch(userRepositoryProvider).watchProgramDay(uid, dayId);
 });

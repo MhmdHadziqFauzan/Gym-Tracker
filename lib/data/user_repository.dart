@@ -41,7 +41,8 @@ class UserRepository {
 
     final batch = _db.batch()
       ..set(userDoc, {
-        'displayName': user.displayName,
+        // Left out when unknown so it never overwrites a name set later.
+        if (user.displayName != null) 'displayName': user.displayName,
         'createdAt': FieldValue.serverTimestamp(),
         'seedVersion': seed.seedVersion,
         'settings': {
@@ -56,6 +57,13 @@ class UserRepository {
       );
     }
     unawaited(batch.commit());
+  }
+
+  /// Fire-and-forget (spec 2.2).
+  void saveDisplayName(String uid, String displayName) {
+    unawaited(
+      _userDoc(uid).set({'displayName': displayName}, SetOptions(merge: true)),
+    );
   }
 
   Stream<ProgramDaySnapshot> watchProgramDay(String uid, String dayId) =>

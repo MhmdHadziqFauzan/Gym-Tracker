@@ -10,15 +10,16 @@ abstract final class AppColors {
 }
 
 ThemeData buildDarkTheme() {
-  final scheme = ColorScheme.fromSeed(
-    seedColor: AppColors.lime,
-    brightness: Brightness.dark,
-  ).copyWith(
-    primary: AppColors.lime,
-    onPrimary: AppColors.background,
-    secondary: AppColors.accent,
-    surface: AppColors.background,
-  );
+  final scheme =
+      ColorScheme.fromSeed(
+        seedColor: AppColors.lime,
+        brightness: Brightness.dark,
+      ).copyWith(
+        primary: AppColors.lime,
+        onPrimary: AppColors.background,
+        secondary: AppColors.accent,
+        surface: AppColors.background,
+      );
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: AppColors.background,

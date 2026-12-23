@@ -143,9 +143,7 @@ class ProgramSeed {
 
   factory ProgramSeed.fromJson(Map<String, dynamic> json) => ProgramSeed(
     seedVersion: json['seedVersion'] as int,
-    defaultSettings: Map<String, dynamic>.from(
-      json['defaultSettings'] as Map,
-    ),
+    defaultSettings: Map<String, dynamic>.from(json['defaultSettings'] as Map),
     days: [
       for (final d in json['days'] as List)
         ProgramDay.fromJson(d as Map<String, dynamic>),

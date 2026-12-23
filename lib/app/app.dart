@@ -11,15 +11,25 @@ class GymTrackerApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // Seed the default program the first time a user signs in (spec 5.2).
+    // Lives as long as the app, so it also runs after the login screen has
+    // been closed by the redirect.
     ref.listen<AsyncValue<User?>>(authStateProvider, (previous, next) {
       final user = next.value;
-      if (user == null || user.uid == previous?.value?.uid) return;
-      ref.read(programSeedProvider.future).then(
-        (seed) => ref
-            .read(userRepositoryProvider)
-            .ensureSeeded(user, seed, DateTime.now()),
-      );
+      if (user == null) return;
+      final before = previous?.value;
+      final users = ref.read(userRepositoryProvider);
+      // Seed the default program the first time a user signs in (spec 5.2).
+      if (user.uid != before?.uid) {
+        ref
+            .read(programSeedProvider.future)
+            .then((seed) => users.ensureSeeded(user, seed, DateTime.now()));
+      }
+      // Keep users/{uid}.displayName in step with the auth profile (the
+      // simulation login sets the name right after signing in).
+      final name = user.displayName;
+      if (name != null && name.isNotEmpty && name != before?.displayName) {
+        users.saveDisplayName(user.uid, name);
+      }
     });
 
     return MaterialApp.router(

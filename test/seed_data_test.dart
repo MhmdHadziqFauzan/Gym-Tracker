@@ -45,10 +45,7 @@ void main() {
     test('search by code prefix, name and equipment name', () {
       expect(catalog.search('022').map((e) => e.code), ['022']);
       expect(catalog.search('02').length, 10); // 020-029
-      expect(
-        catalog.search('face pull').map((e) => e.code),
-        contains('009'),
-      );
+      expect(catalog.search('face pull').map((e) => e.code), contains('009'));
       expect(catalog.search('treadmill').map((e) => e.code), [
         '061',
         '062',
