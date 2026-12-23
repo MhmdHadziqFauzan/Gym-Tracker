@@ -10,7 +10,9 @@ plugins {
 android {
     namespace = "com.gymtracker"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Pinned to the NDK installed via Android Studio. Gradle auto-install of
+    // Flutter's default NDK fails with the new Android CLI (sdkmanager wrapper).
+    ndkVersion = "30.0.16248370"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
