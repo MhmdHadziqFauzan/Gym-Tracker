@@ -1,0 +1,580 @@
+# Gym Tracker App: SPEC (v2: Flutter + Firebase + Rust core)
+
+Dokumen ini untuk Claude Code. Baca seluruhnya sebelum menulis kode. Bangun per milestone (bagian 10), jalankan app setelah tiap milestone, dan jangan lanjut tanpa persetujuan.
+
+Perubahan dari v1: framework diganti dari Expo ke **Flutter**, Firebase pindah dari Fase 2 ke **inti MVP**, dan logika domain (progresi, statistik, validasi backup) ditulis dalam **Rust**. Program latihan, katalog, dan fitur tidak berubah.
+
+## 1. Tujuan
+
+Aplikasi pribadi (1 pengguna) untuk:
+
+- Melihat jadwal latihan hari ini.
+- Mencatat set, beban, dan reps per gerakan.
+- Timer rest otomatis.
+- Mencatat treadmill dan berat badan.
+- Melihat katalog alat gym (foto, kode, variasi gerakan).
+
+Prioritas: cepat dipakai satu tangan di gym, **offline-first** (WiFi gym sering lemah). Bahasa UI: **Indonesia**. Satuan: kg, km, menit. Format angka Indonesia (koma desimal, misal `3,5`).
+
+Tujuan kedua: **proyek portofolio**. Kode, arsitektur, tes, dan dokumentasi harus layak ditunjukkan ke perekrut (lihat bagian 9).
+
+## 2. Keputusan teknis
+
+| Hal | Pilihan |
+| --- | --- |
+| Framework UI | Flutter (Dart) |
+| Platform target | **Android** dulu. iOS di luar cakupan MVP (butuh Mac untuk build) |
+| Auth | Firebase Auth, Google Sign-In |
+| Database | Cloud Firestore dengan **cache offline persisten** (aktif default di Android/iOS) |
+| Logika domain | Rust crate `gym_core`, dipanggil dari Dart lewat `flutter_rust_bridge` (v2) |
+| State | Riverpod |
+| Navigasi | go_router |
+| Grafik | fl_chart |
+| Notifikasi / timer | flutter_local_notifications |
+| Katalog + ilustrasi | Dibundel sebagai asset (JSON + SVG ilustrasi per gerakan, foto asli sebagai cadangan), **tidak** di Firestore/Storage |
+| Package id | `com.gymtracker` |
+| Bahasa README / docs | Inggris (UI app tetap Indonesia) |
+| Backup tambahan | Export/import file JSON (divalidasi oleh Rust) |
+
+Catatan untuk Claude Code:
+
+- **Jangan menebak versi.** Cek dokumentasi terbaru Flutter, FlutterFire, dan flutter_rust_bridge sebelum memasang package apa pun. Pakai `flutterfire configure` untuk konfigurasi Firebase, dan template resmi flutter_rust_bridge untuk integrasi Rust.
+- Path proyek mengandung spasi (`_Manage Document`, `_Personal Project`). Di M0, verifikasi bahwa build Android + Rust (cargokit/NDK) berhasil di path ini. Jika gagal karena spasi, pindahkan repo ke path tanpa spasi (misal `D:\dev\gym_tracker`) dan laporkan.
+- Konfigurasi Firebase (`google-services.json`, `firebase_options.dart`) bukan rahasia dan boleh masuk repo. Keamanan dijamin oleh Security Rules (bagian 5.3).
+
+### 2.1 Pembagian tanggung jawab
+
+| Lapisan | Isi | Aturan |
+| --- | --- | --- |
+| Flutter (Dart) | UI, navigasi, state, akses Firebase, notifikasi, baca asset | Tidak ada logika progresi atau statistik di Dart |
+| Rust `gym_core` | Saran progresi, deload, kenaikan beban, rest default, statistik (beban maks, estimasi 1RM, volume mingguan), validasi + migrasi file backup | **Fungsi murni**: tanpa I/O, tanpa jaringan, tanpa Firebase, tanpa jam sistem (tanggal/minggu dikirim sebagai argumen). Semua diuji dengan `cargo test` |
+| Firebase | Penyimpanan data pengguna, sinkron, auth | Firestore adalah sumber kebenaran untuk data pengguna |
+
+### 2.2 Aturan offline (penting)
+
+- Pengguna harus **login sekali saat online**. Setelah itu app harus bisa dipakai penuh tanpa internet.
+- ID dokumen dibuat di klien (`collection.doc().id`), supaya bisa menulis saat offline.
+- **Jangan `await` hasil tulis Firestore di alur UI.** Saat offline, Future dari `set()`/`update()` baru selesai setelah server menerima data, jadi UI bisa macet. Tulis secara fire-and-forget. UI membaca dari snapshot stream (cache lokal langsung ter-update).
+- Tampilkan indikator sinkron kecil (dari `snapshot.metadata.hasPendingWrites`): "Tersimpan di HP" vs "Tersinkron".
+- Katalog dan foto alat selalu dibaca dari asset, jadi tetap tampil walau belum login atau offline.
+
+## 3. Program latihan (seed)
+
+Frekuensi: Senin-Jumat. Treadmill setelah angkat beban. Rest default: compound 90-120 dtk, isolasi 45-60 dtk, core 45 dtk.
+
+### Senin: Full Body (fokus kaki, mulai ringan)
+
+| Kode | Gerakan | Set x Rep | Rest |
+| --- | --- | --- | --- |
+| 064 | Leg Press 45 Derajat | 3x12 | 90-120 dtk |
+| 022 | Seated Chest Press | 2x12 | 90 dtk |
+| 001 | Lat Pulldown | 2x12 | 90 dtk |
+| 011 | Cable Lateral Raise (Satu Tangan) | 2x15 | 45-60 dtk |
+| 021 | Cable Crunch (Rope) | 3x12 | 45 dtk |
+
+Treadmill: `062` Easy Walk, 20 menit (kaki sudah lelah).
+
+### Selasa: Push A
+
+| Kode | Gerakan | Set x Rep | Rest |
+| --- | --- | --- | --- |
+| 025 | Incline Chest Press | 3x10 | 90-120 dtk |
+| 028 | Shoulder Press | 3x10 | 90-120 dtk |
+| 034 | Pec Fly | 3x12 | 45-60 dtk |
+| 011 | Cable Lateral Raise (Satu Tangan) | 3x12-15 | 45-60 dtk |
+| 013 | Triceps Rope Pushdown | 3x12 | 45-60 dtk |
+
+Treadmill: `061` Incline Walk, 30 menit.
+
+### Rabu: Pull A
+
+| Kode | Gerakan | Set x Rep | Rest |
+| --- | --- | --- | --- |
+| 031 | Seated Row | 3x10-12 | 90-120 dtk |
+| 002 | Seated Lat Pulldown | 3x10-12 | 90-120 dtk |
+| 035 | Rear Delt Fly | 3x15 | 45-60 dtk |
+| 009 | Face Pull (Rope) | 3x15 | 45-60 dtk |
+| 037 | EZ Bar Preacher Curl | 3x10-12 | 45-60 dtk |
+
+Treadmill: `061`, 30 menit.
+
+### Kamis: Push B
+
+| Kode | Gerakan | Set x Rep | Rest |
+| --- | --- | --- | --- |
+| 022 | Seated Chest Press | 3x10-12 | 90-120 dtk |
+| 030 | Neutral-Grip Shoulder Press | 3x10 | 90-120 dtk |
+| 044 | Incline Dumbbell Press | 3x10 | 90-120 dtk |
+| 011 | Cable Lateral Raise (Satu Tangan) | 3x12-15 | 45-60 dtk |
+| 014 | Triceps Straight Bar Pushdown | 3x12 | 45-60 dtk |
+
+Treadmill: `061`, 30 menit.
+
+### Jumat: Pull B
+
+| Kode | Gerakan | Set x Rep | Rest |
+| --- | --- | --- | --- |
+| 003 | Close-Grip Lat Pulldown | 3x10 | 90-120 dtk |
+| 007 | One-Arm Cable Row | 3x10 per sisi | 90-120 dtk |
+| 035 | Rear Delt Fly | 3x15 | 45-60 dtk |
+| 017 | Cable Curl (Straight Bar) | 3x10-12 | 45-60 dtk |
+| 018 | Cable Hammer Curl (Rope) | 2x12 | 45-60 dtk |
+
+Treadmill: `061`, 30 menit.
+
+### Sabtu dan Minggu
+
+- Sabtu: `061` Incline Walk 30-45 menit, opsional (boleh di-skip).
+- Minggu: rest.
+
+Untuk seed, rest berbentuk rentang disimpan sebagai **nilai atas** (90-120 → 120, 45-60 → 60). Pengguna bisa mengubahnya di Pengaturan.
+
+### Setelan treadmill default
+
+Incline 3, speed 3,5-4 km/jam. Aturan naik: ubah **satu hal saja per minggu** (durasi dulu, lalu incline, lalu speed), maksimal sekitar 10% per minggu.
+
+### Aturan progresi (diimplementasikan di Rust, bagian 6)
+
+- Double progression: jika semua set mencapai batas atas rentang reps dan masih tersisa 1-2 reps, naikkan beban sedikit di sesi berikutnya (mesin: 1 plat; plate-loaded: 2,5 kg per sisi; dumbbell: pasangan berikutnya).
+- Deload: minggu ke-6, kurangi beban 10-20% atau kurangi 1 set per gerakan.
+- Program harus **dapat diedit** (data-driven, bukan hardcode), supaya mudah diubah.
+
+### Catatan rancangan program
+
+- Senin full body: dada dan punggung hanya 2 set ringan supaya Selasa (Push) tidak bertabrakan. Fokus hari ini adalah kaki.
+- Kaki 1x per minggu sudah cukup untuk 4 minggu pertama, karena kaki baru dimulai dan treadmill tiap hari sudah membebani kaki.
+- Opsi lanjutan (setelah ±4 minggu, jika pemulihan kaki bagus): ubah Jumat menjadi Full Body B (kaki `065`/`058` + pull ringan) agar kaki 2x per minggu. Cukup dengan mengedit program, tanpa ubah kode.
+
+## 4. Katalog alat dan gerakan (seed)
+
+Sumber asli: `_Source.Data/katalog_alat_gym.docx` dan `_Source.Data/foto_alat/`. Salin foto ke `assets/equipment/` (perkecil ke sisi terpanjang ±1280 px jika perlu). Kolom Catatan di bawah diambil dari docx.
+
+Belum ada foto untuk barbell bebas dan mesin kaki lain (leg extension, leg curl). Alat-alat ini belum masuk katalog.
+
+### 4.0 Ilustrasi (2 jenis)
+
+Ada **dua jenis gambar**. Keduanya ditampilkan di app (Hari Ini, Sesi Latihan, Katalog). Foto asli tetap bisa dibuka dengan tap, untuk mengenali alat di gym.
+
+| Jenis | Jumlah | Sudut pandang | Isi | File |
+| --- | --- | --- | --- | --- |
+| **Gambar alat** | 15 (E01-E15) | **Tampak depan** (seperti stiker petunjuk di `034-036_Rear_Delt_Pec_Fly_2_stiker_petunjuk.jpg`) | Alat saja, **tanpa orang** | `assets/equipment_art/<ID>.svg` |
+| **Gambar gerakan** | 69 (001-069) | Tampak samping, figur menghadap kanan | Mannequin sedang melakukan gerakan + alat, otot target disorot | `assets/exercises/<kode>.svg` |
+
+Pengecualian: gerakan yang arahnya menyamping (lateral raise, pec fly, rear delt fly, dll.) boleh digambar tampak depan atau belakang supaya gerakannya terbaca.
+
+Aturan bersama:
+
+- Dibuat oleh generator di `tools/illustrations/` (Node). **Jangan digambar manual satu per satu.** Satu mannequin dengan kerangka sendi (pose + IK) dan komponen mesin yang dipakai ulang menjaga gaya tetap seragam.
+- Geometri (`geom.mjs`, `figure.mjs`, `parts.mjs`, `scenes.mjs`) terpisah dari gaya gambar. Gaya gambar: **rounded** (kapsul, sudut membulat, highlight lembut) di `rounded.mjs`. Render dengan `node render.mjs [kode...]`.
+- Output: `design/illustrations/svg/<kode atau ID>.svg`, disalin ke `assets/exercises/` (gerakan) dan `assets/equipment_art/` (alat). Preview PNG di `design/illustrations/preview/` (termasuk `sheet.png`).
+- Kanvas 512x512, lantai di y≈440, latar transparan (latar gelap disediakan app). Skala alat harus sama di gambar alat dan gambar gerakan.
+- Warna: rangka abu tua, aksen **lime `#C6E23A`** (warna alat di gym ini), mannequin abu terang, **otot target oranye `#FF6B3D`**, panah gerak lime putus-putus.
+- Tanpa teks di dalam gambar. Kode dan nama gerakan ditampilkan oleh UI.
+- Render di Flutter dengan `flutter_svg`.
+- Status (2026-12-22): **semua 84 gambar sudah dibuat** (E01-E15 + 001-069). Preview cepat: `design/illustrations/preview/sheet-equipment.png` dan `sheet-001-012.png` ... `sheet-061-069.png`.
+- Variasi yang tidak bisa dibedakan dari pose saja ditandai dengan penanda kecil, bukan teks: inset lebar grip, inset jarak kaki, jam pasir untuk tempo lambat, dan ikon jenis jalan di treadmill (lihat `_Source.Data/Memory/03-illustrations.md`).
+
+### 4.1 Alat
+
+`load_type` menentukan cara menghitung kenaikan beban (bagian 6). Nilai `increment_kg` adalah default dan **harus bisa diedit di Pengaturan**, karena berat plat tiap mesin perlu dicek langsung di gym.
+
+| ID | Alat | Kode gerakan | load_type | Foto |
+| --- | --- | --- | --- | --- |
+| E01 | Lat Pulldown (Selectorized) | 001-005 | selectorized | `001-005_Lat_Pulldown.jpg` |
+| E02 | Cable Station (Adjustable Pulley) | 006-021 | selectorized | `006-021_Cable_Station_1.jpg`, `_2.jpg` |
+| E03 | Seated Chest Press / Chest Press Vertical (Selectorized) | 022-024 | selectorized | `022-024_Seated_Chest_Press_1.jpg`, `_2.jpg` |
+| E04 | Incline Chest Press (Plate-Loaded) | 025-027 | plate_loaded | `025-027_Incline_Chest_Press_1.jpg`, `_2.jpg`, `_3.jpg` |
+| E05 | Shoulder Press (Plate-Loaded) | 028-030 | plate_loaded | `028-030_Shoulder_Press_1.jpg`, `_2.jpg` |
+| E06 | Seated Row (Plate-Loaded) | 031-033 | plate_loaded | `031-033_Seated_Row_Plate_Loaded.jpg` |
+| E07 | Rear Delt / Pec Fly Machine (Selectorized) | 034-036 | selectorized | `034-036_Rear_Delt_Pec_Fly_1.jpg`, `_2_stiker_petunjuk.jpg` |
+| E08 | Preacher Curl Bench + EZ Bar | 037-040 | plate_loaded (040: dumbbell) | `037-040_Preacher_Curl_EZ_Bar_1.jpg`, `_2.jpg` |
+| E09 | Pulldown Machine (pegangan dari atas, didorong ke bawah; alat Push Day) | 041 | plate_loaded | `041_Pulldown_Machine_1.jpg`, `_2.jpg` |
+| E10 | Standing Multi Flight Machine | 042 | selectorized | `042_Standing_Multi_Flight_Machine_1.jpg`, `_2.jpg` |
+| E11 | Dumbbell Rack + Bench | 043-051 | dumbbell | `043-051_Dumbbell_Rack.jpg` |
+| E12 | Smith Machine + Adjustable Bench | 052-057 | plate_loaded | `052-057_Smith_Machine_Bench.jpg` |
+| E13 | Hack Squat (Plate-Loaded) | 058-060 | plate_loaded | `058-060_Hack_Squat.jpg` |
+| E14 | Treadmill (DHZ) | 061-063 | cardio | `061-063_Treadmill.jpg` |
+| E15 | Leg Press + Hack Squat (Plate-Loaded 2-in-1) | 064-069 | plate_loaded | `064-069_Leg_Press_Hack_Squat_2in1_gambar_referensi.jpg` (gambar referensi, bukan foto asli) |
+
+Default kenaikan (bisa diedit):
+
+- `selectorized`: 5 kg (1 plat stack). Bisa diatur per alat.
+- `plate_loaded`: 2,5 kg per sisi = **5 kg total**. Plat yang tersedia di gym: 2,5 / 5 / 10 / 15 / 20 / 25 kg (simpan di `settings.plateSizesKg`, tampilkan sebagai bantuan "pasang plat apa").
+- `dumbbell`: pasangan berikutnya dari daftar `dumbbell_weights_kg` di Pengaturan (default: 2, 4, 6, 8, 10, 12,5, 15, 17,5, 20, 22,5, 25 kg; cek di rak gym).
+- `cardio`: tidak ada kenaikan beban.
+
+**Konvensi pencatatan beban** (wajib konsisten supaya grafik benar; tampilkan sebagai teks bantuan di layar sesi):
+
+- Selectorized: angka yang tertera di stack.
+- Plate-loaded / Smith / EZ bar: total plat yang dipasang di kedua sisi, **tanpa** berat mesin atau bar.
+- Dumbbell: berat **satu** dumbbell.
+
+### 4.2 Gerakan (kode = ID tetap, jangan diubah)
+
+| Kode | Gerakan | Alat | Catatan |
+| --- | --- | --- | --- |
+| 001 | Lat Pulldown | E01 | Punggung (lat), grip lebar |
+| 002 | Seated Lat Pulldown | E01 | Duduk, paha ditahan roller |
+| 003 | Close-Grip Lat Pulldown | E01 | Grip sempit / netral |
+| 004 | Reverse-Grip Lat Pulldown | E01 | Grip underhand, biceps ikut kerja |
+| 005 | Single-Arm Lat Pulldown | E01 | Satu tangan, fokus tiap sisi |
+| 006 | Seated Cable Row (V-handle) | E02 | Punggung tengah, pulley bawah |
+| 007 | One-Arm Cable Row | E02 | Punggung, satu tangan |
+| 008 | Straight-Arm Pulldown | E02 | Lat, lengan lurus, pulley atas |
+| 009 | Face Pull (Rope) | E02 | Bahu belakang, pulley atas |
+| 010 | Cable Rear Delt Fly | E02 | Bahu belakang, pulley tinggi |
+| 011 | Cable Lateral Raise (Satu Tangan) | E02 | Bahu samping, pulley bawah |
+| 012 | Cable Front Raise | E02 | Bahu depan, pulley bawah |
+| 013 | Triceps Rope Pushdown | E02 | Triceps, pulley atas |
+| 014 | Triceps Straight Bar Pushdown | E02 | Triceps, bar lurus |
+| 015 | Single-Arm Reverse Pushdown | E02 | Triceps, satu tangan, underhand |
+| 016 | Overhead Triceps Extension (Cable) | E02 | Triceps, tarik dari belakang kepala |
+| 017 | Cable Curl (Straight Bar) | E02 | Biceps, pulley bawah |
+| 018 | Cable Hammer Curl (Rope) | E02 | Biceps + lengan bawah |
+| 019 | Single-Arm Cable Curl | E02 | Biceps, satu tangan |
+| 020 | Cable Chest Fly (Satu Tangan) | E02 | Dada, pulley tinggi atau tengah |
+| 021 | Cable Crunch (Rope) | E02 | Perut, pulley atas |
+| 022 | Seated Chest Press | E03 | Dada, bahu depan, triceps |
+| 023 | Single-Arm Chest Press | E03 | Satu tangan bergantian |
+| 024 | Slow-Tempo Chest Press | E03 | Turun 3 detik, kontrol |
+| 025 | Incline Chest Press | E04 | Dada atas, bahu depan, triceps |
+| 026 | Single-Arm Incline Press | E04 | Satu tangan bergantian (iso-lateral) |
+| 027 | Slow-Tempo Incline Press | E04 | Turun 3 detik, kontrol |
+| 028 | Shoulder Press | E05 | Bahu, triceps |
+| 029 | Single-Arm Shoulder Press | E05 | Satu tangan bergantian |
+| 030 | Neutral-Grip Shoulder Press | E05 | Pegangan samping, lebih ramah bahu |
+| 031 | Seated Row | E06 | Punggung, dada ditahan pad |
+| 032 | Single-Arm Seated Row | E06 | Satu tangan bergantian |
+| 033 | Wide-Elbow Seated Row | E06 | Siku lebar, punggung atas |
+| 034 | Pec Fly | E07 | Dada, posisi menghadap pad |
+| 035 | Rear Delt Fly | E07 | Bahu belakang, menghadap alat |
+| 036 | Single-Arm Pec Fly | E07 | Dada, satu tangan |
+| 037 | EZ Bar Preacher Curl | E08 | Biceps |
+| 038 | Close-Grip Preacher Curl | E08 | Grip sempit, biceps bagian luar |
+| 039 | Wide-Grip Preacher Curl | E08 | Grip lebar, biceps bagian dalam |
+| 040 | Single-Arm Dumbbell Preacher Curl | E08 | Biceps, satu tangan (load_type: dumbbell) |
+| 041 | Pulldown Machine | E09 | Push Day: dorong pegangan dari atas ke bawah sampai lengan lurus (triceps, dada) |
+| 042 | Standing Multi Flight Machine | E10 | Pull Day: berdiri menghadap alat, lengan direntangkan lalu ditarik ke tengah bawah (lat). Sudut lengan diatur dial -1 sampai 6 |
+| 043 | Dumbbell Bench Press | E11 | Dada, bangku datar |
+| 044 | Incline Dumbbell Press | E11 | Dada atas, bangku miring |
+| 045 | Dumbbell Shoulder Press | E11 | Bahu, duduk |
+| 046 | Dumbbell Lateral Raise | E11 | Bahu samping |
+| 047 | One-Arm Dumbbell Row | E11 | Punggung, satu tangan di bangku |
+| 048 | Dumbbell Curl | E11 | Biceps |
+| 049 | Dumbbell Hammer Curl | E11 | Biceps + lengan bawah |
+| 050 | Overhead Dumbbell Triceps Extension | E11 | Triceps |
+| 051 | Dumbbell Shrug | E11 | Trapezius |
+| 052 | Smith Bench Press | E12 | Dada, bangku datar |
+| 053 | Smith Incline Press | E12 | Dada atas, bangku miring |
+| 054 | Smith Shoulder Press | E12 | Bahu, bangku tegak |
+| 055 | Smith Bent-Over Row | E12 | Punggung |
+| 056 | Smith Shrug | E12 | Trapezius |
+| 057 | Smith Squat | E12 | Kaki (quad, glute) |
+| 058 | Hack Squat | E13 | Kaki (quad, glute) |
+| 059 | Narrow-Stance Hack Squat | E13 | Kaki rapat, fokus quad |
+| 060 | Hack Machine Calf Raise | E13 | Betis, ujung kaki di platform |
+| 061 | Incline Walk | E14 | Rutin: incline 3, speed 3,5-4 |
+| 062 | Easy Walk / Cooldown | E14 | Jalan santai di akhir sesi |
+| 063 | Interval Walk | E14 | Selang-seling cepat dan santai |
+| 064 | Leg Press 45 Derajat | E15 | Kaki (quad, glute, hamstring) |
+| 065 | Narrow-Stance Leg Press | E15 | Kaki rapat, fokus quad |
+| 066 | Wide-Stance Leg Press | E15 | Kaki lebar, glute dan paha dalam |
+| 067 | Single-Leg Press | E15 | Satu kaki, samakan kiri dan kanan |
+| 068 | Leg Press Calf Raise | E15 | Betis, ujung kaki di platform bawah |
+| 069 | Hack Squat (Mode Sandaran) | E15 | Kaki, posisi bahu di pad |
+
+Tipe gerakan untuk rest default: **compound** = 001, 002, 003, 007, 022, 025, 028, 030, 031, 044, 057, 058, 064-067, 069. **Core** = 021. **Cardio** = 061-063. Sisanya **isolasi**.
+
+## 5. Model data
+
+### 5.1 Asset bawaan app (read-only, tidak di Firestore)
+
+```
+assets/seed/equipment.json   -- [{ id, name, loadType, defaultIncrementKg, photos: [file] }]
+assets/seed/exercises.json   -- [{ code, name, equipmentId, note, kind, loadTypeOverride? }]
+assets/seed/program.json     -- program default (bagian 3), disalin ke Firestore saat login pertama
+assets/exercises/<kode>.svg     -- gambar gerakan, tampak samping, dengan orang (bagian 4.0)
+assets/equipment_art/<ID>.svg   -- gambar alat, tampak depan, tanpa orang (bagian 4.0)
+assets/equipment/*.jpg          -- foto asli alat
+```
+
+`kind`: `compound` | `isolation` | `core` | `cardio`.
+
+### 5.2 Firestore
+
+Semua data pengguna berada di bawah `users/{uid}`. Field waktu memakai `Timestamp`. Tanggal kalender memakai string `YYYY-MM-DD` (zona waktu perangkat).
+
+```
+users/{uid}
+  displayName: string
+  createdAt: Timestamp
+  seedVersion: int                 -- versi program.json yang sudah di-seed
+  settings: {
+    cycleStartDate: 'YYYY-MM-DD',  -- awal siklus 6 minggu (untuk deload)
+    incrementOverrides: { E01: 5, ... },
+    dumbbellWeightsKg: [2, 4, ...],
+    plateSizesKg: [2.5, 5, 10, 15, 20, 25],
+    defaultRest: { compound: 120, isolation: 60, core: 45 }
+  }
+
+users/{uid}/program_days/{dayId}  -- dayId = 'mon'..'sun'
+  weekday: int                     -- 1=Senin ... 7=Minggu
+  title: string                    -- 'Full Body', 'Push A', ... ; null/'' = hari rest
+  treadmill: { exerciseCode, minutes, incline, speedKmh } | null
+  exercises: [                     -- array terurut; diedit dan ditulis utuh
+    { exerciseCode, sets, repsMin, repsMax, restSeconds }
+  ]
+
+users/{uid}/sessions/{sessionId}
+  date: 'YYYY-MM-DD'
+  dayId: string
+  startedAt: Timestamp
+  finishedAt: Timestamp | null
+  swaps: { '001': '003' }          -- ganti variasi, hanya untuk sesi ini
+  note: string | null
+
+users/{uid}/sets/{setId}           -- koleksi datar agar query per gerakan mudah
+  sessionId: string
+  date: 'YYYY-MM-DD'
+  performedAt: Timestamp
+  exerciseCode: string
+  setNumber: int
+  weightKg: number | null
+  reps: int | null
+  rir: int | null                  -- opsional, 0-4
+
+users/{uid}/cardio/{cardioId}
+  sessionId: string | null
+  date: 'YYYY-MM-DD'
+  exerciseCode: string             -- 061-063
+  minutes: int
+  incline: number | null
+  speedKmh: number | null
+  distanceKm: number | null
+
+users/{uid}/body_weight/{YYYY-MM-DD}  -- ID = tanggal → otomatis 1 entri per hari
+  weightKg: number
+```
+
+Query penting:
+
+- Auto-fill beban terakhir: `sets where exerciseCode == X orderBy performedAt desc limit 10`, lalu ambil set dari `sessionId` terbaru.
+- Riwayat: `sessions orderBy date desc`.
+- Grafik: `sets where exerciseCode == X` dan `body_weight orderBy __name__`.
+
+Index komposit disimpan di `firestore.indexes.json` (minimal `sets: exerciseCode ASC, performedAt DESC`) dan di-deploy lewat Firebase CLI.
+
+Seed: saat login pertama (`seedVersion` belum ada), tulis `program_days` dari `program.json` dan `settings` default dalam satu batch.
+
+### 5.3 Security Rules
+
+Disimpan di `firestore.rules`:
+
+```
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /users/{uid}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == uid;
+    }
+  }
+}
+```
+
+Semua path lain ditolak secara default. Rules diuji dengan Firebase Emulator (M6).
+
+### 5.4 Format file backup (export/import)
+
+```json
+{
+  "format": "gym-tracker-backup",
+  "schemaVersion": 1,
+  "exportedAt": "2026-12-21T10:00:00Z",
+  "settings": { },
+  "programDays": [ ],
+  "sessions": [ ],
+  "sets": [ ],
+  "cardio": [ ],
+  "bodyWeight": [ ]
+}
+```
+
+Rust memvalidasi dan memigrasikan file sebelum diimpor (bagian 6). Dart hanya membaca/menulis file dan menulis ke Firestore.
+
+## 6. Rust core (`gym_core`)
+
+Crate murni. API di bawah adalah rancangan awal. Nama boleh disesuaikan dengan konvensi `flutter_rust_bridge`, tapi perilakunya harus sama.
+
+```rust
+pub enum LoadType { Selectorized, PlateLoaded, Dumbbell, Cardio }
+pub enum ExerciseKind { Compound, Isolation, Core, Cardio }
+
+pub struct LoadConfig {
+    pub load_type: LoadType,
+    pub increment_kg: f64,            // selectorized / plate_loaded (total)
+    pub dumbbell_weights_kg: Vec<f64>,
+}
+
+pub struct SetResult { pub weight_kg: Option<f64>, pub reps: Option<u32>, pub rir: Option<u8> }
+pub struct Target { pub sets: u32, pub reps_min: u32, pub reps_max: u32 }
+
+pub enum Suggestion {
+    NoData,                                        // belum pernah dicatat
+    Hold { weight_kg: f64, reason: String },       // pertahankan beban, kejar reps
+    Increase { from_kg: f64, to_kg: f64, reason: String },
+    Deload { to_kg: f64, sets: u32, reason: String },
+}
+
+pub fn suggest_next(target: Target, last_session: Vec<SetResult>, load: LoadConfig, week_in_cycle: u32) -> Suggestion;
+pub fn next_weight(current_kg: f64, load: &LoadConfig) -> f64;
+pub fn week_in_cycle(cycle_start: String, today: String) -> u32;   // 'YYYY-MM-DD', minggu 1..6 berulang
+pub fn default_rest_seconds(kind: ExerciseKind) -> u32;
+pub fn estimate_1rm(weight_kg: f64, reps: u32) -> f64;               // rumus Epley
+pub fn exercise_stats(sets: Vec<SetRecord>) -> ExerciseStats;        // beban maks & e1RM per tanggal
+pub fn weekly_summary(sessions: Vec<SessionRecord>, sets: Vec<SetRecord>) -> Vec<WeekSummary>; // jumlah sesi & volume per minggu
+pub fn validate_backup(json: String) -> Result<BackupSummary, BackupError>;
+pub fn migrate_backup(json: String) -> Result<String, BackupError>;  // ke schemaVersion terbaru
+```
+
+Aturan `suggest_next`:
+
+1. `week_in_cycle == 6` → `Deload`: beban −15% dibulatkan **ke bawah** ke langkah beban yang valid, set −1 (minimal 1).
+2. Tidak ada set dengan beban dan reps → `NoData`.
+3. Jumlah set tercatat < `target.sets` → `Hold` ("selesaikan semua set dulu").
+4. Semua set `reps >= reps_max` dan (`rir` kosong **atau** `rir >= 1`) → `Increase` ke `next_weight`.
+5. Selain itu → `Hold` dengan beban terberat sesi terakhir.
+
+Aturan `next_weight`:
+
+- `Selectorized` / `PlateLoaded`: `current + increment_kg`.
+- `Dumbbell`: nilai pertama di `dumbbell_weights_kg` yang lebih besar dari `current`. Jika sudah maksimal, kembalikan `current`.
+- `Cardio`: `current`.
+
+Tes wajib (`cargo test`): semua cabang aturan di atas, pembulatan deload, dumbbell di batas atas daftar, `week_in_cycle` lintas bulan/tahun, backup valid/rusak/versi lama. Tambahkan property test (`proptest`) untuk `next_weight` (hasil tidak pernah lebih kecil dari input).
+
+String alasan (`reason`) ditulis dalam bahasa Indonesia, karena langsung ditampilkan di UI.
+
+## 7. Layar dan fitur
+
+### MVP
+
+0. **Login**: tombol "Masuk dengan Google". Katalog tetap bisa dibuka tanpa login.
+1. **Hari Ini** (tab utama)
+   - Judul hari dan daftar gerakan hari itu, dengan gambar alat kecil (tampak depan), set x rep, dan status selesai.
+   - Tombol "Mulai Latihan".
+2. **Sesi Latihan**
+   - Satu gerakan per layar. Susunan layar dari atas ke bawah:
+     1. **Header**: gambar alat kecil (tampak depan) + nama alat.
+     2. **Tengah**: gambar gerakan (dengan orang), kode gerakan (misal `022`), nama gerakan, dan target set x reps.
+     3. **Bawah**: input beban + reps per set dan tombol "Selesai Set".
+   - **Animasi pergantian alat** (lihat 8.1) diputar setiap kali gerakan berikutnya memakai alat yang berbeda.
+   - Input beban dan reps per set, **terisi otomatis dari sesi terakhir** gerakan yang sama.
+   - Tombol besar "Selesai Set" langsung menyimpan set dan memulai **timer rest** sesuai `restSeconds` (bunyi atau getar saat habis).
+   - Tombol "Ganti Variasi": menukar ke gerakan lain di alat yang sama (misal 001 ke 003). Hanya untuk sesi itu (`swaps`).
+   - Ringkasan beban terakhir dan saran progresi dari Rust (`suggest_next`).
+   - Di akhir: form treadmill (menit, incline, speed, jarak km), lalu tombol "Selesai".
+3. **Riwayat**: daftar sesi per tanggal, buka detail set.
+4. **Progres**: grafik berat badan, grafik beban maksimum / e1RM per gerakan, jumlah sesi per minggu (data dihitung oleh Rust).
+5. **Katalog**: daftar alat (gambar alat tampak depan), lalu detail alat berisi variasi gerakan lengkap dengan kode dan gambar gerakannya. Foto asli bisa dibuka dengan tap. Ada pencarian berdasarkan kode atau nama. Membuka detail alat memakai animasi yang sama (8.1).
+6. **Berat Badan**: input cepat satu angka per hari.
+7. **Pengaturan**: edit program (tambah, hapus, urut ulang gerakan; ubah set, reps, rest), kenaikan beban per alat, daftar dumbbell, tanggal awal siklus, export dan import JSON, logout.
+
+### Fase 2 (opsional, jangan dikerjakan sebelum MVP selesai)
+
+- Pelacak protein (target 100-130 g/hari, input cepat).
+- Pengingat jam gym lewat notifikasi lokal.
+- Firebase App Check.
+- Build iOS.
+
+## 8. Aturan UI
+
+### 8.1 Animasi pergantian alat
+
+Urutan saat berpindah ke alat lain:
+
+1. **Muncul ke arah layar**: gambar alat (tampak depan) muncul di tengah, membesar dari kecil dan pudar ke jelas, seolah mendekat ke layar.
+2. **Mengecil ke header**: gambar alat menyusut dan bergeser ke header atas, lalu menetap sebagai ikon di samping nama alat (shared-element transition).
+3. **Gambar gerakan masuk**: gambar gerakan (dengan orang) muncul di tengah halaman.
+
+Aturan:
+
+- Total durasi ±1-1,2 detik. Bisa di-skip dengan tap. Tidak boleh menghalangi input.
+- Jika gerakan berikutnya memakai **alat yang sama** (termasuk "Ganti Variasi"), langkah 1-2 dilewati. Hanya gambar gerakan yang berganti (crossfade).
+- Ikuti pengaturan "kurangi animasi" di sistem (`MediaQuery.disableAnimations`). Jika aktif, cukup crossfade singkat.
+- Implementasi di Flutter: `AnimationController` + `Hero`/overlay untuk perpindahan ke header. Sebaiknya prototipe dulu sebelum dipakai di semua layar.
+
+### 8.2 Umum
+
+- Tombol besar, mudah ditekan satu tangan, kontras tinggi, tema gelap sebagai default (Material 3).
+- Timer rest berbasis **waktu selesai** (`endsAt`), bukan hitungan tick, supaya tetap akurat saat app di background. Jadwalkan notifikasi lokal di `endsAt`, dan batalkan jika timer di-skip.
+- Semua data tersimpan segera setelah tiap set dicatat (tidak ada tombol "simpan" global).
+- Indikator sinkron kecil di app bar (bagian 2.2).
+- Input angka menerima koma maupun titik, dan ditampilkan dengan koma (`intl`, locale `id_ID`).
+- Jangan menampilkan saran medis. Teks bantuan cukup soal teknik dan progresi.
+
+## 9. Standar portofolio
+
+- Repo GitHub publik dengan riwayat commit yang rapi (Conventional Commits, satu fitur per commit/PR).
+- `README.md`: deskripsi singkat, screenshot/GIF, diagram arsitektur (Flutter ↔ Rust ↔ Firestore), alasan pemilihan stack, cara build, dan status CI.
+- `docs/architecture.md`: pembagian lapisan (2.1), alur offline (2.2), model data (5).
+- CI GitHub Actions: `cargo fmt --check`, `cargo clippy -D warnings`, `cargo test`, `flutter analyze`, `flutter test`.
+- Tes: unit test Rust (bagian 6), widget test untuk layar Sesi Latihan, satu integration test alur sesi penuh dengan Firebase Emulator.
+- Rilis APK di GitHub Releases.
+- Kode hasil generate (`flutter_rust_bridge`, `firebase_options.dart`) diberi tanda jelas dan tidak diedit manual.
+- Sebelum repo dipublikasikan, periksa foto alat: pastikan tidak ada wajah orang atau info pribadi.
+
+### Struktur folder (target)
+
+```
+lib/
+  main.dart
+  app/            -- router, tema, provider global
+  features/       -- auth, today, session, history, progress, catalog, body_weight, settings
+  data/           -- repository Firestore, loader asset katalog
+  domain/         -- model Dart
+  src/rust/       -- hasil generate flutter_rust_bridge (jangan diedit)
+rust/             -- crate gym_core
+  src/api/        -- fungsi yang diekspos ke Dart
+  src/progression.rs, stats.rs, backup.rs, ...
+assets/seed/, assets/exercises/, assets/equipment_art/, assets/equipment/
+tools/illustrations/  -- generator ilustrasi (Node, gaya rounded)
+design/illustrations/ -- output SVG + preview PNG per gaya
+test/, integration_test/
+firestore.rules, firestore.indexes.json, firebase.json
+docs/
+.github/workflows/ci.yml
+```
+
+## 10. Milestone
+
+0. **M0: Fondasi.** Setup toolchain, `git init`, scaffold Flutter + template flutter_rust_bridge, `flutterfire configure`, fungsi Rust `hello()` tampil di layar, app jalan di HP Android, CI hijau. Verifikasi masalah path berspasi.
+1. **M1: Auth + Katalog.** Google Sign-In, seed `program_days` ke Firestore saat login pertama, asset katalog + gambar alat + gambar gerakan + foto, layar Katalog dengan pencarian (bisa offline). Ilustrasi minimal untuk semua gerakan di program (bagian 3). Sisanya boleh placeholder dulu.
+   - Paralel dengan M1-M5: lengkapi ilustrasi sampai 69 gerakan, per kelompok alat.
+2. **M2: Rust core.** Implementasi bagian 6 lengkap dengan tes. Belum perlu UI, cukup diekspos ke Dart dan dipanggil dari satu tes Dart.
+3. **M3: Latihan.** Layar Hari Ini dan Sesi Latihan, pencatatan set, auto-fill, timer rest + notifikasi, saran progresi, indikator sinkron. Uji dalam mode pesawat.
+4. **M4: Log lain.** Treadmill, Berat Badan, Riwayat.
+5. **M5: Progres + Pengaturan.** Grafik, edit program, pengaturan beban, export/import JSON.
+6. **M6: Polish portofolio.** Rules + emulator test, integration test, README, screenshot, diagram, rilis APK.
+7. **M7 (opsional):** Fase 2.
+
+Setelah tiap milestone: jalankan app, tulis ringkasan singkat apa yang berubah, dan jangan lanjut ke milestone berikutnya tanpa persetujuan.
+
+## 11. Kriteria selesai (MVP)
+
+- Setelah login sekali, satu sesi penuh (Senin) bisa diselesaikan dalam **mode pesawat** dengan timer rest bekerja. Saat online kembali, data muncul di Firebase Console.
+- Beban terakhir muncul otomatis di sesi berikutnya.
+- Hapus dan pasang ulang app, lalu login: semua data kembali dari Firestore.
+- Katalog menampilkan 15 alat dan 69 gerakan dengan kode yang persis sama seperti bagian 4.
+- Export JSON lalu import ke akun kosong memulihkan semua data.
+- Program dan kenaikan beban bisa diedit tanpa mengubah kode.
+- CI hijau: tes Rust dan Flutter lulus.
+
+## 12. Pertanyaan terbuka
+
+Sudah diputuskan: ilustrasi per gerakan (dibuat generator, gaya rounded), package id `com.gymtracker`, README dalam bahasa Inggris, ukuran plat 2,5 / 5 / 10 / 15 / 20 / 25 kg.
+
+Masih terbuka (pakai default yang bisa diedit sampai dijawab):
+
+- Berat 1 plat di stack tiap mesin selectorized (E01, E02, E03, E07, E10)? Default 5 kg.
+- Daftar berat dumbbell yang tersedia di rak? Default di bagian 4.1.
+- Nama aplikasi yang tampil di HP? Sementara "Gym Tracker".
