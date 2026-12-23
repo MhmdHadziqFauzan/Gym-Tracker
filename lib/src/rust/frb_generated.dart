@@ -3,7 +3,11 @@
 
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
+import 'api/backup.dart';
+import 'api/model.dart';
+import 'api/progression.dart';
 import 'api/simple.dart';
+import 'api/stats.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -69,7 +73,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 250272422;
+  int get rustContentHash => -894819314;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -81,9 +85,46 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  int crateApiProgressionDefaultRestSeconds({required ExerciseKind kind});
+
+  double crateApiStatsEstimate1Rm({
+    required double weightKg,
+    required int reps,
+  });
+
+  Future<ExerciseStats> crateApiStatsExerciseStats({
+    required List<SetRecord> sets,
+  });
+
   String crateApiSimpleHello();
 
   Future<void> crateApiSimpleInitApp();
+
+  Future<String> crateApiBackupMigrateBackup({required String json});
+
+  double crateApiProgressionNextWeight({
+    required double currentKg,
+    required LoadConfig load,
+  });
+
+  Suggestion crateApiProgressionSuggestNext({
+    required Target target,
+    required List<SetResult> lastSession,
+    required LoadConfig load,
+    required int weekInCycle,
+  });
+
+  Future<BackupSummary> crateApiBackupValidateBackup({required String json});
+
+  int crateApiProgressionWeekInCycle({
+    required String cycleStart,
+    required String today,
+  });
+
+  Future<List<WeekSummary>> crateApiStatsWeeklySummary({
+    required List<SessionRecord> sessions,
+    required List<SetRecord> sets,
+  });
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -95,12 +136,97 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   });
 
   @override
+  int crateApiProgressionDefaultRestSeconds({required ExerciseKind kind}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_exercise_kind(kind, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProgressionDefaultRestSecondsConstMeta,
+        argValues: [kind],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProgressionDefaultRestSecondsConstMeta =>
+      const TaskConstMeta(
+        debugName: "default_rest_seconds",
+        argNames: ["kind"],
+      );
+
+  @override
+  double crateApiStatsEstimate1Rm({
+    required double weightKg,
+    required int reps,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_f_64(weightKg, serializer);
+          sse_encode_u_32(reps, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 2)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiStatsEstimate1RmConstMeta,
+        argValues: [weightKg, reps],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStatsEstimate1RmConstMeta => const TaskConstMeta(
+    debugName: "estimate_1rm",
+    argNames: ["weightKg", "reps"],
+  );
+
+  @override
+  Future<ExerciseStats> crateApiStatsExerciseStats({
+    required List<SetRecord> sets,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_set_record(sets, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 3,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_exercise_stats,
+          decodeErrorData: sse_decode_date_error,
+        ),
+        constMeta: kCrateApiStatsExerciseStatsConstMeta,
+        argValues: [sets],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStatsExerciseStatsConstMeta =>
+      const TaskConstMeta(debugName: "exercise_stats", argNames: ["sets"]);
+
+  @override
   String crateApiSimpleHello() {
     return handler.executeSync(
       SyncTask(
         callFfi: () {
           final serializer = SseSerializer(generalizedFrbRustBinding);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 1)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 4)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_String,
@@ -125,7 +251,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 2,
+            funcId: 5,
             port: port_,
           );
         },
@@ -143,6 +269,190 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiSimpleInitAppConstMeta =>
       const TaskConstMeta(debugName: "init_app", argNames: []);
 
+  @override
+  Future<String> crateApiBackupMigrateBackup({required String json}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(json, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 6,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_String,
+          decodeErrorData: sse_decode_backup_error,
+        ),
+        constMeta: kCrateApiBackupMigrateBackupConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBackupMigrateBackupConstMeta =>
+      const TaskConstMeta(debugName: "migrate_backup", argNames: ["json"]);
+
+  @override
+  double crateApiProgressionNextWeight({
+    required double currentKg,
+    required LoadConfig load,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_f_64(currentKg, serializer);
+          sse_encode_box_autoadd_load_config(load, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 7)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_f_64,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProgressionNextWeightConstMeta,
+        argValues: [currentKg, load],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProgressionNextWeightConstMeta =>
+      const TaskConstMeta(
+        debugName: "next_weight",
+        argNames: ["currentKg", "load"],
+      );
+
+  @override
+  Suggestion crateApiProgressionSuggestNext({
+    required Target target,
+    required List<SetResult> lastSession,
+    required LoadConfig load,
+    required int weekInCycle,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_box_autoadd_target(target, serializer);
+          sse_encode_list_set_result(lastSession, serializer);
+          sse_encode_box_autoadd_load_config(load, serializer);
+          sse_encode_u_32(weekInCycle, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_suggestion,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiProgressionSuggestNextConstMeta,
+        argValues: [target, lastSession, load, weekInCycle],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProgressionSuggestNextConstMeta =>
+      const TaskConstMeta(
+        debugName: "suggest_next",
+        argNames: ["target", "lastSession", "load", "weekInCycle"],
+      );
+
+  @override
+  Future<BackupSummary> crateApiBackupValidateBackup({required String json}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(json, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 9,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_backup_summary,
+          decodeErrorData: sse_decode_backup_error,
+        ),
+        constMeta: kCrateApiBackupValidateBackupConstMeta,
+        argValues: [json],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBackupValidateBackupConstMeta =>
+      const TaskConstMeta(debugName: "validate_backup", argNames: ["json"]);
+
+  @override
+  int crateApiProgressionWeekInCycle({
+    required String cycleStart,
+    required String today,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_String(cycleStart, serializer);
+          sse_encode_String(today, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_u_32,
+          decodeErrorData: sse_decode_date_error,
+        ),
+        constMeta: kCrateApiProgressionWeekInCycleConstMeta,
+        argValues: [cycleStart, today],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiProgressionWeekInCycleConstMeta =>
+      const TaskConstMeta(
+        debugName: "week_in_cycle",
+        argNames: ["cycleStart", "today"],
+      );
+
+  @override
+  Future<List<WeekSummary>> crateApiStatsWeeklySummary({
+    required List<SessionRecord> sessions,
+    required List<SetRecord> sets,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_session_record(sessions, serializer);
+          sse_encode_list_set_record(sets, serializer);
+          pdeCallFfi(
+            generalizedFrbRustBinding,
+            serializer,
+            funcId: 11,
+            port: port_,
+          );
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_list_week_summary,
+          decodeErrorData: sse_decode_date_error,
+        ),
+        constMeta: kCrateApiStatsWeeklySummaryConstMeta,
+        argValues: [sessions, sets],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStatsWeeklySummaryConstMeta => const TaskConstMeta(
+    debugName: "weekly_summary",
+    argNames: ["sessions", "sets"],
+  );
+
   @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -150,9 +460,290 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BackupError dco_decode_backup_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return BackupError_InvalidJson(message: dco_decode_String(raw[1]));
+      case 1:
+        return BackupError_WrongFormat();
+      case 2:
+        return BackupError_UnsupportedVersion(version: dco_decode_u_32(raw[1]));
+      case 3:
+        return BackupError_InvalidField(
+          path: dco_decode_String(raw[1]),
+          message: dco_decode_String(raw[2]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  BackupSummary dco_decode_backup_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return BackupSummary(
+      schemaVersion: dco_decode_u_32(arr[0]),
+      exportedAt: dco_decode_String(arr[1]),
+      programDayCount: dco_decode_u_32(arr[2]),
+      sessionCount: dco_decode_u_32(arr[3]),
+      setCount: dco_decode_u_32(arr[4]),
+      cardioCount: dco_decode_u_32(arr[5]),
+      bodyWeightCount: dco_decode_u_32(arr[6]),
+    );
+  }
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  LoadConfig dco_decode_box_autoadd_load_config(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_load_config(raw);
+  }
+
+  @protected
+  Target dco_decode_box_autoadd_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_target(raw);
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  int dco_decode_box_autoadd_u_8(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  DateError dco_decode_date_error(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 1)
+      throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
+    return DateError(input: dco_decode_String(arr[0]));
+  }
+
+  @protected
+  ExerciseKind dco_decode_exercise_kind(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ExerciseKind.values[raw as int];
+  }
+
+  @protected
+  ExerciseStats dco_decode_exercise_stats(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return ExerciseStats(
+      points: dco_decode_list_stat_point(arr[0]),
+      bestWeightKg: dco_decode_opt_box_autoadd_f_64(arr[1]),
+      bestE1RmKg: dco_decode_opt_box_autoadd_f_64(arr[2]),
+    );
+  }
+
+  @protected
+  double dco_decode_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as Float64List;
+  }
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<SessionRecord> dco_decode_list_session_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_session_record).toList();
+  }
+
+  @protected
+  List<SetRecord> dco_decode_list_set_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_set_record).toList();
+  }
+
+  @protected
+  List<SetResult> dco_decode_list_set_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_set_result).toList();
+  }
+
+  @protected
+  List<StatPoint> dco_decode_list_stat_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_stat_point).toList();
+  }
+
+  @protected
+  List<WeekSummary> dco_decode_list_week_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_week_summary).toList();
+  }
+
+  @protected
+  LoadConfig dco_decode_load_config(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return LoadConfig(
+      loadType: dco_decode_load_type(arr[0]),
+      incrementKg: dco_decode_f_64(arr[1]),
+      dumbbellWeightsKg: dco_decode_list_prim_f_64_strict(arr[2]),
+    );
+  }
+
+  @protected
+  LoadType dco_decode_load_type(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return LoadType.values[raw as int];
+  }
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_f_64(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_32(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_8(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_8(raw);
+  }
+
+  @protected
+  SessionRecord dco_decode_session_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return SessionRecord(
+      id: dco_decode_String(arr[0]),
+      date: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  SetRecord dco_decode_set_record(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return SetRecord(
+      sessionId: dco_decode_String(arr[0]),
+      date: dco_decode_String(arr[1]),
+      exerciseCode: dco_decode_String(arr[2]),
+      setNumber: dco_decode_u_32(arr[3]),
+      weightKg: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      reps: dco_decode_opt_box_autoadd_u_32(arr[5]),
+    );
+  }
+
+  @protected
+  SetResult dco_decode_set_result(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SetResult(
+      weightKg: dco_decode_opt_box_autoadd_f_64(arr[0]),
+      reps: dco_decode_opt_box_autoadd_u_32(arr[1]),
+      rir: dco_decode_opt_box_autoadd_u_8(arr[2]),
+    );
+  }
+
+  @protected
+  StatPoint dco_decode_stat_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return StatPoint(
+      date: dco_decode_String(arr[0]),
+      maxWeightKg: dco_decode_f_64(arr[1]),
+      bestE1RmKg: dco_decode_f_64(arr[2]),
+    );
+  }
+
+  @protected
+  Suggestion dco_decode_suggestion(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    switch (raw[0]) {
+      case 0:
+        return Suggestion_NoData();
+      case 1:
+        return Suggestion_Hold(
+          weightKg: dco_decode_f_64(raw[1]),
+          reason: dco_decode_String(raw[2]),
+        );
+      case 2:
+        return Suggestion_Increase(
+          fromKg: dco_decode_f_64(raw[1]),
+          toKg: dco_decode_f_64(raw[2]),
+          reason: dco_decode_String(raw[3]),
+        );
+      case 3:
+        return Suggestion_Deload(
+          toKg: dco_decode_f_64(raw[1]),
+          sets: dco_decode_u_32(raw[2]),
+          reason: dco_decode_String(raw[3]),
+        );
+      default:
+        throw Exception("unreachable");
+    }
+  }
+
+  @protected
+  Target dco_decode_target(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return Target(
+      sets: dco_decode_u_32(arr[0]),
+      repsMin: dco_decode_u_32(arr[1]),
+      repsMax: dco_decode_u_32(arr[2]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
   }
 
   @protected
@@ -168,6 +759,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WeekSummary dco_decode_week_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return WeekSummary(
+      weekStart: dco_decode_String(arr[0]),
+      sessionCount: dco_decode_u_32(arr[1]),
+      volumeKg: dco_decode_f_64(arr[2]),
+    );
+  }
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
@@ -175,10 +779,344 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BackupError sse_decode_backup_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        var var_message = sse_decode_String(deserializer);
+        return BackupError_InvalidJson(message: var_message);
+      case 1:
+        return BackupError_WrongFormat();
+      case 2:
+        var var_version = sse_decode_u_32(deserializer);
+        return BackupError_UnsupportedVersion(version: var_version);
+      case 3:
+        var var_path = sse_decode_String(deserializer);
+        var var_message = sse_decode_String(deserializer);
+        return BackupError_InvalidField(path: var_path, message: var_message);
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  BackupSummary sse_decode_backup_summary(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_schemaVersion = sse_decode_u_32(deserializer);
+    var var_exportedAt = sse_decode_String(deserializer);
+    var var_programDayCount = sse_decode_u_32(deserializer);
+    var var_sessionCount = sse_decode_u_32(deserializer);
+    var var_setCount = sse_decode_u_32(deserializer);
+    var var_cardioCount = sse_decode_u_32(deserializer);
+    var var_bodyWeightCount = sse_decode_u_32(deserializer);
+    return BackupSummary(
+      schemaVersion: var_schemaVersion,
+      exportedAt: var_exportedAt,
+      programDayCount: var_programDayCount,
+      sessionCount: var_sessionCount,
+      setCount: var_setCount,
+      cardioCount: var_cardioCount,
+      bodyWeightCount: var_bodyWeightCount,
+    );
+  }
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_f_64(deserializer));
+  }
+
+  @protected
+  LoadConfig sse_decode_box_autoadd_load_config(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_load_config(deserializer));
+  }
+
+  @protected
+  Target sse_decode_box_autoadd_target(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_target(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_32(deserializer));
+  }
+
+  @protected
+  int sse_decode_box_autoadd_u_8(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_8(deserializer));
+  }
+
+  @protected
+  DateError sse_decode_date_error(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_input = sse_decode_String(deserializer);
+    return DateError(input: var_input);
+  }
+
+  @protected
+  ExerciseKind sse_decode_exercise_kind(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ExerciseKind.values[inner];
+  }
+
+  @protected
+  ExerciseStats sse_decode_exercise_stats(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_points = sse_decode_list_stat_point(deserializer);
+    var var_bestWeightKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_bestE1RmKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return ExerciseStats(
+      points: var_points,
+      bestWeightKg: var_bestWeightKg,
+      bestE1RmKg: var_bestE1RmKg,
+    );
+  }
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat64();
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var len_ = sse_decode_i_32(deserializer);
+    return deserializer.buffer.getFloat64List(len_);
+  }
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<SessionRecord> sse_decode_list_session_record(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SessionRecord>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_session_record(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SetRecord> sse_decode_list_set_record(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SetRecord>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_set_record(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<SetResult> sse_decode_list_set_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SetResult>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_set_result(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<StatPoint> sse_decode_list_stat_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <StatPoint>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_stat_point(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<WeekSummary> sse_decode_list_week_summary(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <WeekSummary>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_week_summary(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  LoadConfig sse_decode_load_config(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_loadType = sse_decode_load_type(deserializer);
+    var var_incrementKg = sse_decode_f_64(deserializer);
+    var var_dumbbellWeightsKg = sse_decode_list_prim_f_64_strict(deserializer);
+    return LoadConfig(
+      loadType: var_loadType,
+      incrementKg: var_incrementKg,
+      dumbbellWeightsKg: var_dumbbellWeightsKg,
+    );
+  }
+
+  @protected
+  LoadType sse_decode_load_type(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return LoadType.values[inner];
+  }
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_f_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_8(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  SessionRecord sse_decode_session_record(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_date = sse_decode_String(deserializer);
+    return SessionRecord(id: var_id, date: var_date);
+  }
+
+  @protected
+  SetRecord sse_decode_set_record(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sessionId = sse_decode_String(deserializer);
+    var var_date = sse_decode_String(deserializer);
+    var var_exerciseCode = sse_decode_String(deserializer);
+    var var_setNumber = sse_decode_u_32(deserializer);
+    var var_weightKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_reps = sse_decode_opt_box_autoadd_u_32(deserializer);
+    return SetRecord(
+      sessionId: var_sessionId,
+      date: var_date,
+      exerciseCode: var_exerciseCode,
+      setNumber: var_setNumber,
+      weightKg: var_weightKg,
+      reps: var_reps,
+    );
+  }
+
+  @protected
+  SetResult sse_decode_set_result(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_weightKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_reps = sse_decode_opt_box_autoadd_u_32(deserializer);
+    var var_rir = sse_decode_opt_box_autoadd_u_8(deserializer);
+    return SetResult(weightKg: var_weightKg, reps: var_reps, rir: var_rir);
+  }
+
+  @protected
+  StatPoint sse_decode_stat_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_date = sse_decode_String(deserializer);
+    var var_maxWeightKg = sse_decode_f_64(deserializer);
+    var var_bestE1RmKg = sse_decode_f_64(deserializer);
+    return StatPoint(
+      date: var_date,
+      maxWeightKg: var_maxWeightKg,
+      bestE1RmKg: var_bestE1RmKg,
+    );
+  }
+
+  @protected
+  Suggestion sse_decode_suggestion(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var tag_ = sse_decode_i_32(deserializer);
+    switch (tag_) {
+      case 0:
+        return Suggestion_NoData();
+      case 1:
+        var var_weightKg = sse_decode_f_64(deserializer);
+        var var_reason = sse_decode_String(deserializer);
+        return Suggestion_Hold(weightKg: var_weightKg, reason: var_reason);
+      case 2:
+        var var_fromKg = sse_decode_f_64(deserializer);
+        var var_toKg = sse_decode_f_64(deserializer);
+        var var_reason = sse_decode_String(deserializer);
+        return Suggestion_Increase(
+          fromKg: var_fromKg,
+          toKg: var_toKg,
+          reason: var_reason,
+        );
+      case 3:
+        var var_toKg = sse_decode_f_64(deserializer);
+        var var_sets = sse_decode_u_32(deserializer);
+        var var_reason = sse_decode_String(deserializer);
+        return Suggestion_Deload(
+          toKg: var_toKg,
+          sets: var_sets,
+          reason: var_reason,
+        );
+      default:
+        throw UnimplementedError('');
+    }
+  }
+
+  @protected
+  Target sse_decode_target(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sets = sse_decode_u_32(deserializer);
+    var var_repsMin = sse_decode_u_32(deserializer);
+    var var_repsMax = sse_decode_u_32(deserializer);
+    return Target(sets: var_sets, repsMin: var_repsMin, repsMax: var_repsMax);
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
   }
 
   @protected
@@ -193,9 +1131,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
+  WeekSummary sse_decode_week_summary(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
+    var var_weekStart = sse_decode_String(deserializer);
+    var var_sessionCount = sse_decode_u_32(deserializer);
+    var var_volumeKg = sse_decode_f_64(deserializer);
+    return WeekSummary(
+      weekStart: var_weekStart,
+      sessionCount: var_sessionCount,
+      volumeKg: var_volumeKg,
+    );
   }
 
   @protected
@@ -211,6 +1156,112 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_backup_error(BackupError self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case BackupError_InvalidJson(message: final message):
+        sse_encode_i_32(0, serializer);
+        sse_encode_String(message, serializer);
+      case BackupError_WrongFormat():
+        sse_encode_i_32(1, serializer);
+      case BackupError_UnsupportedVersion(version: final version):
+        sse_encode_i_32(2, serializer);
+        sse_encode_u_32(version, serializer);
+      case BackupError_InvalidField(path: final path, message: final message):
+        sse_encode_i_32(3, serializer);
+        sse_encode_String(path, serializer);
+        sse_encode_String(message, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_backup_summary(BackupSummary self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.schemaVersion, serializer);
+    sse_encode_String(self.exportedAt, serializer);
+    sse_encode_u_32(self.programDayCount, serializer);
+    sse_encode_u_32(self.sessionCount, serializer);
+    sse_encode_u_32(self.setCount, serializer);
+    sse_encode_u_32(self.cardioCount, serializer);
+    sse_encode_u_32(self.bodyWeightCount, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_f_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_load_config(
+    LoadConfig self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_load_config(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_target(Target self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_target(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_8(self, serializer);
+  }
+
+  @protected
+  void sse_encode_date_error(DateError self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.input, serializer);
+  }
+
+  @protected
+  void sse_encode_exercise_kind(ExerciseKind self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_exercise_stats(ExerciseStats self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_stat_point(self.points, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.bestWeightKg, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.bestE1RmKg, serializer);
+  }
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat64(self);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(
+    Float64List self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    serializer.buffer.putFloat64List(self);
+  }
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
@@ -218,6 +1269,189 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_session_record(
+    List<SessionRecord> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_session_record(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_set_record(
+    List<SetRecord> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_set_record(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_set_result(
+    List<SetResult> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_set_result(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_stat_point(
+    List<StatPoint> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_stat_point(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_week_summary(
+    List<WeekSummary> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_week_summary(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_load_config(LoadConfig self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_load_type(self.loadType, serializer);
+    sse_encode_f_64(self.incrementKg, serializer);
+    sse_encode_list_prim_f_64_strict(self.dumbbellWeightsKg, serializer);
+  }
+
+  @protected
+  void sse_encode_load_type(LoadType self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_f_64(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_8(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_session_record(SessionRecord self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.date, serializer);
+  }
+
+  @protected
+  void sse_encode_set_record(SetRecord self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.sessionId, serializer);
+    sse_encode_String(self.date, serializer);
+    sse_encode_String(self.exerciseCode, serializer);
+    sse_encode_u_32(self.setNumber, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.weightKg, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.reps, serializer);
+  }
+
+  @protected
+  void sse_encode_set_result(SetResult self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_opt_box_autoadd_f_64(self.weightKg, serializer);
+    sse_encode_opt_box_autoadd_u_32(self.reps, serializer);
+    sse_encode_opt_box_autoadd_u_8(self.rir, serializer);
+  }
+
+  @protected
+  void sse_encode_stat_point(StatPoint self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.date, serializer);
+    sse_encode_f_64(self.maxWeightKg, serializer);
+    sse_encode_f_64(self.bestE1RmKg, serializer);
+  }
+
+  @protected
+  void sse_encode_suggestion(Suggestion self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    switch (self) {
+      case Suggestion_NoData():
+        sse_encode_i_32(0, serializer);
+      case Suggestion_Hold(weightKg: final weightKg, reason: final reason):
+        sse_encode_i_32(1, serializer);
+        sse_encode_f_64(weightKg, serializer);
+        sse_encode_String(reason, serializer);
+      case Suggestion_Increase(
+        fromKg: final fromKg,
+        toKg: final toKg,
+        reason: final reason,
+      ):
+        sse_encode_i_32(2, serializer);
+        sse_encode_f_64(fromKg, serializer);
+        sse_encode_f_64(toKg, serializer);
+        sse_encode_String(reason, serializer);
+      case Suggestion_Deload(
+        toKg: final toKg,
+        sets: final sets,
+        reason: final reason,
+      ):
+        sse_encode_i_32(3, serializer);
+        sse_encode_f_64(toKg, serializer);
+        sse_encode_u_32(sets, serializer);
+        sse_encode_String(reason, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_target(Target self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_32(self.sets, serializer);
+    sse_encode_u_32(self.repsMin, serializer);
+    sse_encode_u_32(self.repsMax, serializer);
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
   }
 
   @protected
@@ -232,9 +1466,11 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
+  void sse_encode_week_summary(WeekSummary self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
+    sse_encode_String(self.weekStart, serializer);
+    sse_encode_u_32(self.sessionCount, serializer);
+    sse_encode_f_64(self.volumeKg, serializer);
   }
 
   @protected

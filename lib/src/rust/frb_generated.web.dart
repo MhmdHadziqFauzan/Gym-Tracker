@@ -6,7 +6,11 @@
 // Static analysis wrongly picks the IO variant, thus ignore this
 // ignore_for_file: argument_type_not_assignable
 
+import 'api/backup.dart';
+import 'api/model.dart';
+import 'api/progression.dart';
 import 'api/simple.dart';
+import 'api/stats.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -27,7 +31,97 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String dco_decode_String(dynamic raw);
 
   @protected
+  BackupError dco_decode_backup_error(dynamic raw);
+
+  @protected
+  BackupSummary dco_decode_backup_summary(dynamic raw);
+
+  @protected
+  double dco_decode_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  LoadConfig dco_decode_box_autoadd_load_config(dynamic raw);
+
+  @protected
+  Target dco_decode_box_autoadd_target(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  int dco_decode_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  DateError dco_decode_date_error(dynamic raw);
+
+  @protected
+  ExerciseKind dco_decode_exercise_kind(dynamic raw);
+
+  @protected
+  ExerciseStats dco_decode_exercise_stats(dynamic raw);
+
+  @protected
+  double dco_decode_f_64(dynamic raw);
+
+  @protected
+  int dco_decode_i_32(dynamic raw);
+
+  @protected
+  Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
+
+  @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<SessionRecord> dco_decode_list_session_record(dynamic raw);
+
+  @protected
+  List<SetRecord> dco_decode_list_set_record(dynamic raw);
+
+  @protected
+  List<SetResult> dco_decode_list_set_result(dynamic raw);
+
+  @protected
+  List<StatPoint> dco_decode_list_stat_point(dynamic raw);
+
+  @protected
+  List<WeekSummary> dco_decode_list_week_summary(dynamic raw);
+
+  @protected
+  LoadConfig dco_decode_load_config(dynamic raw);
+
+  @protected
+  LoadType dco_decode_load_type(dynamic raw);
+
+  @protected
+  double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
+
+  @protected
+  int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  SessionRecord dco_decode_session_record(dynamic raw);
+
+  @protected
+  SetRecord dco_decode_set_record(dynamic raw);
+
+  @protected
+  SetResult dco_decode_set_result(dynamic raw);
+
+  @protected
+  StatPoint dco_decode_stat_point(dynamic raw);
+
+  @protected
+  Suggestion dco_decode_suggestion(dynamic raw);
+
+  @protected
+  Target dco_decode_target(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -36,10 +130,105 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  WeekSummary dco_decode_week_summary(dynamic raw);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
+  BackupError sse_decode_backup_error(SseDeserializer deserializer);
+
+  @protected
+  BackupSummary sse_decode_backup_summary(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  LoadConfig sse_decode_box_autoadd_load_config(SseDeserializer deserializer);
+
+  @protected
+  Target sse_decode_box_autoadd_target(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  DateError sse_decode_date_error(SseDeserializer deserializer);
+
+  @protected
+  ExerciseKind sse_decode_exercise_kind(SseDeserializer deserializer);
+
+  @protected
+  ExerciseStats sse_decode_exercise_stats(SseDeserializer deserializer);
+
+  @protected
+  double sse_decode_f_64(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
+
+  @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<SessionRecord> sse_decode_list_session_record(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SetRecord> sse_decode_list_set_record(SseDeserializer deserializer);
+
+  @protected
+  List<SetResult> sse_decode_list_set_result(SseDeserializer deserializer);
+
+  @protected
+  List<StatPoint> sse_decode_list_stat_point(SseDeserializer deserializer);
+
+  @protected
+  List<WeekSummary> sse_decode_list_week_summary(SseDeserializer deserializer);
+
+  @protected
+  LoadConfig sse_decode_load_config(SseDeserializer deserializer);
+
+  @protected
+  LoadType sse_decode_load_type(SseDeserializer deserializer);
+
+  @protected
+  double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
+
+  @protected
+  int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  SessionRecord sse_decode_session_record(SseDeserializer deserializer);
+
+  @protected
+  SetRecord sse_decode_set_record(SseDeserializer deserializer);
+
+  @protected
+  SetResult sse_decode_set_result(SseDeserializer deserializer);
+
+  @protected
+  StatPoint sse_decode_stat_point(SseDeserializer deserializer);
+
+  @protected
+  Suggestion sse_decode_suggestion(SseDeserializer deserializer);
+
+  @protected
+  Target sse_decode_target(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -48,7 +237,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer);
+  WeekSummary sse_decode_week_summary(SseDeserializer deserializer);
 
   @protected
   bool sse_decode_bool(SseDeserializer deserializer);
@@ -57,10 +246,121 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
+  void sse_encode_backup_error(BackupError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_backup_summary(BackupSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_load_config(
+    LoadConfig self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_target(Target self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_date_error(DateError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_exercise_kind(ExerciseKind self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_exercise_stats(ExerciseStats self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_f_64(double self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_64_strict(
+    Float64List self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_list_session_record(
+    List<SessionRecord> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_set_record(
+    List<SetRecord> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_set_result(
+    List<SetResult> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_stat_point(
+    List<StatPoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_week_summary(
+    List<WeekSummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_load_config(LoadConfig self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_load_type(LoadType self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_session_record(SessionRecord self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_set_record(SetRecord self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_set_result(SetResult self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_stat_point(StatPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_suggestion(Suggestion self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_target(Target self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
@@ -69,7 +369,7 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer);
+  void sse_encode_week_summary(WeekSummary self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);

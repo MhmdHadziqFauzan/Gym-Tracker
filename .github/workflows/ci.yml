@@ -34,6 +34,14 @@ jobs:
           channel: stable
           flutter-version: 3.50.4
           cache: true
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+      # test/rust_core_test.dart loads the host build of gym_core.
+      - name: Build gym_core for the host
+        run: cargo build
+        working-directory: rust
       - run: flutter pub get
       - run: flutter analyze
       - run: flutter test

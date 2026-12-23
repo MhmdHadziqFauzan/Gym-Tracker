@@ -454,6 +454,15 @@ Tes wajib (`cargo test`): semua cabang aturan di atas, pembulatan deload, dumbbe
 
 String alasan (`reason`) ditulis dalam bahasa Indonesia, karena langsung ditampilkan di UI.
 
+Catatan implementasi (M2, 2026-12-23):
+
+- Struktur crate: logika murni di `rust/src/{progression,stats,backup,date}.rs` (dengan unit test), `rust/src/api/` hanya pembungkus tipis yang diekspos ke Dart, tipe di `rust/src/api/model.rs`. Enum berdata (`Suggestion`, `BackupError`) menjadi sealed class Dart lewat `freezed`.
+- Kasus tepi yang diputuskan: minggu 6 tanpa data → `NoData`; aturan 4 tanpa langkah lebih berat (dumbbell teratas, cardio) → `Hold`; deload tidak pernah di bawah langkah terkecil dan tidak di atas beban sekarang; `week_in_cycle` sebelum tanggal awal = minggu 1.
+- Fungsi bertanggal mengembalikan `Result<_, DateError>` (tanggal tidak valid dilempar sebagai exception di Dart). `exercise_stats` dan `weekly_summary` mengembalikan `Result` karena itu.
+- `SessionRecord` = `{ id, date }`. `weekly_summary` mengisi minggu kosong di antara data dengan 0.
+- Backup: error `InvalidField` menyertakan path seperti `sets[3].reps`. Field tak dikenal dipertahankan. `migrate_backup` punya kerangka langkah per versi; saat ini hanya schema v1, jadi belum ada migrasi nyata.
+- Tes Dart `test/rust_core_test.dart` memanggil library Rust build host (`cargo build` dulu; CI melakukannya).
+
 ## 7. Layar dan fitur
 
 ### MVP
