@@ -145,3 +145,49 @@ pub enum BackupError {
 pub struct DateError {
     pub input: String,
 }
+
+/// One exercise of today's program, in program order (session picker).
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlanItem {
+    pub exercise_code: String,
+    pub equipment_id: String,
+    pub kind: ExerciseKind,
+}
+
+/// State of an equipment or exercise in the session picker.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum ChoiceStatus {
+    /// The best next pick (exactly one equipment and one exercise).
+    Recommended,
+    /// Allowed now.
+    Available,
+    /// Not allowed yet: the opening exercises must be compound first.
+    Locked,
+    /// Already logged in this session.
+    Done,
+}
+
+/// An exercise of today's program on one equipment.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExerciseChoice {
+    pub exercise_code: String,
+    pub status: ChoiceStatus,
+}
+
+/// An equipment used today, with its exercises in program order.
+#[derive(Debug, Clone, PartialEq)]
+pub struct EquipmentChoice {
+    pub equipment_id: String,
+    pub status: ChoiceStatus,
+    pub exercises: Vec<ExerciseChoice>,
+}
+
+/// What the user may pick next in a session. `hint` is Indonesian UI text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionChoices {
+    /// In order of first use in the program.
+    pub equipment: Vec<EquipmentChoice>,
+    /// Compound exercises still required before anything else is allowed.
+    pub opening_left: u32,
+    pub hint: String,
+}

@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -894819314;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 393818609;
 
 // Section: executor
 
@@ -273,6 +273,40 @@ fn wire__crate__api__progression__next_weight_impl(
         },
     )
 }
+fn wire__crate__api__session__session_choices_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "session_choices",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_plan = <Vec<crate::api::model::PlanItem>>::sse_decode(&mut deserializer);
+            let api_done_codes = <Vec<String>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::session::session_choices(
+                    api_plan,
+                    api_done_codes,
+                ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
 fn wire__crate__api__progression__suggest_next_impl(
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
     rust_vec_len_: i32,
@@ -479,11 +513,51 @@ impl SseDecode for crate::api::model::BackupSummary {
     }
 }
 
+impl SseDecode for crate::api::model::ChoiceStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::model::ChoiceStatus::Recommended,
+            1 => crate::api::model::ChoiceStatus::Available,
+            2 => crate::api::model::ChoiceStatus::Locked,
+            3 => crate::api::model::ChoiceStatus::Done,
+            _ => unreachable!("Invalid variant for ChoiceStatus: {}", inner),
+        };
+    }
+}
+
 impl SseDecode for crate::api::model::DateError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_input = <String>::sse_decode(deserializer);
         return crate::api::model::DateError { input: var_input };
+    }
+}
+
+impl SseDecode for crate::api::model::EquipmentChoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_equipmentId = <String>::sse_decode(deserializer);
+        let mut var_status = <crate::api::model::ChoiceStatus>::sse_decode(deserializer);
+        let mut var_exercises = <Vec<crate::api::model::ExerciseChoice>>::sse_decode(deserializer);
+        return crate::api::model::EquipmentChoice {
+            equipment_id: var_equipmentId,
+            status: var_status,
+            exercises: var_exercises,
+        };
+    }
+}
+
+impl SseDecode for crate::api::model::ExerciseChoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_exerciseCode = <String>::sse_decode(deserializer);
+        let mut var_status = <crate::api::model::ChoiceStatus>::sse_decode(deserializer);
+        return crate::api::model::ExerciseChoice {
+            exercise_code: var_exerciseCode,
+            status: var_status,
+        };
     }
 }
 
@@ -526,6 +600,58 @@ impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for Vec<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<String>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::model::EquipmentChoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::model::EquipmentChoice>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::model::ExerciseChoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::model::ExerciseChoice>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::model::PlanItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::model::PlanItem>::sse_decode(deserializer));
+        }
+        return ans_;
     }
 }
 
@@ -671,6 +797,34 @@ impl SseDecode for Option<u8> {
         } else {
             return None;
         }
+    }
+}
+
+impl SseDecode for crate::api::model::PlanItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_exerciseCode = <String>::sse_decode(deserializer);
+        let mut var_equipmentId = <String>::sse_decode(deserializer);
+        let mut var_kind = <crate::api::model::ExerciseKind>::sse_decode(deserializer);
+        return crate::api::model::PlanItem {
+            exercise_code: var_exerciseCode,
+            equipment_id: var_equipmentId,
+            kind: var_kind,
+        };
+    }
+}
+
+impl SseDecode for crate::api::model::SessionChoices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_equipment = <Vec<crate::api::model::EquipmentChoice>>::sse_decode(deserializer);
+        let mut var_openingLeft = <u32>::sse_decode(deserializer);
+        let mut var_hint = <String>::sse_decode(deserializer);
+        return crate::api::model::SessionChoices {
+            equipment: var_equipment,
+            opening_left: var_openingLeft,
+            hint: var_hint,
+        };
     }
 }
 
@@ -843,8 +997,8 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__stats__exercise_stats_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
         6 => wire__crate__api__backup__migrate_backup_impl(port, ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__backup__validate_backup_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__stats__weekly_summary_impl(port, ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__backup__validate_backup_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__stats__weekly_summary_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -861,8 +1015,9 @@ fn pde_ffi_dispatcher_sync_impl(
         2 => wire__crate__api__stats__estimate_1rm_impl(ptr, rust_vec_len, data_len),
         4 => wire__crate__api__simple__hello_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__progression__next_weight_impl(ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__progression__suggest_next_impl(ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__progression__week_in_cycle_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__session__session_choices_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__progression__suggest_next_impl(ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__progression__week_in_cycle_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -930,6 +1085,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::model::BackupSummary>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::ChoiceStatus {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::Recommended => 0.into_dart(),
+            Self::Available => 1.into_dart(),
+            Self::Locked => 2.into_dart(),
+            Self::Done => 3.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::model::ChoiceStatus
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::ChoiceStatus>
+    for crate::api::model::ChoiceStatus
+{
+    fn into_into_dart(self) -> crate::api::model::ChoiceStatus {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::model::DateError {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [self.input.into_into_dart().into_dart()].into_dart()
@@ -940,6 +1118,49 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::model::DateError>
     for crate::api::model::DateError
 {
     fn into_into_dart(self) -> crate::api::model::DateError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::EquipmentChoice {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.equipment_id.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+            self.exercises.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::model::EquipmentChoice
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::EquipmentChoice>
+    for crate::api::model::EquipmentChoice
+{
+    fn into_into_dart(self) -> crate::api::model::EquipmentChoice {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::ExerciseChoice {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.exercise_code.into_into_dart().into_dart(),
+            self.status.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::model::ExerciseChoice
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::ExerciseChoice>
+    for crate::api::model::ExerciseChoice
+{
+    fn into_into_dart(self) -> crate::api::model::ExerciseChoice {
         self
     }
 }
@@ -1024,6 +1245,47 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::model::LoadType>
     for crate::api::model::LoadType
 {
     fn into_into_dart(self) -> crate::api::model::LoadType {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::PlanItem {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.exercise_code.into_into_dart().into_dart(),
+            self.equipment_id.into_into_dart().into_dart(),
+            self.kind.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::model::PlanItem {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::PlanItem>
+    for crate::api::model::PlanItem
+{
+    fn into_into_dart(self) -> crate::api::model::PlanItem {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::SessionChoices {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.equipment.into_into_dart().into_dart(),
+            self.opening_left.into_into_dart().into_dart(),
+            self.hint.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::model::SessionChoices
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::SessionChoices>
+    for crate::api::model::SessionChoices
+{
+    fn into_into_dart(self) -> crate::api::model::SessionChoices {
         self
     }
 }
@@ -1242,10 +1504,45 @@ impl SseEncode for crate::api::model::BackupSummary {
     }
 }
 
+impl SseEncode for crate::api::model::ChoiceStatus {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::model::ChoiceStatus::Recommended => 0,
+                crate::api::model::ChoiceStatus::Available => 1,
+                crate::api::model::ChoiceStatus::Locked => 2,
+                crate::api::model::ChoiceStatus::Done => 3,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
+    }
+}
+
 impl SseEncode for crate::api::model::DateError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.input, serializer);
+    }
+}
+
+impl SseEncode for crate::api::model::EquipmentChoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.equipment_id, serializer);
+        <crate::api::model::ChoiceStatus>::sse_encode(self.status, serializer);
+        <Vec<crate::api::model::ExerciseChoice>>::sse_encode(self.exercises, serializer);
+    }
+}
+
+impl SseEncode for crate::api::model::ExerciseChoice {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.exercise_code, serializer);
+        <crate::api::model::ChoiceStatus>::sse_encode(self.status, serializer);
     }
 }
 
@@ -1287,6 +1584,46 @@ impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for Vec<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <String>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::model::EquipmentChoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::model::EquipmentChoice>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::model::ExerciseChoice> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::model::ExerciseChoice>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::model::PlanItem> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::model::PlanItem>::sse_encode(item, serializer);
+        }
     }
 }
 
@@ -1414,6 +1751,24 @@ impl SseEncode for Option<u8> {
         if let Some(value) = self {
             <u8>::sse_encode(value, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::model::PlanItem {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.exercise_code, serializer);
+        <String>::sse_encode(self.equipment_id, serializer);
+        <crate::api::model::ExerciseKind>::sse_encode(self.kind, serializer);
+    }
+}
+
+impl SseEncode for crate::api::model::SessionChoices {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <Vec<crate::api::model::EquipmentChoice>>::sse_encode(self.equipment, serializer);
+        <u32>::sse_encode(self.opening_left, serializer);
+        <String>::sse_encode(self.hint, serializer);
     }
 }
 

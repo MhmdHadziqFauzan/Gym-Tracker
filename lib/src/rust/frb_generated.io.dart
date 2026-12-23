@@ -6,6 +6,7 @@
 import 'api/backup.dart';
 import 'api/model.dart';
 import 'api/progression.dart';
+import 'api/session.dart';
 import 'api/simple.dart';
 import 'api/stats.dart';
 
@@ -50,7 +51,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_8(dynamic raw);
 
   @protected
+  ChoiceStatus dco_decode_choice_status(dynamic raw);
+
+  @protected
   DateError dco_decode_date_error(dynamic raw);
+
+  @protected
+  EquipmentChoice dco_decode_equipment_choice(dynamic raw);
+
+  @protected
+  ExerciseChoice dco_decode_exercise_choice(dynamic raw);
 
   @protected
   ExerciseKind dco_decode_exercise_kind(dynamic raw);
@@ -63,6 +73,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_i_32(dynamic raw);
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<EquipmentChoice> dco_decode_list_equipment_choice(dynamic raw);
+
+  @protected
+  List<ExerciseChoice> dco_decode_list_exercise_choice(dynamic raw);
+
+  @protected
+  List<PlanItem> dco_decode_list_plan_item(dynamic raw);
 
   @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
@@ -99,6 +121,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  PlanItem dco_decode_plan_item(dynamic raw);
+
+  @protected
+  SessionChoices dco_decode_session_choices(dynamic raw);
 
   @protected
   SessionRecord dco_decode_session_record(dynamic raw);
@@ -155,7 +183,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_u_8(SseDeserializer deserializer);
 
   @protected
+  ChoiceStatus sse_decode_choice_status(SseDeserializer deserializer);
+
+  @protected
   DateError sse_decode_date_error(SseDeserializer deserializer);
+
+  @protected
+  EquipmentChoice sse_decode_equipment_choice(SseDeserializer deserializer);
+
+  @protected
+  ExerciseChoice sse_decode_exercise_choice(SseDeserializer deserializer);
 
   @protected
   ExerciseKind sse_decode_exercise_kind(SseDeserializer deserializer);
@@ -168,6 +205,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<EquipmentChoice> sse_decode_list_equipment_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<ExerciseChoice> sse_decode_list_exercise_choice(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PlanItem> sse_decode_list_plan_item(SseDeserializer deserializer);
 
   @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
@@ -206,6 +259,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  PlanItem sse_decode_plan_item(SseDeserializer deserializer);
+
+  @protected
+  SessionChoices sse_decode_session_choices(SseDeserializer deserializer);
 
   @protected
   SessionRecord sse_decode_session_record(SseDeserializer deserializer);
@@ -268,7 +327,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_choice_status(ChoiceStatus self, SseSerializer serializer);
+
+  @protected
   void sse_encode_date_error(DateError self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_equipment_choice(
+    EquipmentChoice self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_exercise_choice(
+    ExerciseChoice self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_exercise_kind(ExerciseKind self, SseSerializer serializer);
@@ -281,6 +355,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_equipment_choice(
+    List<EquipmentChoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_exercise_choice(
+    List<ExerciseChoice> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_plan_item(List<PlanItem> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_prim_f_64_strict(
@@ -338,6 +430,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plan_item(PlanItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_session_choices(
+    SessionChoices self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_session_record(SessionRecord self, SseSerializer serializer);

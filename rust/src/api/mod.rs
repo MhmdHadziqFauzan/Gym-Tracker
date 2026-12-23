@@ -3,5 +3,6 @@
 pub mod backup;
 pub mod model;
 pub mod progression;
+pub mod session;
 pub mod simple;
 pub mod stats;

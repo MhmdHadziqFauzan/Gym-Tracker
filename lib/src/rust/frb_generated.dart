@@ -6,6 +6,7 @@
 import 'api/backup.dart';
 import 'api/model.dart';
 import 'api/progression.dart';
+import 'api/session.dart';
 import 'api/simple.dart';
 import 'api/stats.dart';
 
@@ -73,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -894819314;
+  int get rustContentHash => 393818609;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -105,6 +106,11 @@ abstract class RustLibApi extends BaseApi {
   double crateApiProgressionNextWeight({
     required double currentKg,
     required LoadConfig load,
+  });
+
+  SessionChoices crateApiSessionSessionChoices({
+    required List<PlanItem> plan,
+    required List<String> doneCodes,
   });
 
   Suggestion crateApiProgressionSuggestNext({
@@ -328,6 +334,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  SessionChoices crateApiSessionSessionChoices({
+    required List<PlanItem> plan,
+    required List<String> doneCodes,
+  }) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_plan_item(plan, serializer);
+          sse_encode_list_String(doneCodes, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_session_choices,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSessionSessionChoicesConstMeta,
+        argValues: [plan, doneCodes],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSessionSessionChoicesConstMeta =>
+      const TaskConstMeta(
+        debugName: "session_choices",
+        argNames: ["plan", "doneCodes"],
+      );
+
+  @override
   Suggestion crateApiProgressionSuggestNext({
     required Target target,
     required List<SetResult> lastSession,
@@ -342,7 +378,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_list_set_result(lastSession, serializer);
           sse_encode_box_autoadd_load_config(load, serializer);
           sse_encode_u_32(weekInCycle, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_suggestion,
@@ -371,7 +407,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 9,
+            funcId: 10,
             port: port_,
           );
         },
@@ -400,7 +436,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(cycleStart, serializer);
           sse_encode_String(today, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_32,
@@ -433,7 +469,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 11,
+            funcId: 12,
             port: port_,
           );
         },
@@ -527,12 +563,43 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ChoiceStatus dco_decode_choice_status(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return ChoiceStatus.values[raw as int];
+  }
+
+  @protected
   DateError dco_decode_date_error(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
     if (arr.length != 1)
       throw Exception('unexpected arr length: expect 1 but see ${arr.length}');
     return DateError(input: dco_decode_String(arr[0]));
+  }
+
+  @protected
+  EquipmentChoice dco_decode_equipment_choice(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return EquipmentChoice(
+      equipmentId: dco_decode_String(arr[0]),
+      status: dco_decode_choice_status(arr[1]),
+      exercises: dco_decode_list_exercise_choice(arr[2]),
+    );
+  }
+
+  @protected
+  ExerciseChoice dco_decode_exercise_choice(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return ExerciseChoice(
+      exerciseCode: dco_decode_String(arr[0]),
+      status: dco_decode_choice_status(arr[1]),
+    );
   }
 
   @protected
@@ -564,6 +631,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<EquipmentChoice> dco_decode_list_equipment_choice(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_equipment_choice).toList();
+  }
+
+  @protected
+  List<ExerciseChoice> dco_decode_list_exercise_choice(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_exercise_choice).toList();
+  }
+
+  @protected
+  List<PlanItem> dco_decode_list_plan_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_plan_item).toList();
   }
 
   @protected
@@ -643,6 +734,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_8(raw);
+  }
+
+  @protected
+  PlanItem dco_decode_plan_item(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return PlanItem(
+      exerciseCode: dco_decode_String(arr[0]),
+      equipmentId: dco_decode_String(arr[1]),
+      kind: dco_decode_exercise_kind(arr[2]),
+    );
+  }
+
+  @protected
+  SessionChoices dco_decode_session_choices(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return SessionChoices(
+      equipment: dco_decode_list_equipment_choice(arr[0]),
+      openingLeft: dco_decode_u_32(arr[1]),
+      hint: dco_decode_String(arr[2]),
+    );
   }
 
   @protected
@@ -853,10 +970,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  ChoiceStatus sse_decode_choice_status(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return ChoiceStatus.values[inner];
+  }
+
+  @protected
   DateError sse_decode_date_error(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_input = sse_decode_String(deserializer);
     return DateError(input: var_input);
+  }
+
+  @protected
+  EquipmentChoice sse_decode_equipment_choice(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_equipmentId = sse_decode_String(deserializer);
+    var var_status = sse_decode_choice_status(deserializer);
+    var var_exercises = sse_decode_list_exercise_choice(deserializer);
+    return EquipmentChoice(
+      equipmentId: var_equipmentId,
+      status: var_status,
+      exercises: var_exercises,
+    );
+  }
+
+  @protected
+  ExerciseChoice sse_decode_exercise_choice(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_exerciseCode = sse_decode_String(deserializer);
+    var var_status = sse_decode_choice_status(deserializer);
+    return ExerciseChoice(exerciseCode: var_exerciseCode, status: var_status);
   }
 
   @protected
@@ -889,6 +1034,58 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<EquipmentChoice> sse_decode_list_equipment_choice(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <EquipmentChoice>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_equipment_choice(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ExerciseChoice> sse_decode_list_exercise_choice(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ExerciseChoice>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_exercise_choice(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PlanItem> sse_decode_list_plan_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PlanItem>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_plan_item(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1018,6 +1215,32 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     } else {
       return null;
     }
+  }
+
+  @protected
+  PlanItem sse_decode_plan_item(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_exerciseCode = sse_decode_String(deserializer);
+    var var_equipmentId = sse_decode_String(deserializer);
+    var var_kind = sse_decode_exercise_kind(deserializer);
+    return PlanItem(
+      exerciseCode: var_exerciseCode,
+      equipmentId: var_equipmentId,
+      kind: var_kind,
+    );
+  }
+
+  @protected
+  SessionChoices sse_decode_session_choices(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_equipment = sse_decode_list_equipment_choice(deserializer);
+    var var_openingLeft = sse_decode_u_32(deserializer);
+    var var_hint = sse_decode_String(deserializer);
+    return SessionChoices(
+      equipment: var_equipment,
+      openingLeft: var_openingLeft,
+      hint: var_hint,
+    );
   }
 
   @protected
@@ -1220,9 +1443,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_choice_status(ChoiceStatus self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_date_error(DateError self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.input, serializer);
+  }
+
+  @protected
+  void sse_encode_equipment_choice(
+    EquipmentChoice self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.equipmentId, serializer);
+    sse_encode_choice_status(self.status, serializer);
+    sse_encode_list_exercise_choice(self.exercises, serializer);
+  }
+
+  @protected
+  void sse_encode_exercise_choice(
+    ExerciseChoice self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.exerciseCode, serializer);
+    sse_encode_choice_status(self.status, serializer);
   }
 
   @protected
@@ -1249,6 +1499,51 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_equipment_choice(
+    List<EquipmentChoice> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_equipment_choice(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_exercise_choice(
+    List<ExerciseChoice> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_exercise_choice(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_plan_item(
+    List<PlanItem> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_plan_item(item, serializer);
+    }
   }
 
   @protected
@@ -1373,6 +1668,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     if (self != null) {
       sse_encode_box_autoadd_u_8(self, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_plan_item(PlanItem self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.exerciseCode, serializer);
+    sse_encode_String(self.equipmentId, serializer);
+    sse_encode_exercise_kind(self.kind, serializer);
+  }
+
+  @protected
+  void sse_encode_session_choices(
+    SessionChoices self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_equipment_choice(self.equipment, serializer);
+    sse_encode_u_32(self.openingLeft, serializer);
+    sse_encode_String(self.hint, serializer);
   }
 
   @protected

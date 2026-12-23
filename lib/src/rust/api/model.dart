@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 @freezed
 sealed class BackupError with _$BackupError implements FrbException {
@@ -78,6 +78,21 @@ class BackupSummary {
           bodyWeightCount == other.bodyWeightCount;
 }
 
+/// State of an equipment or exercise in the session picker.
+enum ChoiceStatus {
+  /// The best next pick (exactly one equipment and one exercise).
+  recommended,
+
+  /// Allowed now.
+  available,
+
+  /// Not allowed yet: the opening exercises must be compound first.
+  locked,
+
+  /// Already logged in this session.
+  done,
+}
+
 /// A date string was not `YYYY-MM-DD` or not a real calendar date.
 class DateError implements FrbException {
   final String input;
@@ -93,6 +108,51 @@ class DateError implements FrbException {
       other is DateError &&
           runtimeType == other.runtimeType &&
           input == other.input;
+}
+
+/// An equipment used today, with its exercises in program order.
+class EquipmentChoice {
+  final String equipmentId;
+  final ChoiceStatus status;
+  final List<ExerciseChoice> exercises;
+
+  const EquipmentChoice({
+    required this.equipmentId,
+    required this.status,
+    required this.exercises,
+  });
+
+  @override
+  int get hashCode =>
+      equipmentId.hashCode ^ status.hashCode ^ exercises.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is EquipmentChoice &&
+          runtimeType == other.runtimeType &&
+          equipmentId == other.equipmentId &&
+          status == other.status &&
+          exercises == other.exercises;
+}
+
+/// An exercise of today's program on one equipment.
+class ExerciseChoice {
+  final String exerciseCode;
+  final ChoiceStatus status;
+
+  const ExerciseChoice({required this.exerciseCode, required this.status});
+
+  @override
+  int get hashCode => exerciseCode.hashCode ^ status.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseChoice &&
+          runtimeType == other.runtimeType &&
+          exerciseCode == other.exerciseCode &&
+          status == other.status;
 }
 
 /// Exercise type, used for the default rest time.
@@ -157,6 +217,60 @@ class LoadConfig {
 
 /// How the weight of an exercise is loaded; decides the next weight step.
 enum LoadType { selectorized, plateLoaded, dumbbell, cardio }
+
+/// One exercise of today's program, in program order (session picker).
+class PlanItem {
+  final String exerciseCode;
+  final String equipmentId;
+  final ExerciseKind kind;
+
+  const PlanItem({
+    required this.exerciseCode,
+    required this.equipmentId,
+    required this.kind,
+  });
+
+  @override
+  int get hashCode =>
+      exerciseCode.hashCode ^ equipmentId.hashCode ^ kind.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlanItem &&
+          runtimeType == other.runtimeType &&
+          exerciseCode == other.exerciseCode &&
+          equipmentId == other.equipmentId &&
+          kind == other.kind;
+}
+
+/// What the user may pick next in a session. `hint` is Indonesian UI text.
+class SessionChoices {
+  /// In order of first use in the program.
+  final List<EquipmentChoice> equipment;
+
+  /// Compound exercises still required before anything else is allowed.
+  final int openingLeft;
+  final String hint;
+
+  const SessionChoices({
+    required this.equipment,
+    required this.openingLeft,
+    required this.hint,
+  });
+
+  @override
+  int get hashCode => equipment.hashCode ^ openingLeft.hashCode ^ hint.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionChoices &&
+          runtimeType == other.runtimeType &&
+          equipment == other.equipment &&
+          openingLeft == other.openingLeft &&
+          hint == other.hint;
+}
 
 /// A training session (Firestore `sessions`, spec 5.2).
 class SessionRecord {

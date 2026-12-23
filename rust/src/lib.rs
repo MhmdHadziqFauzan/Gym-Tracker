@@ -6,4 +6,5 @@ mod backup;
 mod date;
 mod frb_generated;
 mod progression;
+mod session;
 mod stats;
