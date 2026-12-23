@@ -1,0 +1,486 @@
+[
+  {
+    "code": "001",
+    "name": "Lat Pulldown",
+    "equipmentId": "E01",
+    "note": "Punggung (lat), grip lebar",
+    "kind": "compound"
+  },
+  {
+    "code": "002",
+    "name": "Seated Lat Pulldown",
+    "equipmentId": "E01",
+    "note": "Duduk, paha ditahan roller",
+    "kind": "compound"
+  },
+  {
+    "code": "003",
+    "name": "Close-Grip Lat Pulldown",
+    "equipmentId": "E01",
+    "note": "Grip sempit / netral",
+    "kind": "compound"
+  },
+  {
+    "code": "004",
+    "name": "Reverse-Grip Lat Pulldown",
+    "equipmentId": "E01",
+    "note": "Grip underhand, biceps ikut kerja",
+    "kind": "isolation"
+  },
+  {
+    "code": "005",
+    "name": "Single-Arm Lat Pulldown",
+    "equipmentId": "E01",
+    "note": "Satu tangan, fokus tiap sisi",
+    "kind": "isolation"
+  },
+  {
+    "code": "006",
+    "name": "Seated Cable Row (V-handle)",
+    "equipmentId": "E02",
+    "note": "Punggung tengah, pulley bawah",
+    "kind": "isolation"
+  },
+  {
+    "code": "007",
+    "name": "One-Arm Cable Row",
+    "equipmentId": "E02",
+    "note": "Punggung, satu tangan",
+    "kind": "compound"
+  },
+  {
+    "code": "008",
+    "name": "Straight-Arm Pulldown",
+    "equipmentId": "E02",
+    "note": "Lat, lengan lurus, pulley atas",
+    "kind": "isolation"
+  },
+  {
+    "code": "009",
+    "name": "Face Pull (Rope)",
+    "equipmentId": "E02",
+    "note": "Bahu belakang, pulley atas",
+    "kind": "isolation"
+  },
+  {
+    "code": "010",
+    "name": "Cable Rear Delt Fly",
+    "equipmentId": "E02",
+    "note": "Bahu belakang, pulley tinggi",
+    "kind": "isolation"
+  },
+  {
+    "code": "011",
+    "name": "Cable Lateral Raise (Satu Tangan)",
+    "equipmentId": "E02",
+    "note": "Bahu samping, pulley bawah",
+    "kind": "isolation"
+  },
+  {
+    "code": "012",
+    "name": "Cable Front Raise",
+    "equipmentId": "E02",
+    "note": "Bahu depan, pulley bawah",
+    "kind": "isolation"
+  },
+  {
+    "code": "013",
+    "name": "Triceps Rope Pushdown",
+    "equipmentId": "E02",
+    "note": "Triceps, pulley atas",
+    "kind": "isolation"
+  },
+  {
+    "code": "014",
+    "name": "Triceps Straight Bar Pushdown",
+    "equipmentId": "E02",
+    "note": "Triceps, bar lurus",
+    "kind": "isolation"
+  },
+  {
+    "code": "015",
+    "name": "Single-Arm Reverse Pushdown",
+    "equipmentId": "E02",
+    "note": "Triceps, satu tangan, underhand",
+    "kind": "isolation"
+  },
+  {
+    "code": "016",
+    "name": "Overhead Triceps Extension (Cable)",
+    "equipmentId": "E02",
+    "note": "Triceps, tarik dari belakang kepala",
+    "kind": "isolation"
+  },
+  {
+    "code": "017",
+    "name": "Cable Curl (Straight Bar)",
+    "equipmentId": "E02",
+    "note": "Biceps, pulley bawah",
+    "kind": "isolation"
+  },
+  {
+    "code": "018",
+    "name": "Cable Hammer Curl (Rope)",
+    "equipmentId": "E02",
+    "note": "Biceps + lengan bawah",
+    "kind": "isolation"
+  },
+  {
+    "code": "019",
+    "name": "Single-Arm Cable Curl",
+    "equipmentId": "E02",
+    "note": "Biceps, satu tangan",
+    "kind": "isolation"
+  },
+  {
+    "code": "020",
+    "name": "Cable Chest Fly (Satu Tangan)",
+    "equipmentId": "E02",
+    "note": "Dada, pulley tinggi atau tengah",
+    "kind": "isolation"
+  },
+  {
+    "code": "021",
+    "name": "Cable Crunch (Rope)",
+    "equipmentId": "E02",
+    "note": "Perut, pulley atas",
+    "kind": "core"
+  },
+  {
+    "code": "022",
+    "name": "Seated Chest Press",
+    "equipmentId": "E03",
+    "note": "Dada, bahu depan, triceps",
+    "kind": "compound"
+  },
+  {
+    "code": "023",
+    "name": "Single-Arm Chest Press",
+    "equipmentId": "E03",
+    "note": "Satu tangan bergantian",
+    "kind": "isolation"
+  },
+  {
+    "code": "024",
+    "name": "Slow-Tempo Chest Press",
+    "equipmentId": "E03",
+    "note": "Turun 3 detik, kontrol",
+    "kind": "isolation"
+  },
+  {
+    "code": "025",
+    "name": "Incline Chest Press",
+    "equipmentId": "E04",
+    "note": "Dada atas, bahu depan, triceps",
+    "kind": "compound"
+  },
+  {
+    "code": "026",
+    "name": "Single-Arm Incline Press",
+    "equipmentId": "E04",
+    "note": "Satu tangan bergantian (iso-lateral)",
+    "kind": "isolation"
+  },
+  {
+    "code": "027",
+    "name": "Slow-Tempo Incline Press",
+    "equipmentId": "E04",
+    "note": "Turun 3 detik, kontrol",
+    "kind": "isolation"
+  },
+  {
+    "code": "028",
+    "name": "Shoulder Press",
+    "equipmentId": "E05",
+    "note": "Bahu, triceps",
+    "kind": "compound"
+  },
+  {
+    "code": "029",
+    "name": "Single-Arm Shoulder Press",
+    "equipmentId": "E05",
+    "note": "Satu tangan bergantian",
+    "kind": "isolation"
+  },
+  {
+    "code": "030",
+    "name": "Neutral-Grip Shoulder Press",
+    "equipmentId": "E05",
+    "note": "Pegangan samping, lebih ramah bahu",
+    "kind": "compound"
+  },
+  {
+    "code": "031",
+    "name": "Seated Row",
+    "equipmentId": "E06",
+    "note": "Punggung, dada ditahan pad",
+    "kind": "compound"
+  },
+  {
+    "code": "032",
+    "name": "Single-Arm Seated Row",
+    "equipmentId": "E06",
+    "note": "Satu tangan bergantian",
+    "kind": "isolation"
+  },
+  {
+    "code": "033",
+    "name": "Wide-Elbow Seated Row",
+    "equipmentId": "E06",
+    "note": "Siku lebar, punggung atas",
+    "kind": "isolation"
+  },
+  {
+    "code": "034",
+    "name": "Pec Fly",
+    "equipmentId": "E07",
+    "note": "Dada, posisi menghadap pad",
+    "kind": "isolation"
+  },
+  {
+    "code": "035",
+    "name": "Rear Delt Fly",
+    "equipmentId": "E07",
+    "note": "Bahu belakang, menghadap alat",
+    "kind": "isolation"
+  },
+  {
+    "code": "036",
+    "name": "Single-Arm Pec Fly",
+    "equipmentId": "E07",
+    "note": "Dada, satu tangan",
+    "kind": "isolation"
+  },
+  {
+    "code": "037",
+    "name": "EZ Bar Preacher Curl",
+    "equipmentId": "E08",
+    "note": "Biceps",
+    "kind": "isolation"
+  },
+  {
+    "code": "038",
+    "name": "Close-Grip Preacher Curl",
+    "equipmentId": "E08",
+    "note": "Grip sempit, biceps bagian luar",
+    "kind": "isolation"
+  },
+  {
+    "code": "039",
+    "name": "Wide-Grip Preacher Curl",
+    "equipmentId": "E08",
+    "note": "Grip lebar, biceps bagian dalam",
+    "kind": "isolation"
+  },
+  {
+    "code": "040",
+    "name": "Single-Arm Dumbbell Preacher Curl",
+    "equipmentId": "E08",
+    "note": "Biceps, satu tangan",
+    "kind": "isolation",
+    "loadTypeOverride": "dumbbell"
+  },
+  {
+    "code": "041",
+    "name": "Pulldown Machine",
+    "equipmentId": "E09",
+    "note": "Push Day: dorong pegangan dari atas ke bawah sampai lengan lurus (triceps, dada)",
+    "kind": "isolation"
+  },
+  {
+    "code": "042",
+    "name": "Standing Multi Flight Machine",
+    "equipmentId": "E10",
+    "note": "Pull Day: berdiri menghadap alat, lengan direntangkan lalu ditarik ke tengah bawah (lat). Sudut lengan diatur dial -1 sampai 6",
+    "kind": "isolation"
+  },
+  {
+    "code": "043",
+    "name": "Dumbbell Bench Press",
+    "equipmentId": "E11",
+    "note": "Dada, bangku datar",
+    "kind": "isolation"
+  },
+  {
+    "code": "044",
+    "name": "Incline Dumbbell Press",
+    "equipmentId": "E11",
+    "note": "Dada atas, bangku miring",
+    "kind": "compound"
+  },
+  {
+    "code": "045",
+    "name": "Dumbbell Shoulder Press",
+    "equipmentId": "E11",
+    "note": "Bahu, duduk",
+    "kind": "isolation"
+  },
+  {
+    "code": "046",
+    "name": "Dumbbell Lateral Raise",
+    "equipmentId": "E11",
+    "note": "Bahu samping",
+    "kind": "isolation"
+  },
+  {
+    "code": "047",
+    "name": "One-Arm Dumbbell Row",
+    "equipmentId": "E11",
+    "note": "Punggung, satu tangan di bangku",
+    "kind": "isolation"
+  },
+  {
+    "code": "048",
+    "name": "Dumbbell Curl",
+    "equipmentId": "E11",
+    "note": "Biceps",
+    "kind": "isolation"
+  },
+  {
+    "code": "049",
+    "name": "Dumbbell Hammer Curl",
+    "equipmentId": "E11",
+    "note": "Biceps + lengan bawah",
+    "kind": "isolation"
+  },
+  {
+    "code": "050",
+    "name": "Overhead Dumbbell Triceps Extension",
+    "equipmentId": "E11",
+    "note": "Triceps",
+    "kind": "isolation"
+  },
+  {
+    "code": "051",
+    "name": "Dumbbell Shrug",
+    "equipmentId": "E11",
+    "note": "Trapezius",
+    "kind": "isolation"
+  },
+  {
+    "code": "052",
+    "name": "Smith Bench Press",
+    "equipmentId": "E12",
+    "note": "Dada, bangku datar",
+    "kind": "isolation"
+  },
+  {
+    "code": "053",
+    "name": "Smith Incline Press",
+    "equipmentId": "E12",
+    "note": "Dada atas, bangku miring",
+    "kind": "isolation"
+  },
+  {
+    "code": "054",
+    "name": "Smith Shoulder Press",
+    "equipmentId": "E12",
+    "note": "Bahu, bangku tegak",
+    "kind": "isolation"
+  },
+  {
+    "code": "055",
+    "name": "Smith Bent-Over Row",
+    "equipmentId": "E12",
+    "note": "Punggung",
+    "kind": "isolation"
+  },
+  {
+    "code": "056",
+    "name": "Smith Shrug",
+    "equipmentId": "E12",
+    "note": "Trapezius",
+    "kind": "isolation"
+  },
+  {
+    "code": "057",
+    "name": "Smith Squat",
+    "equipmentId": "E12",
+    "note": "Kaki (quad, glute)",
+    "kind": "compound"
+  },
+  {
+    "code": "058",
+    "name": "Hack Squat",
+    "equipmentId": "E13",
+    "note": "Kaki (quad, glute)",
+    "kind": "compound"
+  },
+  {
+    "code": "059",
+    "name": "Narrow-Stance Hack Squat",
+    "equipmentId": "E13",
+    "note": "Kaki rapat, fokus quad",
+    "kind": "isolation"
+  },
+  {
+    "code": "060",
+    "name": "Hack Machine Calf Raise",
+    "equipmentId": "E13",
+    "note": "Betis, ujung kaki di platform",
+    "kind": "isolation"
+  },
+  {
+    "code": "061",
+    "name": "Incline Walk",
+    "equipmentId": "E14",
+    "note": "Rutin: incline 3, speed 3,5-4",
+    "kind": "cardio"
+  },
+  {
+    "code": "062",
+    "name": "Easy Walk / Cooldown",
+    "equipmentId": "E14",
+    "note": "Jalan santai di akhir sesi",
+    "kind": "cardio"
+  },
+  {
+    "code": "063",
+    "name": "Interval Walk",
+    "equipmentId": "E14",
+    "note": "Selang-seling cepat dan santai",
+    "kind": "cardio"
+  },
+  {
+    "code": "064",
+    "name": "Leg Press 45 Derajat",
+    "equipmentId": "E15",
+    "note": "Kaki (quad, glute, hamstring)",
+    "kind": "compound"
+  },
+  {
+    "code": "065",
+    "name": "Narrow-Stance Leg Press",
+    "equipmentId": "E15",
+    "note": "Kaki rapat, fokus quad",
+    "kind": "compound"
+  },
+  {
+    "code": "066",
+    "name": "Wide-Stance Leg Press",
+    "equipmentId": "E15",
+    "note": "Kaki lebar, glute dan paha dalam",
+    "kind": "compound"
+  },
+  {
+    "code": "067",
+    "name": "Single-Leg Press",
+    "equipmentId": "E15",
+    "note": "Satu kaki, samakan kiri dan kanan",
+    "kind": "compound"
+  },
+  {
+    "code": "068",
+    "name": "Leg Press Calf Raise",
+    "equipmentId": "E15",
+    "note": "Betis, ujung kaki di platform bawah",
+    "kind": "isolation"
+  },
+  {
+    "code": "069",
+    "name": "Hack Squat (Mode Sandaran)",
+    "equipmentId": "E15",
+    "note": "Kaki, posisi bahu di pad",
+    "kind": "compound"
+  }
+]

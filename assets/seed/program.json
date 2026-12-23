@@ -1,0 +1,294 @@
+{
+  "seedVersion": 1,
+  "defaultSettings": {
+    "incrementOverrides": {},
+    "dumbbellWeightsKg": [
+      2,
+      4,
+      6,
+      8,
+      10,
+      12.5,
+      15,
+      17.5,
+      20,
+      22.5,
+      25
+    ],
+    "plateSizesKg": [
+      2.5,
+      5,
+      10,
+      15,
+      20,
+      25
+    ],
+    "defaultRest": {
+      "compound": 120,
+      "isolation": 60,
+      "core": 45
+    }
+  },
+  "days": [
+    {
+      "dayId": "mon",
+      "weekday": 1,
+      "title": "Full Body",
+      "treadmill": {
+        "exerciseCode": "062",
+        "minutes": 20,
+        "incline": 3,
+        "speedKmh": 3.5
+      },
+      "exercises": [
+        {
+          "exerciseCode": "064",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "022",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 90
+        },
+        {
+          "exerciseCode": "001",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 90
+        },
+        {
+          "exerciseCode": "011",
+          "sets": 2,
+          "repsMin": 15,
+          "repsMax": 15,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "021",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 45
+        }
+      ]
+    },
+    {
+      "dayId": "tue",
+      "weekday": 2,
+      "title": "Push A",
+      "treadmill": {
+        "exerciseCode": "061",
+        "minutes": 30,
+        "incline": 3,
+        "speedKmh": 3.5
+      },
+      "exercises": [
+        {
+          "exerciseCode": "025",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 10,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "028",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 10,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "034",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "011",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "013",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "dayId": "wed",
+      "weekday": 3,
+      "title": "Pull A",
+      "treadmill": {
+        "exerciseCode": "061",
+        "minutes": 30,
+        "incline": 3,
+        "speedKmh": 3.5
+      },
+      "exercises": [
+        {
+          "exerciseCode": "031",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "002",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "035",
+          "sets": 3,
+          "repsMin": 15,
+          "repsMax": 15,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "009",
+          "sets": 3,
+          "repsMin": 15,
+          "repsMax": 15,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "037",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "dayId": "thu",
+      "weekday": 4,
+      "title": "Push B",
+      "treadmill": {
+        "exerciseCode": "061",
+        "minutes": 30,
+        "incline": 3,
+        "speedKmh": 3.5
+      },
+      "exercises": [
+        {
+          "exerciseCode": "022",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "030",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 10,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "044",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 10,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "011",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 15,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "014",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "dayId": "fri",
+      "weekday": 5,
+      "title": "Pull B",
+      "treadmill": {
+        "exerciseCode": "061",
+        "minutes": 30,
+        "incline": 3,
+        "speedKmh": 3.5
+      },
+      "exercises": [
+        {
+          "exerciseCode": "003",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 10,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "007",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 10,
+          "restSeconds": 120,
+          "note": "per sisi"
+        },
+        {
+          "exerciseCode": "035",
+          "sets": 3,
+          "repsMin": 15,
+          "repsMax": 15,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "017",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "018",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
+        }
+      ]
+    },
+    {
+      "dayId": "sat",
+      "weekday": 6,
+      "title": "Cardio (opsional)",
+      "treadmill": {
+        "exerciseCode": "061",
+        "minutes": 30,
+        "incline": 3,
+        "speedKmh": 3.5
+      },
+      "exercises": []
+    },
+    {
+      "dayId": "sun",
+      "weekday": 7,
+      "title": "",
+      "treadmill": null,
+      "exercises": []
+    }
+  ]
+}

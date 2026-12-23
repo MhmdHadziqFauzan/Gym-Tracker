@@ -1,0 +1,260 @@
+[
+  {
+    "id": "E01",
+    "name": "Lat Pulldown",
+    "fullName": "Lat Pulldown (Selectorized)",
+    "exerciseCodes": [
+      "001",
+      "002",
+      "003",
+      "004",
+      "005"
+    ],
+    "loadType": "selectorized",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "001-005_Lat_Pulldown.jpg"
+    ]
+  },
+  {
+    "id": "E02",
+    "name": "Cable Station",
+    "fullName": "Cable Station (Adjustable Pulley)",
+    "exerciseCodes": [
+      "006",
+      "007",
+      "008",
+      "009",
+      "010",
+      "011",
+      "012",
+      "013",
+      "014",
+      "015",
+      "016",
+      "017",
+      "018",
+      "019",
+      "020",
+      "021"
+    ],
+    "loadType": "selectorized",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "006-021_Cable_Station_1.jpg",
+      "006-021_Cable_Station_2.jpg"
+    ]
+  },
+  {
+    "id": "E03",
+    "name": "Seated Chest Press / Chest Press Vertical",
+    "fullName": "Seated Chest Press / Chest Press Vertical (Selectorized)",
+    "exerciseCodes": [
+      "022",
+      "023",
+      "024"
+    ],
+    "loadType": "selectorized",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "022-024_Seated_Chest_Press_1.jpg",
+      "022-024_Seated_Chest_Press_2.jpg"
+    ]
+  },
+  {
+    "id": "E04",
+    "name": "Incline Chest Press",
+    "fullName": "Incline Chest Press (Plate-Loaded)",
+    "exerciseCodes": [
+      "025",
+      "026",
+      "027"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "025-027_Incline_Chest_Press_1.jpg",
+      "025-027_Incline_Chest_Press_2.jpg",
+      "025-027_Incline_Chest_Press_3.jpg"
+    ]
+  },
+  {
+    "id": "E05",
+    "name": "Shoulder Press",
+    "fullName": "Shoulder Press (Plate-Loaded)",
+    "exerciseCodes": [
+      "028",
+      "029",
+      "030"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "028-030_Shoulder_Press_1.jpg",
+      "028-030_Shoulder_Press_2.jpg"
+    ]
+  },
+  {
+    "id": "E06",
+    "name": "Seated Row",
+    "fullName": "Seated Row (Plate-Loaded)",
+    "exerciseCodes": [
+      "031",
+      "032",
+      "033"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "031-033_Seated_Row_Plate_Loaded.jpg"
+    ]
+  },
+  {
+    "id": "E07",
+    "name": "Rear Delt / Pec Fly Machine",
+    "fullName": "Rear Delt / Pec Fly Machine (Selectorized)",
+    "exerciseCodes": [
+      "034",
+      "035",
+      "036"
+    ],
+    "loadType": "selectorized",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "034-036_Rear_Delt_Pec_Fly_1.jpg",
+      "034-036_Rear_Delt_Pec_Fly_2_stiker_petunjuk.jpg"
+    ]
+  },
+  {
+    "id": "E08",
+    "name": "Preacher Curl Bench + EZ Bar",
+    "fullName": "Preacher Curl Bench + EZ Bar",
+    "exerciseCodes": [
+      "037",
+      "038",
+      "039",
+      "040"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "037-040_Preacher_Curl_EZ_Bar_1.jpg",
+      "037-040_Preacher_Curl_EZ_Bar_2.jpg"
+    ]
+  },
+  {
+    "id": "E09",
+    "name": "Pulldown Machine",
+    "fullName": "Pulldown Machine (pegangan dari atas, didorong ke bawah; alat Push Day)",
+    "exerciseCodes": [
+      "041"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "041_Pulldown_Machine_1.jpg",
+      "041_Pulldown_Machine_2.jpg"
+    ]
+  },
+  {
+    "id": "E10",
+    "name": "Standing Multi Flight Machine",
+    "fullName": "Standing Multi Flight Machine",
+    "exerciseCodes": [
+      "042"
+    ],
+    "loadType": "selectorized",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "042_Standing_Multi_Flight_Machine_1.jpg",
+      "042_Standing_Multi_Flight_Machine_2.jpg"
+    ]
+  },
+  {
+    "id": "E11",
+    "name": "Dumbbell Rack + Bench",
+    "fullName": "Dumbbell Rack + Bench",
+    "exerciseCodes": [
+      "043",
+      "044",
+      "045",
+      "046",
+      "047",
+      "048",
+      "049",
+      "050",
+      "051"
+    ],
+    "loadType": "dumbbell",
+    "defaultIncrementKg": null,
+    "photos": [
+      "043-051_Dumbbell_Rack.jpg"
+    ]
+  },
+  {
+    "id": "E12",
+    "name": "Smith Machine + Adjustable Bench",
+    "fullName": "Smith Machine + Adjustable Bench",
+    "exerciseCodes": [
+      "052",
+      "053",
+      "054",
+      "055",
+      "056",
+      "057"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "052-057_Smith_Machine_Bench.jpg"
+    ]
+  },
+  {
+    "id": "E13",
+    "name": "Hack Squat",
+    "fullName": "Hack Squat (Plate-Loaded)",
+    "exerciseCodes": [
+      "058",
+      "059",
+      "060"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "058-060_Hack_Squat.jpg"
+    ]
+  },
+  {
+    "id": "E14",
+    "name": "Treadmill",
+    "fullName": "Treadmill (DHZ)",
+    "exerciseCodes": [
+      "061",
+      "062",
+      "063"
+    ],
+    "loadType": "cardio",
+    "defaultIncrementKg": null,
+    "photos": [
+      "061-063_Treadmill.jpg"
+    ]
+  },
+  {
+    "id": "E15",
+    "name": "Leg Press + Hack Squat",
+    "fullName": "Leg Press + Hack Squat (Plate-Loaded 2-in-1)",
+    "exerciseCodes": [
+      "064",
+      "065",
+      "066",
+      "067",
+      "068",
+      "069"
+    ],
+    "loadType": "plate_loaded",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "064-069_Leg_Press_Hack_Squat_2in1_gambar_referensi.jpg"
+    ]
+  }
+]
