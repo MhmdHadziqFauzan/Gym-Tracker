@@ -1,0 +1,144 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/providers.dart';
+import '../../app/theme.dart';
+import '../../domain/catalog.dart';
+
+/// Equipment detail: front view of the machine in the header (shared-element
+/// transition from the grid), then every exercise with its illustration.
+class EquipmentDetailScreen extends ConsumerWidget {
+  const EquipmentDetailScreen({super.key, required this.equipmentId});
+
+  final String equipmentId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final catalog = ref.watch(catalogProvider).value;
+    final equipment = catalog?.equipmentById(equipmentId);
+    if (catalog == null || equipment == null) {
+      return Scaffold(
+        appBar: AppBar(),
+        body: Center(
+          child: Text(
+            catalog == null ? 'Memuat...' : 'Alat $equipmentId tidak ada.',
+          ),
+        ),
+      );
+    }
+    final text = Theme.of(context).textTheme;
+    final exercises = catalog.exercisesOf(equipment.id);
+
+    return Scaffold(
+      appBar: AppBar(
+        titleSpacing: 0,
+        title: Row(
+          children: [
+            Hero(
+              tag: 'equipment-art-${equipment.id}',
+              child: SvgPicture.asset(
+                equipment.artAsset,
+                width: 44,
+                height: 44,
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Text(equipment.name, overflow: TextOverflow.ellipsis),
+            ),
+          ],
+        ),
+      ),
+      body: ListView(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
+        children: [
+          Text(
+            '${equipment.id} · ${equipment.loadType.label} · '
+            '${exercises.length} gerakan',
+            style: text.bodyMedium?.copyWith(color: AppColors.muted),
+          ),
+          const SizedBox(height: 12),
+          for (final exercise in exercises)
+            _ExerciseCard(
+              exercise: exercise,
+              loadType: catalog.loadTypeOf(exercise),
+              equipmentLoadType: equipment.loadType,
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ExerciseCard extends StatelessWidget {
+  const _ExerciseCard({
+    required this.exercise,
+    required this.loadType,
+    required this.equipmentLoadType,
+  });
+
+  final Exercise exercise;
+  final LoadType loadType;
+  final LoadType equipmentLoadType;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Card(
+      color: AppColors.surface,
+      margin: const EdgeInsets.only(bottom: 12),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            AspectRatio(
+              aspectRatio: 1.4,
+              child: SvgPicture.asset(exercise.illustrationAsset),
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                _Chip(exercise.code, color: AppColors.lime),
+                const SizedBox(width: 8),
+                _Chip(exercise.kind.label, color: AppColors.muted),
+                if (loadType != equipmentLoadType) ...[
+                  const SizedBox(width: 8),
+                  _Chip(loadType.label, color: AppColors.accent),
+                ],
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(exercise.name, style: text.titleLarge),
+            const SizedBox(height: 4),
+            Text(
+              exercise.note,
+              style: text.bodyMedium?.copyWith(color: AppColors.muted),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _Chip extends StatelessWidget {
+  const _Chip(this.label, {required this.color});
+
+  final String label;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+    decoration: BoxDecoration(
+      border: Border.all(color: color),
+      borderRadius: BorderRadius.circular(20),
+    ),
+    child: Text(
+      label,
+      style: Theme.of(context).textTheme.labelMedium?.copyWith(color: color),
+    ),
+  );
+}

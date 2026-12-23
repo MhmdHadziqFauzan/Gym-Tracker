@@ -14,6 +14,14 @@
       },
       "oauth_client": [
         {
+          "client_id": "78888454746-9fuj4grkst95grk3msslmmh96n38vh89.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.gymtracker",
+            "certificate_hash": "7fcaf5bf6e2c6c3953c578dffc4cd6e9d5c1ec4c"
+          }
+        },
+        {
           "client_id": "78888454746-2he2ac3u003g26uiuqbh98unt6kgnsl9.apps.googleusercontent.com",
           "client_type": 3
         }
