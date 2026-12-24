@@ -270,6 +270,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
     final status = item.status;
     final icon = switch (status) {
       core.ChoiceStatus.done => Icons.check_circle_rounded,
+      core.ChoiceStatus.skipped => Icons.redo_rounded,
       core.ChoiceStatus.locked => Icons.lock_rounded,
       _ => null,
     };

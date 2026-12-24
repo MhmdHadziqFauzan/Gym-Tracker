@@ -59,6 +59,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DateError dco_decode_date_error(dynamic raw);
 
   @protected
+  DayPick dco_decode_day_pick(dynamic raw);
+
+  @protected
+  DaySuggestion dco_decode_day_suggestion(dynamic raw);
+
+  @protected
+  DayType dco_decode_day_type(dynamic raw);
+
+  @protected
   EquipmentChoice dco_decode_equipment_choice(dynamic raw);
 
   @protected
@@ -78,6 +87,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
+  List<DayPick> dco_decode_list_day_pick(dynamic raw);
 
   @protected
   List<EquipmentChoice> dco_decode_list_equipment_choice(dynamic raw);
@@ -191,6 +203,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   DateError sse_decode_date_error(SseDeserializer deserializer);
 
   @protected
+  DayPick sse_decode_day_pick(SseDeserializer deserializer);
+
+  @protected
+  DaySuggestion sse_decode_day_suggestion(SseDeserializer deserializer);
+
+  @protected
+  DayType sse_decode_day_type(SseDeserializer deserializer);
+
+  @protected
   EquipmentChoice sse_decode_equipment_choice(SseDeserializer deserializer);
 
   @protected
@@ -210,6 +231,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<DayPick> sse_decode_list_day_pick(SseDeserializer deserializer);
 
   @protected
   List<EquipmentChoice> sse_decode_list_equipment_choice(
@@ -335,6 +359,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_date_error(DateError self, SseSerializer serializer);
 
   @protected
+  void sse_encode_day_pick(DayPick self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_day_suggestion(DaySuggestion self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_day_type(DayType self, SseSerializer serializer);
+
+  @protected
   void sse_encode_equipment_choice(
     EquipmentChoice self,
     SseSerializer serializer,
@@ -360,6 +393,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_day_pick(List<DayPick> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_equipment_choice(

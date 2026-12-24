@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 @freezed
 sealed class BackupError with _$BackupError implements FrbException {
@@ -91,6 +91,10 @@ enum ChoiceStatus {
 
   /// Already logged in this session.
   done,
+
+  /// Skipped in this session (machine taken, short on time, or jumped
+  /// straight to the treadmill). Counts as finished for the picker.
+  skipped,
 }
 
 /// A date string was not `YYYY-MM-DD` or not a real calendar date.
@@ -109,6 +113,69 @@ class DateError implements FrbException {
           runtimeType == other.runtimeType &&
           input == other.input;
 }
+
+/// The day type and variant ("A"/"B", empty for full body) of a past
+/// session.
+class DayPick {
+  final DayType dayType;
+  final String variant;
+
+  const DayPick({required this.dayType, required this.variant});
+
+  @override
+  int get hashCode => dayType.hashCode ^ variant.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DayPick &&
+          runtimeType == other.runtimeType &&
+          dayType == other.dayType &&
+          variant == other.variant;
+}
+
+/// Which day type to train next. `reason` is Indonesian UI text.
+class DaySuggestion {
+  final DayType dayType;
+
+  /// Variant of the recommended type (empty for full body).
+  final String variant;
+
+  /// Next variant if the user picks Push or Pull instead.
+  final String pushVariant;
+  final String pullVariant;
+  final String reason;
+
+  const DaySuggestion({
+    required this.dayType,
+    required this.variant,
+    required this.pushVariant,
+    required this.pullVariant,
+    required this.reason,
+  });
+
+  @override
+  int get hashCode =>
+      dayType.hashCode ^
+      variant.hashCode ^
+      pushVariant.hashCode ^
+      pullVariant.hashCode ^
+      reason.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is DaySuggestion &&
+          runtimeType == other.runtimeType &&
+          dayType == other.dayType &&
+          variant == other.variant &&
+          pushVariant == other.pushVariant &&
+          pullVariant == other.pullVariant &&
+          reason == other.reason;
+}
+
+/// Training day type, chosen by the user each session (2026-12-24).
+enum DayType { fullBody, push, pull }
 
 /// An equipment used today, with its exercises in program order.
 class EquipmentChoice {
@@ -253,14 +320,24 @@ class SessionChoices {
   final int openingLeft;
   final String hint;
 
+  /// Equipment IDs for the start slider: every equipment allowed now
+  /// (recommended first, then program order), topped up with locked ones
+  /// to at least 3 cards.
+  final List<String> startEquipment;
+
   const SessionChoices({
     required this.equipment,
     required this.openingLeft,
     required this.hint,
+    required this.startEquipment,
   });
 
   @override
-  int get hashCode => equipment.hashCode ^ openingLeft.hashCode ^ hint.hashCode;
+  int get hashCode =>
+      equipment.hashCode ^
+      openingLeft.hashCode ^
+      hint.hashCode ^
+      startEquipment.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -269,7 +346,8 @@ class SessionChoices {
           runtimeType == other.runtimeType &&
           equipment == other.equipment &&
           openingLeft == other.openingLeft &&
-          hint == other.hint;
+          hint == other.hint &&
+          startEquipment == other.startEquipment;
 }
 
 /// A training session (Firestore `sessions`, spec 5.2).

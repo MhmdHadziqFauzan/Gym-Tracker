@@ -74,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 393818609;
+  int get rustContentHash => -365576628;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -111,7 +111,10 @@ abstract class RustLibApi extends BaseApi {
   SessionChoices crateApiSessionSessionChoices({
     required List<PlanItem> plan,
     required List<String> doneCodes,
+    required List<String> skippedCodes,
   });
+
+  DaySuggestion crateApiSessionSuggestDay({required List<DayPick> history});
 
   Suggestion crateApiProgressionSuggestNext({
     required Target target,
@@ -337,6 +340,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SessionChoices crateApiSessionSessionChoices({
     required List<PlanItem> plan,
     required List<String> doneCodes,
+    required List<String> skippedCodes,
   }) {
     return handler.executeSync(
       SyncTask(
@@ -344,6 +348,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_list_plan_item(plan, serializer);
           sse_encode_list_String(doneCodes, serializer);
+          sse_encode_list_String(skippedCodes, serializer);
           return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 8)!;
         },
         codec: SseCodec(
@@ -351,7 +356,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           decodeErrorData: null,
         ),
         constMeta: kCrateApiSessionSessionChoicesConstMeta,
-        argValues: [plan, doneCodes],
+        argValues: [plan, doneCodes, skippedCodes],
         apiImpl: this,
       ),
     );
@@ -360,8 +365,31 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiSessionSessionChoicesConstMeta =>
       const TaskConstMeta(
         debugName: "session_choices",
-        argNames: ["plan", "doneCodes"],
+        argNames: ["plan", "doneCodes", "skippedCodes"],
       );
+
+  @override
+  DaySuggestion crateApiSessionSuggestDay({required List<DayPick> history}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_day_pick(history, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_day_suggestion,
+          decodeErrorData: null,
+        ),
+        constMeta: kCrateApiSessionSuggestDayConstMeta,
+        argValues: [history],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSessionSuggestDayConstMeta =>
+      const TaskConstMeta(debugName: "suggest_day", argNames: ["history"]);
 
   @override
   Suggestion crateApiProgressionSuggestNext({
@@ -378,7 +406,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           sse_encode_list_set_result(lastSession, serializer);
           sse_encode_box_autoadd_load_config(load, serializer);
           sse_encode_u_32(weekInCycle, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 9)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 10)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_suggestion,
@@ -407,7 +435,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 10,
+            funcId: 11,
             port: port_,
           );
         },
@@ -436,7 +464,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           final serializer = SseSerializer(generalizedFrbRustBinding);
           sse_encode_String(cycleStart, serializer);
           sse_encode_String(today, serializer);
-          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 11)!;
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 12)!;
         },
         codec: SseCodec(
           decodeSuccessData: sse_decode_u_32,
@@ -469,7 +497,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
           pdeCallFfi(
             generalizedFrbRustBinding,
             serializer,
-            funcId: 12,
+            funcId: 13,
             port: port_,
           );
         },
@@ -578,6 +606,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DayPick dco_decode_day_pick(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return DayPick(
+      dayType: dco_decode_day_type(arr[0]),
+      variant: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  DaySuggestion dco_decode_day_suggestion(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return DaySuggestion(
+      dayType: dco_decode_day_type(arr[0]),
+      variant: dco_decode_String(arr[1]),
+      pushVariant: dco_decode_String(arr[2]),
+      pullVariant: dco_decode_String(arr[3]),
+      reason: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  DayType dco_decode_day_type(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return DayType.values[raw as int];
+  }
+
+  @protected
   EquipmentChoice dco_decode_equipment_choice(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -637,6 +698,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
+  List<DayPick> dco_decode_list_day_pick(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_day_pick).toList();
   }
 
   @protected
@@ -753,12 +820,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   SessionChoices dco_decode_session_choices(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 3)
-      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
     return SessionChoices(
       equipment: dco_decode_list_equipment_choice(arr[0]),
       openingLeft: dco_decode_u_32(arr[1]),
       hint: dco_decode_String(arr[2]),
+      startEquipment: dco_decode_list_String(arr[3]),
     );
   }
 
@@ -984,6 +1052,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DayPick sse_decode_day_pick(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_dayType = sse_decode_day_type(deserializer);
+    var var_variant = sse_decode_String(deserializer);
+    return DayPick(dayType: var_dayType, variant: var_variant);
+  }
+
+  @protected
+  DaySuggestion sse_decode_day_suggestion(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_dayType = sse_decode_day_type(deserializer);
+    var var_variant = sse_decode_String(deserializer);
+    var var_pushVariant = sse_decode_String(deserializer);
+    var var_pullVariant = sse_decode_String(deserializer);
+    var var_reason = sse_decode_String(deserializer);
+    return DaySuggestion(
+      dayType: var_dayType,
+      variant: var_variant,
+      pushVariant: var_pushVariant,
+      pullVariant: var_pullVariant,
+      reason: var_reason,
+    );
+  }
+
+  @protected
+  DayType sse_decode_day_type(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var inner = sse_decode_i_32(deserializer);
+    return DayType.values[inner];
+  }
+
+  @protected
   EquipmentChoice sse_decode_equipment_choice(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_equipmentId = sse_decode_String(deserializer);
@@ -1044,6 +1144,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <String>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DayPick> sse_decode_list_day_pick(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DayPick>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_day_pick(deserializer));
     }
     return ans_;
   }
@@ -1236,10 +1348,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_equipment = sse_decode_list_equipment_choice(deserializer);
     var var_openingLeft = sse_decode_u_32(deserializer);
     var var_hint = sse_decode_String(deserializer);
+    var var_startEquipment = sse_decode_list_String(deserializer);
     return SessionChoices(
       equipment: var_equipment,
       openingLeft: var_openingLeft,
       hint: var_hint,
+      startEquipment: var_startEquipment,
     );
   }
 
@@ -1455,6 +1569,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_day_pick(DayPick self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_day_type(self.dayType, serializer);
+    sse_encode_String(self.variant, serializer);
+  }
+
+  @protected
+  void sse_encode_day_suggestion(DaySuggestion self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_day_type(self.dayType, serializer);
+    sse_encode_String(self.variant, serializer);
+    sse_encode_String(self.pushVariant, serializer);
+    sse_encode_String(self.pullVariant, serializer);
+    sse_encode_String(self.reason, serializer);
+  }
+
+  @protected
+  void sse_encode_day_type(DayType self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.index, serializer);
+  }
+
+  @protected
   void sse_encode_equipment_choice(
     EquipmentChoice self,
     SseSerializer serializer,
@@ -1507,6 +1644,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_String(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_day_pick(List<DayPick> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_day_pick(item, serializer);
     }
   }
 
@@ -1687,6 +1833,7 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_list_equipment_choice(self.equipment, serializer);
     sse_encode_u_32(self.openingLeft, serializer);
     sse_encode_String(self.hint, serializer);
+    sse_encode_list_String(self.startEquipment, serializer);
   }
 
   @protected

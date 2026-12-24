@@ -165,6 +165,9 @@ pub enum ChoiceStatus {
     Locked,
     /// Already logged in this session.
     Done,
+    /// Skipped in this session (machine taken, short on time, or jumped
+    /// straight to the treadmill). Counts as finished for the picker.
+    Skipped,
 }
 
 /// An exercise of today's program on one equipment.
@@ -190,4 +193,36 @@ pub struct SessionChoices {
     /// Compound exercises still required before anything else is allowed.
     pub opening_left: u32,
     pub hint: String,
+    /// Equipment IDs for the start slider: every equipment allowed now
+    /// (recommended first, then program order), topped up with locked ones
+    /// to at least 3 cards.
+    pub start_equipment: Vec<String>,
+}
+
+/// Training day type, chosen by the user each session (2026-12-24).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DayType {
+    FullBody,
+    Push,
+    Pull,
+}
+
+/// The day type and variant ("A"/"B", empty for full body) of a past
+/// session.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DayPick {
+    pub day_type: DayType,
+    pub variant: String,
+}
+
+/// Which day type to train next. `reason` is Indonesian UI text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct DaySuggestion {
+    pub day_type: DayType,
+    /// Variant of the recommended type (empty for full body).
+    pub variant: String,
+    /// Next variant if the user picks Push or Pull instead.
+    pub push_variant: String,
+    pub pull_variant: String,
+    pub reason: String,
 }

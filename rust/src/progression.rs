@@ -23,6 +23,11 @@ const EPS: f64 = 1e-6;
 ///    empty or >= 1): increase to [`next_weight`]. If there is no heavier step
 ///    (last dumbbell, cardio) it becomes a hold instead.
 /// 5. Otherwise hold the heaviest weight of the previous session.
+///
+/// Top set (2026-12-24): the owner often loads the last set heavier to train
+/// to failure. When the last set is heavier than every other set, it still
+/// counts for rule 3, but rules 1, 4 and 5 use the other sets (the working
+/// weight), so a heavy last set with fewer reps does not block progress.
 pub fn suggest_next(
     target: Target,
     last_session: &[SetResult],
@@ -33,9 +38,14 @@ pub fn suggest_next(
         .iter()
         .filter_map(|s| Some((s.weight_kg?, s.reps?, s.rir)))
         .collect();
-    let Some(heaviest) = complete.iter().map(|&(w, _, _)| w).reduce(f64::max) else {
+    if complete.is_empty() {
         return Suggestion::NoData;
-    };
+    }
+    let work = working_sets(&complete);
+    let heaviest = work
+        .iter()
+        .map(|&(w, _, _)| w)
+        .fold(f64::NEG_INFINITY, f64::max);
 
     if week_in_cycle == DELOAD_WEEK {
         let to_kg = deload_weight(heaviest, load);
@@ -61,7 +71,7 @@ pub fn suggest_next(
         };
     }
 
-    let all_reached = complete.iter().all(|&(_, reps, _)| reps >= target.reps_max);
+    let all_reached = work.iter().all(|&(_, reps, _)| reps >= target.reps_max);
     if !all_reached {
         return Suggestion::Hold {
             weight_kg: heaviest,
@@ -73,9 +83,7 @@ pub fn suggest_next(
         };
     }
 
-    let has_reserve = complete
-        .iter()
-        .all(|&(_, _, rir)| rir.is_none_or(|r| r >= 1));
+    let has_reserve = work.iter().all(|&(_, _, rir)| rir.is_none_or(|r| r >= 1));
     if !has_reserve {
         return Suggestion::Hold {
             weight_kg: heaviest,
@@ -103,6 +111,23 @@ pub fn suggest_next(
             kg(heaviest),
             kg(to_kg)
         ),
+    }
+}
+
+/// The sets at the working weight: all sets, or all but the last when the
+/// last one is a heavier top set.
+fn working_sets(complete: &[(f64, u32, Option<u8>)]) -> &[(f64, u32, Option<u8>)] {
+    let Some((&(last, _, _), others)) = complete.split_last() else {
+        return complete;
+    };
+    let others_max = others
+        .iter()
+        .map(|&(w, _, _)| w)
+        .fold(f64::NEG_INFINITY, f64::max);
+    if !others.is_empty() && last > others_max + EPS {
+        others
+    } else {
+        complete
     }
 }
 
@@ -360,6 +385,59 @@ mod tests {
         };
         assert_eq!(weight_kg, 45.0);
         assert!(reason.contains("12 reps"), "{reason}");
+    }
+
+    #[test]
+    fn heavier_last_set_is_a_top_set() {
+        // 40 kg working sets hit the top; the 50 kg top set went to failure.
+        let s = suggest_next(
+            T3X10_12,
+            &[set(40.0, 12), set(40.0, 12), set(50.0, 6)],
+            &machine(5.0),
+            1,
+        );
+        let Suggestion::Increase { from_kg, to_kg, .. } = s else {
+            panic!("expected increase, got {s:?}")
+        };
+        assert_eq!((from_kg, to_kg), (40.0, 45.0));
+    }
+
+    #[test]
+    fn top_set_still_counts_as_a_set() {
+        let s = suggest_next(T3X10_12, &[set(40.0, 12), set(50.0, 6)], &machine(5.0), 1);
+        let Suggestion::Hold { weight_kg, reason } = s else {
+            panic!("expected hold, got {s:?}")
+        };
+        assert_eq!(weight_kg, 40.0);
+        assert!(reason.contains("2 set"), "{reason}");
+    }
+
+    #[test]
+    fn top_set_holds_the_working_weight_when_reps_are_short() {
+        let s = suggest_next(
+            T3X10_12,
+            &[set(40.0, 12), set(40.0, 10), set(50.0, 6)],
+            &machine(5.0),
+            1,
+        );
+        let Suggestion::Hold { weight_kg, .. } = s else {
+            panic!("expected hold, got {s:?}")
+        };
+        assert_eq!(weight_kg, 40.0);
+    }
+
+    #[test]
+    fn top_set_deload_starts_from_the_working_weight() {
+        let s = suggest_next(
+            T3X10_12,
+            &[set(40.0, 12), set(40.0, 12), set(60.0, 4)],
+            &machine(5.0),
+            6,
+        );
+        let Suggestion::Deload { to_kg, .. } = s else {
+            panic!("expected deload, got {s:?}")
+        };
+        assert_eq!(to_kg, 30.0);
     }
 
     #[test]

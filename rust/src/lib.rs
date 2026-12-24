@@ -4,6 +4,7 @@
 pub mod api;
 mod backup;
 mod date;
+mod day_plan;
 mod frb_generated;
 mod progression;
 mod session;

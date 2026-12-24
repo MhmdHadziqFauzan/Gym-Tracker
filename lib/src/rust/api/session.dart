@@ -9,11 +9,17 @@ import 'model.dart';
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
 /// Which equipment and exercises may be picked next, given today's plan and
-/// the exercise codes already logged in this session.
+/// the exercise codes already logged or skipped in this session.
 SessionChoices sessionChoices({
   required List<PlanItem> plan,
   required List<String> doneCodes,
+  required List<String> skippedCodes,
 }) => RustLib.instance.api.crateApiSessionSessionChoices(
   plan: plan,
   doneCodes: doneCodes,
+  skippedCodes: skippedCodes,
 );
+
+/// Which day type to train next, from earlier sessions (newest first).
+DaySuggestion suggestDay({required List<DayPick> history}) =>
+    RustLib.instance.api.crateApiSessionSuggestDay(history: history);

@@ -98,6 +98,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final choices = picker.sessionChoices(
       plan: planItems(day, catalog),
       doneCodes: done.toList(),
+      skippedCodes: const [],
     );
     final allDone = choices.equipment.every(
       (e) => e.status == core.ChoiceStatus.done,
@@ -442,7 +443,9 @@ class _EquipmentCard extends StatelessWidget {
     final status = choice.status;
     final recommended = status == core.ChoiceStatus.recommended;
     final muted =
-        status == core.ChoiceStatus.locked || status == core.ChoiceStatus.done;
+        status == core.ChoiceStatus.locked ||
+        status == core.ChoiceStatus.done ||
+        status == core.ChoiceStatus.skipped;
     final names = [
       for (final x in choice.exercises)
         catalog.exerciseByCode(x.exerciseCode)?.name ?? x.exerciseCode,
@@ -517,6 +520,10 @@ class _EquipmentCard extends StatelessWidget {
                   'SELESAI',
                   icon: Icons.check_rounded,
                 ),
+                core.ChoiceStatus.skipped => const Tag(
+                  'DILEWATI',
+                  icon: Icons.redo_rounded,
+                ),
                 core.ChoiceStatus.available => Tag(
                   '${choice.exercises.where((x) => x.status != core.ChoiceStatus.done).length} GERAKAN',
                 ),
@@ -533,6 +540,7 @@ class _EquipmentCard extends StatelessWidget {
     core.ChoiceStatus.available => 'tersedia',
     core.ChoiceStatus.locked => 'terkunci',
     core.ChoiceStatus.done => 'selesai',
+    core.ChoiceStatus.skipped => 'dilewati',
   };
 }
 

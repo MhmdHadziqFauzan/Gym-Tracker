@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 393818609;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -365576628;
 
 // Section: executor
 
@@ -296,12 +296,44 @@ fn wire__crate__api__session__session_choices_impl(
                 flutter_rust_bridge::for_generated::SseDeserializer::new(message);
             let api_plan = <Vec<crate::api::model::PlanItem>>::sse_decode(&mut deserializer);
             let api_done_codes = <Vec<String>>::sse_decode(&mut deserializer);
+            let api_skipped_codes = <Vec<String>>::sse_decode(&mut deserializer);
             deserializer.end();
             transform_result_sse::<_, ()>((move || {
                 let output_ok = Ok::<_, ()>(crate::api::session::session_choices(
                     api_plan,
                     api_done_codes,
+                    api_skipped_codes,
                 ))?;
+                std::result::Result::Ok(output_ok)
+            })())
+        },
+    )
+}
+fn wire__crate__api__session__suggest_day_impl(
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::SseCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "suggest_day",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_history = <Vec<crate::api::model::DayPick>>::sse_decode(&mut deserializer);
+            deserializer.end();
+            transform_result_sse::<_, ()>((move || {
+                let output_ok = Ok::<_, ()>(crate::api::session::suggest_day(api_history))?;
                 std::result::Result::Ok(output_ok)
             })())
         },
@@ -522,6 +554,7 @@ impl SseDecode for crate::api::model::ChoiceStatus {
             1 => crate::api::model::ChoiceStatus::Available,
             2 => crate::api::model::ChoiceStatus::Locked,
             3 => crate::api::model::ChoiceStatus::Done,
+            4 => crate::api::model::ChoiceStatus::Skipped,
             _ => unreachable!("Invalid variant for ChoiceStatus: {}", inner),
         };
     }
@@ -532,6 +565,49 @@ impl SseDecode for crate::api::model::DateError {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut var_input = <String>::sse_decode(deserializer);
         return crate::api::model::DateError { input: var_input };
+    }
+}
+
+impl SseDecode for crate::api::model::DayPick {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_dayType = <crate::api::model::DayType>::sse_decode(deserializer);
+        let mut var_variant = <String>::sse_decode(deserializer);
+        return crate::api::model::DayPick {
+            day_type: var_dayType,
+            variant: var_variant,
+        };
+    }
+}
+
+impl SseDecode for crate::api::model::DaySuggestion {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_dayType = <crate::api::model::DayType>::sse_decode(deserializer);
+        let mut var_variant = <String>::sse_decode(deserializer);
+        let mut var_pushVariant = <String>::sse_decode(deserializer);
+        let mut var_pullVariant = <String>::sse_decode(deserializer);
+        let mut var_reason = <String>::sse_decode(deserializer);
+        return crate::api::model::DaySuggestion {
+            day_type: var_dayType,
+            variant: var_variant,
+            push_variant: var_pushVariant,
+            pull_variant: var_pullVariant,
+            reason: var_reason,
+        };
+    }
+}
+
+impl SseDecode for crate::api::model::DayType {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <i32>::sse_decode(deserializer);
+        return match inner {
+            0 => crate::api::model::DayType::FullBody,
+            1 => crate::api::model::DayType::Push,
+            2 => crate::api::model::DayType::Pull,
+            _ => unreachable!("Invalid variant for DayType: {}", inner),
+        };
     }
 }
 
@@ -610,6 +686,18 @@ impl SseDecode for Vec<String> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<String>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::model::DayPick> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::model::DayPick>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -820,10 +908,12 @@ impl SseDecode for crate::api::model::SessionChoices {
         let mut var_equipment = <Vec<crate::api::model::EquipmentChoice>>::sse_decode(deserializer);
         let mut var_openingLeft = <u32>::sse_decode(deserializer);
         let mut var_hint = <String>::sse_decode(deserializer);
+        let mut var_startEquipment = <Vec<String>>::sse_decode(deserializer);
         return crate::api::model::SessionChoices {
             equipment: var_equipment,
             opening_left: var_openingLeft,
             hint: var_hint,
+            start_equipment: var_startEquipment,
         };
     }
 }
@@ -997,8 +1087,8 @@ fn pde_ffi_dispatcher_primary_impl(
         3 => wire__crate__api__stats__exercise_stats_impl(port, ptr, rust_vec_len, data_len),
         5 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
         6 => wire__crate__api__backup__migrate_backup_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__backup__validate_backup_impl(port, ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__stats__weekly_summary_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__backup__validate_backup_impl(port, ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__stats__weekly_summary_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1016,8 +1106,9 @@ fn pde_ffi_dispatcher_sync_impl(
         4 => wire__crate__api__simple__hello_impl(ptr, rust_vec_len, data_len),
         7 => wire__crate__api__progression__next_weight_impl(ptr, rust_vec_len, data_len),
         8 => wire__crate__api__session__session_choices_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__progression__suggest_next_impl(ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__progression__week_in_cycle_impl(ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__session__suggest_day_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__progression__suggest_next_impl(ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__progression__week_in_cycle_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1092,6 +1183,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::model::ChoiceStatus {
             Self::Available => 1.into_dart(),
             Self::Locked => 2.into_dart(),
             Self::Done => 3.into_dart(),
+            Self::Skipped => 4.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -1118,6 +1210,63 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::model::DateError>
     for crate::api::model::DateError
 {
     fn into_into_dart(self) -> crate::api::model::DateError {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::DayPick {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.day_type.into_into_dart().into_dart(),
+            self.variant.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::model::DayPick {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::DayPick> for crate::api::model::DayPick {
+    fn into_into_dart(self) -> crate::api::model::DayPick {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::DaySuggestion {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.day_type.into_into_dart().into_dart(),
+            self.variant.into_into_dart().into_dart(),
+            self.push_variant.into_into_dart().into_dart(),
+            self.pull_variant.into_into_dart().into_dart(),
+            self.reason.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::model::DaySuggestion
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::DaySuggestion>
+    for crate::api::model::DaySuggestion
+{
+    fn into_into_dart(self) -> crate::api::model::DaySuggestion {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::model::DayType {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        match self {
+            Self::FullBody => 0.into_dart(),
+            Self::Push => 1.into_dart(),
+            Self::Pull => 2.into_dart(),
+            _ => unreachable!(),
+        }
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::model::DayType {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::model::DayType> for crate::api::model::DayType {
+    fn into_into_dart(self) -> crate::api::model::DayType {
         self
     }
 }
@@ -1274,6 +1423,7 @@ impl flutter_rust_bridge::IntoDart for crate::api::model::SessionChoices {
             self.equipment.into_into_dart().into_dart(),
             self.opening_left.into_into_dart().into_dart(),
             self.hint.into_into_dart().into_dart(),
+            self.start_equipment.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -1513,6 +1663,7 @@ impl SseEncode for crate::api::model::ChoiceStatus {
                 crate::api::model::ChoiceStatus::Available => 1,
                 crate::api::model::ChoiceStatus::Locked => 2,
                 crate::api::model::ChoiceStatus::Done => 3,
+                crate::api::model::ChoiceStatus::Skipped => 4,
                 _ => {
                     unimplemented!("");
                 }
@@ -1526,6 +1677,42 @@ impl SseEncode for crate::api::model::DateError {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         <String>::sse_encode(self.input, serializer);
+    }
+}
+
+impl SseEncode for crate::api::model::DayPick {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::model::DayType>::sse_encode(self.day_type, serializer);
+        <String>::sse_encode(self.variant, serializer);
+    }
+}
+
+impl SseEncode for crate::api::model::DaySuggestion {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <crate::api::model::DayType>::sse_encode(self.day_type, serializer);
+        <String>::sse_encode(self.variant, serializer);
+        <String>::sse_encode(self.push_variant, serializer);
+        <String>::sse_encode(self.pull_variant, serializer);
+        <String>::sse_encode(self.reason, serializer);
+    }
+}
+
+impl SseEncode for crate::api::model::DayType {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(
+            match self {
+                crate::api::model::DayType::FullBody => 0,
+                crate::api::model::DayType::Push => 1,
+                crate::api::model::DayType::Pull => 2,
+                _ => {
+                    unimplemented!("");
+                }
+            },
+            serializer,
+        );
     }
 }
 
@@ -1593,6 +1780,16 @@ impl SseEncode for Vec<String> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <String>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::model::DayPick> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::model::DayPick>::sse_encode(item, serializer);
         }
     }
 }
@@ -1769,6 +1966,7 @@ impl SseEncode for crate::api::model::SessionChoices {
         <Vec<crate::api::model::EquipmentChoice>>::sse_encode(self.equipment, serializer);
         <u32>::sse_encode(self.opening_left, serializer);
         <String>::sse_encode(self.hint, serializer);
+        <Vec<String>>::sse_encode(self.start_equipment, serializer);
     }
 }
 
