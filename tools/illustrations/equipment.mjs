@@ -1,4 +1,4 @@
-// Equipment art: each machine seen from the front, without a person (E01-E15).
+// Equipment art: each machine seen from the front, without a person (E01-E16).
 // Same scale as the exercise scenes (~200 px per metre, floor at y≈434-440).
 // Each function returns the SVG body; exercise scenes that are drawn from the front reuse them.
 import { PALETTE as C, bar, ngon, line, rect, shadow, facet } from './kit.mjs';
@@ -211,6 +211,30 @@ export const equipment = {
     s += facet([[160, 302], [352, 302], [366, 398], [146, 398]], '#2E3238', { maxR: 6, hl: false });
     s += both((d) => frame([X(d, 92), 410], [X(d, 100), 434], 12));
     s += line([200, 320], [312, 320], C.lime, 3);
+    return s;
+  },
+
+  // E16 Seated Leg Curl (selectorized, added 2026-12-24 from the owner's TRUE photo):
+  // stack tower on the left, tall back pad, thigh hold-down roller above the
+  // seat and the ankle roller on a lime lever below it.
+  E16: () => {
+    let s = shadow(256, 440, 200, 9);
+    s += frame([64, 434], [430, 434], 12);
+    s += shroud(64, 96, 92, 338, { slot: 0.6 });
+    s += frame([156, 404], [256, 404], 12);
+    s += padRect(210, 130, 92, 170);
+    s += padRect(196, 304, 120, 26);
+    s += frame([256, 330], [256, 434], 16);
+    s += ngon([256, 380], 5, 0, C.lime);
+    // Lever pivot on the right at knee height, rollers across the legs.
+    s += frame([346, 434], [346, 296], 14);
+    s += ngon([346, 296], 11, 0, C.steel);
+    s += limeBar([346, 296], [346, 372], 14);
+    s += steelBar([300, 280], [346, 290], 8);
+    s += bar([190, 278], [304, 278], 28, C.pad);
+    s += steelBar([306, 372], [346, 372], 8);
+    s += bar([200, 372], [306, 372], 28, C.pad);
+    s += both((d) => ngon([X(d, 64), 278], 6, 0, C.lime));
     return s;
   },
 };

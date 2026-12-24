@@ -36,6 +36,11 @@ class GymTrackerApp extends ConsumerWidget {
       title: 'Gym-Tracker',
       debugShowCheckedModeBanner: false,
       theme: buildDarkTheme(),
+      // No Android 12+ stretch on overscroll: the owner found the pages
+      // turning "jelly" (2026-12-24). Lists still stop at their edges.
+      scrollBehavior: const MaterialScrollBehavior().copyWith(
+        overscroll: false,
+      ),
       routerConfig: ref.watch(routerProvider),
     );
   }

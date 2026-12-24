@@ -99,6 +99,15 @@ final todayDoneCodesProvider = Provider<Set<String>>((ref) {
   };
 });
 
+/// Treadmill codes logged in today's session.
+final todayCardioCodesProvider = StreamProvider<Set<String>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const {});
+  return ref
+      .watch(sessionRepositoryProvider)
+      .watchCardioCodes(uid, ref.watch(todaySessionIdProvider));
+});
+
 /// Today's session document, if it was started.
 final todaySessionProvider = Provider<SessionInfo?>((ref) {
   final id = ref.watch(todaySessionIdProvider);

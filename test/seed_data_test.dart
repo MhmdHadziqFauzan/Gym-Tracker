@@ -13,11 +13,18 @@ void main() {
     late Catalog catalog;
     setUpAll(() async => catalog = await repo.loadCatalog());
 
-    test('has 15 equipment and 69 exercises with fixed codes', () {
-      expect(catalog.equipment, hasLength(15));
-      expect(catalog.exercises, hasLength(69));
+    test('has 16 equipment and 70 exercises with fixed codes', () {
+      expect(catalog.equipment, hasLength(16));
+      expect(catalog.exercises, hasLength(70));
       expect(catalog.exercises.first.code, '001');
-      expect(catalog.exercises.last.code, '069');
+      expect(catalog.exercises.last.code, '070');
+      // Seated Leg Curl, added 2026-12-24 (owner).
+      expect(catalog.exerciseByCode('070')!.equipmentId, 'E16');
+      expect(catalog.exerciseByCode('070')!.kind, ExerciseKind.isolation);
+      expect(
+        catalog.loadTypeOf(catalog.exerciseByCode('070')!),
+        LoadType.selectorized,
+      );
     });
 
     test('every exercise points to known equipment and has art', () async {
@@ -81,6 +88,16 @@ void main() {
       expect(mon.exercises.first.restSeconds, 120); // upper bound of 90-120
       expect(mon.treadmill!.exerciseCode, '062');
       expect(mon.treadmill!.minutes, 20);
+      // Whole body; the leg curl only on this leg-focused day (owner).
+      expect(mon.exercises.map((e) => e.exerciseCode), [
+        '064', '022', '001', '011', '021', '070', //
+      ]);
+      for (final day in seed.days.skip(1)) {
+        expect(
+          day.exercises.map((e) => e.exerciseCode),
+          isNot(contains('070')),
+        );
+      }
     });
 
     test('rep ranges and notes', () {
@@ -116,7 +133,7 @@ void main() {
     const v1Dumbbells = [2, 4, 6, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25];
 
     test('v2 dumbbell rack is 2,5-30 kg (owner, 2026-12-23)', () {
-      expect(seed.seedVersion, 2);
+      expect(seed.seedVersion, 3);
       expect(seed.defaultSettings['dumbbellWeightsKg'], [
         2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, //
       ]);
@@ -131,7 +148,7 @@ void main() {
         1,
         seed,
       );
-      expect(changes['seedVersion'], 2);
+      expect(changes['seedVersion'], 3);
       expect(
         changes['settings.dumbbellWeightsKg'],
         seed.defaultSettings['dumbbellWeightsKg'],
@@ -148,11 +165,20 @@ void main() {
         1,
         seed,
       );
-      expect(changes, {'seedVersion': 2});
+      expect(changes, {'seedVersion': 3});
     });
 
     test('an up-to-date user needs nothing', () {
-      expect(UserRepository.seedMigration({}, 2, seed), isEmpty);
+      expect(UserRepository.seedMigration({}, 3, seed), isEmpty);
+      expect(UserRepository.programAdditions(3, seed), isEmpty);
+    });
+
+    test('v3 appends the leg curl to Full Body only', () {
+      final added = UserRepository.programAdditions(2, seed);
+      expect(added.keys, ['mon']);
+      expect(added['mon']!.single['exerciseCode'], '070');
+      expect(added['mon']!.single['sets'], 2);
+      expect(UserRepository.seedMigration({}, 2, seed), {'seedVersion': 3});
     });
   });
 }

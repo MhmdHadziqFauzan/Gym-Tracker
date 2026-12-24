@@ -54,7 +54,17 @@ class UserRepository {
     final seeded = (snapshot.data()?['seedVersion'] as num?)?.toInt();
     if (seeded != null) {
       final changes = seedMigration(snapshot.data()!, seeded, seed);
-      if (changes.isNotEmpty) unawaited(userDoc.update(changes));
+      if (changes.isEmpty) return;
+      final batch = _db.batch()..update(userDoc, changes);
+      for (final MapEntry(key: dayId, value: added) in programAdditions(
+        seeded,
+        seed,
+      ).entries) {
+        batch.update(userDoc.collection('program_days').doc(dayId), {
+          'exercises': FieldValue.arrayUnion(added),
+        });
+      }
+      unawaited(batch.commit());
       return;
     }
 
@@ -102,6 +112,29 @@ class UserRepository {
     }
     return changes;
   }
+
+  /// Exercises a newer seed added to a program day, per day id, for a user
+  /// seeded with [from]. They are appended to the day (arrayUnion).
+  @visibleForTesting
+  static Map<String, List<Map<String, dynamic>>> programAdditions(
+    int from,
+    ProgramSeed seed,
+  ) {
+    final added = <String, List<Map<String, dynamic>>>{};
+    // v3 (2026-12-24): Seated Leg Curl in Full Body (owner).
+    if (from < 3) {
+      for (final day in seed.days) {
+        for (final e in day.exercises) {
+          if (_addedInV3.contains(e.exerciseCode)) {
+            (added[day.dayId] ??= []).add(e.toJson());
+          }
+        }
+      }
+    }
+    return added;
+  }
+
+  static const _addedInV3 = {'070'};
 
   static const _dumbbellsV1 = [
     2.0, 4.0, 6.0, 8.0, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5, 25.0, //

@@ -62,7 +62,7 @@ Catatan untuk Claude Code:
 
 Frekuensi: Senin-Jumat. Treadmill setelah angkat beban. Sejak M3 (2026-12-24) nama hari di bawah hanya label `program_days`: pengguna memilih sendiri tipe hari (Full Body / Push / Pull + varian A/B) di beranda, dengan saran rotasi dari Rust `suggest_day` (bagian 6). Rest default: compound 90-120 dtk, isolasi 45-60 dtk, core 45 dtk.
 
-### Senin: Full Body (fokus kaki, mulai ringan)
+### Senin: Full Body (fokus kaki, mulai ringan; seluruh tubuh kena, boleh lebih dari 6 gerakan)
 
 | Kode | Gerakan | Set x Rep | Rest |
 | --- | --- | --- | --- |
@@ -71,6 +71,9 @@ Frekuensi: Senin-Jumat. Treadmill setelah angkat beban. Sejak M3 (2026-12-24) na
 | 001 | Lat Pulldown | 2x12 | 90 dtk |
 | 011 | Cable Lateral Raise (Satu Tangan) | 2x15 | 45-60 dtk |
 | 021 | Cable Crunch (Rope) | 3x12 | 45 dtk |
+| 070 | Seated Leg Curl | 2x12 | 60 dtk |
+
+Leg Curl (070) ditambahkan 2026-12-24 atas permintaan pemilik: paha belakang (leg press dominan paha depan dan glute). Pemilik: Leg Curl hanya di hari kaki (Full Body), tidak di Push/Pull.
 
 Treadmill: `062` Easy Walk, 20 menit (kaki sudah lelah).
 
@@ -149,7 +152,7 @@ Incline 3, speed 3,5-4 km/jam. Aturan naik: ubah **satu hal saja per minggu** (d
 
 Sumber asli: `_Source.Data/katalog_alat_gym.docx` dan `_Source.Data/foto_alat/`. Salin foto ke `assets/equipment/` (perkecil ke sisi terpanjang ±1280 px jika perlu). Kolom Catatan di bawah diambil dari docx.
 
-Belum ada foto untuk barbell bebas dan mesin kaki lain (leg extension, leg curl). Alat-alat ini belum masuk katalog.
+Belum ada foto untuk barbell bebas dan leg extension. Alat-alat ini belum masuk katalog. Leg Curl (E16) masuk katalog 2026-12-24 dari gambar referensi pemilik (mesin selectorized TRUE).
 
 ### 4.0 Ilustrasi (2 jenis)
 
@@ -157,8 +160,8 @@ Ada **dua jenis gambar**. Keduanya ditampilkan di app (Hari Ini, Sesi Latihan, K
 
 | Jenis | Jumlah | Sudut pandang | Isi | File |
 | --- | --- | --- | --- | --- |
-| **Gambar alat** | 15 (E01-E15) | **Tampak depan** (seperti stiker petunjuk di `034-036_Rear_Delt_Pec_Fly_2_stiker_petunjuk.jpg`) | Alat saja, **tanpa orang** | `assets/equipment_art/<ID>.svg` |
-| **Gambar gerakan** | 69 (001-069) | Tampak samping, figur menghadap kanan | Mannequin sedang melakukan gerakan + alat, otot target disorot | `assets/exercises/<kode>.svg` |
+| **Gambar alat** | 16 (E01-E16) | **Tampak depan** (seperti stiker petunjuk di `034-036_Rear_Delt_Pec_Fly_2_stiker_petunjuk.jpg`) | Alat saja, **tanpa orang** | `assets/equipment_art/<ID>.svg` |
+| **Gambar gerakan** | 70 (001-070) | Tampak samping, figur menghadap kanan | Mannequin sedang melakukan gerakan + alat, otot target disorot | `assets/exercises/<kode>.svg` |
 
 Pengecualian: gerakan yang arahnya menyamping (lateral raise, pec fly, rear delt fly, dll.) boleh digambar tampak depan atau belakang supaya gerakannya terbaca.
 
@@ -171,7 +174,7 @@ Aturan bersama:
 - Warna: rangka abu tua, aksen **lime `#C6E23A`** (warna alat di gym ini), mannequin abu terang, **otot target oranye `#FF6B3D`**, panah gerak lime putus-putus.
 - Tanpa teks di dalam gambar. Kode dan nama gerakan ditampilkan oleh UI.
 - Render di Flutter dengan `flutter_svg`.
-- Status (2026-12-22): **semua 84 gambar sudah dibuat** (E01-E15 + 001-069). Preview cepat: `design/illustrations/preview/sheet-equipment.png` dan `sheet-001-012.png` ... `sheet-061-069.png`.
+- Status (2026-12-22): **semua 84 gambar sudah dibuat** (E01-E15 + 001-069). 2026-12-24: + E16 dan 070 (Leg Curl), total 86. Preview cepat: `design/illustrations/preview/sheet-equipment.png` dan `sheet-001-012.png` ... `sheet-061-070.png`.
 - Variasi yang tidak bisa dibedakan dari pose saja ditandai dengan penanda kecil, bukan teks: inset lebar grip, inset jarak kaki, jam pasir untuk tempo lambat, dan ikon jenis jalan di treadmill (lihat `_Source.Data/Memory/03-illustrations.md`).
 
 ### 4.1 Alat
@@ -195,6 +198,7 @@ Aturan bersama:
 | E13 | Hack Squat (Plate-Loaded) | 058-060 | plate_loaded | `058-060_Hack_Squat.jpg` |
 | E14 | Treadmill (DHZ) | 061-063 | cardio | `061-063_Treadmill.jpg` |
 | E15 | Leg Press + Hack Squat (Plate-Loaded 2-in-1) | 064-069 | plate_loaded | `064-069_Leg_Press_Hack_Squat_2in1_gambar_referensi.jpg` (gambar referensi, bukan foto asli) |
+| E16 | Seated Leg Curl (Selectorized) | 070 | selectorized | `070_Leg_Curl_gambar_referensi.png` (gambar referensi, bukan foto asli) |
 
 Default kenaikan (bisa diedit):
 
@@ -282,6 +286,7 @@ Default kenaikan (bisa diedit):
 | 067 | Single-Leg Press | E15 | Satu kaki, samakan kiri dan kanan |
 | 068 | Leg Press Calf Raise | E15 | Betis, ujung kaki di platform bawah |
 | 069 | Hack Squat (Mode Sandaran) | E15 | Kaki, posisi bahu di pad |
+| 070 | Seated Leg Curl | E16 | Paha belakang (hamstring), duduk, tumit ditarik ke bawah |
 
 Tipe gerakan untuk rest default: **compound** = 001, 002, 003, 007, 022, 025, 028, 030, 031, 044, 057, 058, 064-067, 069. **Core** = 021. **Cardio** = 061-063. Sisanya **isolasi**.
 
@@ -501,7 +506,9 @@ Catatan implementasi (M2, 2026-12-23):
    - Sapaan + tanggal, indikator sinkron, menu Pengaturan dan Keluar.
    - Strip minggu Sen-Min: hari ini disorot lime, hari yang sudah latihan diberi ikon tipe harinya.
    - **Kartu "Pilih latihan"** (M3): tipe hari **dipilih pengguna**, tidak lagi dari jadwal hari. 3 tile Push / Pull / Full Body dengan ikon (`assets/icons/day_*.svg`); tipe saran `suggest_day` diberi tag **"DISARANKAN"** + alasannya. Chip varian A/B untuk Push/Pull (default = saran). Lalu jumlah gerakan/set/treadmill, deretan gambar alat, tombol "Mulai latihan".
-   - Setelah ada set tercatat (atau sesi selesai) tipe hari terkunci: tag "LATIHAN HARI INI" / "SELESAI", ring progres (label = gerakan dicatat / total, ditambah "n dilewati"), tombol "Lanjutkan latihan" / "Lihat ringkasan". Sesi yang sudah dimulai tapi belum ada set masih bisa ganti tipe.
+   - **Ring progres** selalu tampil, menghitung **gerakan + treadmill** (pemilik 2026-12-24: "5 alat + 1 treadmill = 6"; Full Body 6 + 1 = 7). Label = langkah yang dicatat / total, gerakan dilewati ditulis "n dilewati".
+   - Setelah ada set tercatat (atau sesi selesai) tipe hari terkunci: tag "LATIHAN HARI INI" / "SELESAI", tombol "Lanjutkan latihan" / "Lihat ringkasan". Sesi yang sudah dimulai tapi belum ada set masih bisa ganti tipe.
+   - **Tombol kecil "Reset"** di samping tag (selama ada sesi hari ini) + dialog konfirmasi: menghapus dokumen sesi, semua set dan treadmill hari itu, lalu kartu kembali ke "Pilih latihan" (pemilik 2026-12-24, menggantikan pertanyaan soal "Batal").
    - Ringkasan "Minggu ini" (sesi, set, kg volume) dan **"Laporan terakhir"**: 5 sesi terakhir (tanggal, ikon + judul, gerakan, set, volume).
 2. **Sesi Latihan** (layar penuh, alur diperbarui 2026-12-23 atas permintaan pemilik, lengkap di M3 2026-12-24)
    1. **Slider alat awal** (sesi baru): "Mulai dari alat mana?", kartu geser horizontal dari `start_equipment` (minimal 3; alat terkunci tampil "NANTI"). Tombol "Mulai di {alat}" dan "Lihat semua alat".
@@ -510,7 +517,7 @@ Catatan implementasi (M2, 2026-12-23):
    4. **Tengah**: pilihan gerakan hari itu di alat tersebut (jika lebih dari 1, misal Cable Station), lalu gambar gerakan, kode, nama, catatan, tombol **"Ganti variasi"** (sheet gerakan lain di alat yang sama; disimpan di `swaps`).
    5. **Bawah**: target set × reps, tombol **"Lewati"**, chip saran progresi Rust (`suggest_next`, tap = alasan), catatan sesi terakhir, **2 kolom beban**: "SET 1–n" (set kerja) dan "SET TERAKHIR" (default = beban set kerja, disorot jika lebih berat), reps per set (−/+) dengan **centang per set** (centang = mulai timer rest), **RIR 0-4+** (opsional), lalu **geser kiri→kanan untuk simpan**.
    6. Setelah geser: semua set gerakan itu ditulis sekaligus (fire-and-forget), timer rest ke alat berikutnya, snackbar "{gerakan} tersimpan (n set)" + **"BATALKAN"** (6 detik). Jika masih ada gerakan yang boleh di alat yang sama → pilihan gerakan (crossfade); jika tidak → kembali ke pilih alat.
-   7. Semua gerakan selesai/dilewati, atau "Ke treadmill" (konfirmasi; gerakan yang belum dikerjakan ditandai dilewati) → **treadmill** (menit, incline, speed terisi dari program; geser untuk simpan atau "Lewati") → **ringkasan** (gerakan, set, volume, durasi, jumlah dilewati) dan sesi ditandai selesai (`finishedAt`). "Selesaikan" juga menandai sisa gerakan dilewati.
+   7. Semua gerakan selesai/dilewati, atau "Ke treadmill" (konfirmasi; gerakan yang belum dikerjakan ditandai dilewati) → **treadmill** (menit, incline, speed terisi dari program; geser untuk simpan atau "Lewati") → **ringkasan** (animasi: partikel lime menyebar + gelombang cincin, lingkaran tumbuh, centang tergambar; gerakan, set, volume, durasi, jumlah dilewati) dan sesi ditandai selesai (`finishedAt`). "Selesaikan" juga menandai sisa gerakan dilewati.
    - **Timer rest**: banner di atas layar (sisa waktu, "+30 dtk", lewati); selesai → banner lime "Istirahat selesai!" + getar, hilang sendiri. Durasi = Pengaturan `restSeconds`, atau `restSeconds` gerakan di program jika "Ikuti program". Notifikasi lokal (8.2).
    - Isi otomatis: beban dari saran Rust (Increase/Hold/Deload; gerakan baru = langkah beban terkecil); reps = reps sesi terakhir jika beban ditahan, selain itu batas bawah rentang (deload: batas atas, set dikurangi).
 3. **Riwayat**: daftar sesi per tanggal, buka detail set.
@@ -552,6 +559,7 @@ Aturan:
 ### 8.2 Umum
 
 - Tombol besar, mudah ditekan satu tangan, kontras tinggi, tema gelap sebagai default (Material 3).
+- Tanpa efek overscroll "stretch" Android 12+ (halaman tidak melar seperti jelly saat ditarik melewati ujung; pemilik 2026-12-24).
 - Timer rest berbasis **waktu selesai** (`endsAt`), bukan hitungan tick, supaya tetap akurat saat app di background. Jadwalkan notifikasi lokal di `endsAt`, dan batalkan jika timer di-skip.
   - Implementasi M3: `flutter_local_notifications` + `timezone`. Notifikasi hitung mundur (chronometer, kanal `rest_countdown`, hilang di `endsAt`) dan "Istirahat selesai" terjadwal (`zonedSchedule`, kanal `rest_done`, prioritas tinggi). Izin `POST_NOTIFICATIONS` diminta saat timer pertama; alarm presisi lewat `USE_EXACT_ALARM` (`SCHEDULE_EXACT_ALARM` untuk API ≤ 32), jatuh ke tidak presisi jika ditolak. Butuh `compileSdk = 37` dan core library desugaring.
 - Semua data tersimpan segera setelah tiap set dicatat (tidak ada tombol "simpan" global).
@@ -596,7 +604,7 @@ docs/
 
 0. **M0: Fondasi.** Setup toolchain, `git init`, scaffold Flutter + template flutter_rust_bridge, `flutterfire configure`, fungsi Rust `hello()` tampil di layar, app jalan di HP Android, CI hijau. Verifikasi masalah path berspasi.
 1. **M1: Auth + Katalog.** Google Sign-In, seed `program_days` ke Firestore saat login pertama, asset katalog + gambar alat + gambar gerakan + foto, layar Katalog dengan pencarian (bisa offline). Ilustrasi minimal untuk semua gerakan di program (bagian 3). Sisanya boleh placeholder dulu.
-   - Paralel dengan M1-M5: lengkapi ilustrasi sampai 69 gerakan, per kelompok alat.
+   - Paralel dengan M1-M5: lengkapi ilustrasi sampai 69 gerakan (70 sejak Leg Curl), per kelompok alat.
 2. **M2: Rust core.** Implementasi bagian 6 lengkap dengan tes. Belum perlu UI, cukup diekspos ke Dart dan dipanggil dari satu tes Dart.
 3. **M3: Latihan.** Layar Hari Ini dan Sesi Latihan, pencatatan set, auto-fill, timer rest + notifikasi, saran progresi, indikator sinkron. Uji dalam mode pesawat.
 4. **M4: Log lain.** Treadmill, Berat Badan, Riwayat.
@@ -611,7 +619,7 @@ Setelah tiap milestone: jalankan app, tulis ringkasan singkat apa yang berubah, 
 - Setelah login sekali, satu sesi penuh (Senin) bisa diselesaikan dalam **mode pesawat** dengan timer rest bekerja. Saat online kembali, data muncul di Firebase Console.
 - Beban terakhir muncul otomatis di sesi berikutnya.
 - Hapus dan pasang ulang app, lalu login: semua data kembali dari Firestore.
-- Katalog menampilkan 15 alat dan 69 gerakan dengan kode yang persis sama seperti bagian 4.
+- Katalog menampilkan 16 alat dan 70 gerakan dengan kode yang persis sama seperti bagian 4.
 - Export JSON lalu import ke akun kosong memulihkan semua data.
 - Program dan kenaikan beban bisa diedit tanpa mengubah kode.
 - CI hijau: tes Rust dan Flutter lulus.
@@ -622,5 +630,5 @@ Sudah diputuskan: ilustrasi per gerakan (dibuat generator, gaya rounded), packag
 
 Masih terbuka (pakai default yang bisa diedit sampai dijawab):
 
-- Batal (jawaban pemilik 2026-12-24 terpotong): tafsiran sekarang = alat SELESAI bisa dibatalkan (set hari itu dihapus) + "BATALKAN" sesaat setelah geser. Konfirmasi saat review M3.
+- (Belum ada.)
 

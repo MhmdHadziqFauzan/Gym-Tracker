@@ -1,7 +1,8 @@
-// Exercise scenes for E13 Hack Squat (058-060), E14 Treadmill (061-063) and E15 Leg Press / Hack 2-in-1 (064-069).
+// Exercise scenes for E13 Hack Squat (058-060), E14 Treadmill (061-063), E15 Leg Press / Hack 2-in-1 (064-069)
+// and E16 Seated Leg Curl (070).
 import { PALETTE as C, add, sub, mul, norm, perp, bar, ngon, line, rect, facet, shadow, arrow } from './kit.mjs';
 import { pose, figure, BONES } from './figure.mjs';
-import { plate, pad, frame, inset, path } from './parts.mjs';
+import { plate, pad, frame, inset, path, tower, weightStack } from './parts.mjs';
 
 // ---------- Hack squat (E13, and the hack mode of E15) ----------
 // Torso lies back along the sled rails: direction from hip to shoulder.
@@ -97,6 +98,37 @@ function legPress({ ankle, toeUp = 26, hl, stance, farAnkle, farToe, calf = fals
   return s;
 }
 
+// ---------- Seated leg curl (E16) ----------
+// Seated, thighs held under the roller, the ankle roller pulled down and back.
+function legCurl() {
+  const hip = { x: 214, y: 326 };
+  const knee = { x: 298, y: 322 };
+  const shin = norm({ x: -0.35, y: 0.94 });
+  const ankle = add(knee, mul(shin, BONES.shin));
+  const j = pose({ hip, torsoAngleDeg: -10, hand: [252, 312], knee, ankle, toe: add(ankle, { x: 24, y: 8 }) });
+  const calf = add(add(knee, mul(shin, 74)), { x: -15, y: -6 });
+  let s = shadow(250, 440, 200, 9);
+  s += frame([60, 434], [410, 434], 12);
+  s += tower(66, 120, 50, 314) + weightStack(76, 166, 30, 248, { plates: 10, pinAt: 5 });
+  s += frame([116, 290], [160, 290], 10);
+  s += frame([230, 434], [230, 356], 16);
+  s += pad([170, 350], [294, 350], 22);
+  s += pad(add(hip, { x: -30, y: 2 }), add(j.shoulder, { x: -30, y: -8 }), 24);
+  // Lever from the knee pivot to the ankle roller (behind the legs).
+  s += frame([330, 434], [330, 304], 12);
+  s += bar([330, 304], [300, 318], 10, C.frameDark);
+  s += bar(knee, calf, 12, C.lime);
+  s += ngon(calf, 15, 0, C.pad) + ngon(calf, 5, 0, C.steel);
+  s += ngon(knee, 9, 0, C.steel);
+  s += figure(j, { highlight: ["hamstrings"] });
+  // Thigh hold-down roller, end-on, just above the knees.
+  const roller = { x: 280, y: 296 };
+  s += bar(roller, [332, 280], 9, C.frameDark);
+  s += ngon(roller, 14, 0, C.pad) + ngon(roller, 5, 0, C.steel);
+  s += arrow([368, 346], [364, 408], [316, 420]);
+  return s;
+}
+
 export const legScenes = {
   // 058 Hack Squat: back on the sled, squat down and drive up. Quads + glutes.
   '058': () => hackScene({ hip: [250, 318], ankle: [330, 404], toe: [360, 412], hl: ['quads', 'glutes'], stance: 18, arrowPts: [[312, 290], [292, 236], [252, 200]] }),
@@ -133,6 +165,9 @@ export const legScenes = {
   '068': () => legPress({ ankle: [306, 262], hl: ['calves'], calf: true, toeUp: 30 }),
   // 069 Hack Squat (back-rest mode of the 2-in-1): shoulders under the pads. Quads + glutes.
   '069': () => hackScene({ hip: [250, 318], ankle: [330, 404], toe: [360, 412], hl: ['quads', 'glutes'], lime: false, arrowPts: [[312, 290], [292, 236], [252, 200]] }),
+
+  // 070 Seated Leg Curl: thighs under the roller, heels pulled down and back. Hamstrings.
+  '070': legCurl,
 };
 
 export { sub, path };

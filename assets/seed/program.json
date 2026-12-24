@@ -1,5 +1,5 @@
 {
-  "seedVersion": 2,
+  "seedVersion": 3,
   "defaultSettings": {
     "incrementOverrides": {},
     "dumbbellWeightsKg": [
@@ -74,6 +74,13 @@
           "repsMin": 12,
           "repsMax": 12,
           "restSeconds": 45
+        },
+        {
+          "exerciseCode": "070",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
         }
       ]
     },

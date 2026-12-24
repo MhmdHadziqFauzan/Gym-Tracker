@@ -256,5 +256,18 @@
     "photos": [
       "064-069_Leg_Press_Hack_Squat_2in1_gambar_referensi.jpg"
     ]
+  },
+  {
+    "id": "E16",
+    "name": "Seated Leg Curl",
+    "fullName": "Seated Leg Curl (Selectorized)",
+    "exerciseCodes": [
+      "070"
+    ],
+    "loadType": "selectorized",
+    "defaultIncrementKg": 5,
+    "photos": [
+      "070_Leg_Curl_gambar_referensi.png"
+    ]
   }
 ]

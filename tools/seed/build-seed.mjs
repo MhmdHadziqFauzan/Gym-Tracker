@@ -20,7 +20,8 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const spec = readFileSync(join(root, 'gym-tracker-spec.md'), 'utf8').replace(/\r\n/g, '\n');
 
 // 2 (2026-12-24): dumbbell rack 2,5-30 kg (owner). Migration in UserRepository.
-const SEED_VERSION = 2;
+// 3 (2026-12-24): Seated Leg Curl (070) in Full Body (owner).
+const SEED_VERSION = 3;
 
 function fail(msg) {
   console.error(`build-seed: ${msg}`);
@@ -197,8 +198,8 @@ const program = {
 
 // ---------------------------------------------------------------- validation
 const codes = exercises.map((e) => e.code);
-if (equipment.length !== 15) fail(`expected 15 equipment, got ${equipment.length}`);
-if (exercises.length !== 69) fail(`expected 69 exercises, got ${exercises.length}`);
+if (equipment.length !== 16) fail(`expected 16 equipment, got ${equipment.length}`);
+if (exercises.length !== 70) fail(`expected 70 exercises, got ${exercises.length}`);
 codes.forEach((c, i) => {
   if (c !== String(i + 1).padStart(3, '0')) fail(`exercise codes not contiguous at ${c}`);
 });

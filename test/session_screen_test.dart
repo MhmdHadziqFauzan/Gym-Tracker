@@ -58,12 +58,16 @@ void main() {
     Map<String, List<LoggedSet>> history = const {},
     List<SessionInfo> sessions = const [],
     List<LoggedSet> sets = const [],
+    Set<String> todayCardio = const {},
     Size size = const Size(1080, 2400),
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 2.625;
     addTearDown(tester.view.reset);
-    final repo = FakeSessionRepository(history: history);
+    final repo = FakeSessionRepository(
+      history: history,
+      todayCardio: todayCardio,
+    );
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -384,6 +388,13 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Full Body'), findsNWidgets(2)); // title + tile
+      // 6 exercises (with the leg curl) + the treadmill; nothing to reset.
+      expect(find.text('0/7'), findsOneWidget);
+      expect(
+        find.text('6 gerakan · 14 set · treadmill 20 mnt'),
+        findsOneWidget,
+      );
+      expect(find.text('Reset'), findsNothing);
       expect(find.text('Push A'), findsOneWidget);
       expect(find.text('Pull B'), findsOneWidget);
 
@@ -438,7 +449,7 @@ void main() {
       expect(find.text('LATIHAN HARI INI'), findsOneWidget);
       expect(find.text('DISARANKAN'), findsNothing);
       expect(find.text('Push B'), findsWidgets);
-      expect(find.text('1/5'), findsOneWidget);
+      expect(find.text('1/6'), findsOneWidget);
       expect(find.text('Lanjutkan latihan'), findsOneWidget);
     });
 
@@ -462,8 +473,62 @@ void main() {
           ),
         ],
       );
-      expect(find.text('1/5'), findsOneWidget);
+      expect(find.text('1/6'), findsOneWidget);
       expect(find.textContaining('2 dilewati'), findsOneWidget);
+    });
+
+    testWidgets('the treadmill is one step of the day', (tester) async {
+      await pump(
+        tester,
+        const TodayScreen(),
+        sessions: [started('thu')],
+        sets: const [
+          LoggedSet(
+            sessionId: today,
+            date: today,
+            exerciseCode: '022',
+            setNumber: 1,
+            weightKg: 30,
+            reps: 12,
+          ),
+        ],
+        todayCardio: const {'062'},
+      );
+      expect(find.text('2/6'), findsOneWidget);
+    });
+
+    testWidgets('reset asks first, then deletes the day', (tester) async {
+      final repo = await pump(
+        tester,
+        const TodayScreen(),
+        sessions: [started('thu'), pullA],
+        sets: const [
+          pullASet,
+          LoggedSet(
+            sessionId: today,
+            date: today,
+            exerciseCode: '022',
+            setNumber: 1,
+            weightKg: 30,
+            reps: 12,
+          ),
+        ],
+      );
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      expect(find.text('Reset latihan hari ini?'), findsOneWidget);
+
+      await tester.tap(find.text('Kembali'));
+      await tester.pumpAndSettle();
+      expect(repo.resets, isEmpty);
+
+      await tester.tap(find.text('Reset'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.widgetWithText(TextButton, 'Reset'));
+      await tester.pumpAndSettle();
+      expect(repo.resets, [today]);
+      expect(find.text('Latihan hari ini direset'), findsOneWidget);
+      await settleSnackBars(tester);
     });
   });
 }

@@ -9,6 +9,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../app/widgets/celebration.dart';
 import '../../app/widgets/day_icon.dart';
 import '../../app/widgets/motion.dart';
 import '../../app/widgets/stepper.dart';
@@ -566,7 +567,11 @@ class _SessionHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final total = choices.equipment.fold(0, (n, e) => n + e.exercises.length);
+    // The treadmill counts as the last step (owner, 2026-12-24: 5 + 1 = 6).
+    // This header is shown before it, so it is never done here.
+    final total =
+        choices.equipment.fold(0, (n, e) => n + e.exercises.length) +
+        (day.treadmill != null ? 1 : 0);
     final doneCount = choices.equipment.fold(
       0,
       (n, e) => n + e.exercises.where((x) => _finishedStatus(x.status)).length,
@@ -591,7 +596,9 @@ class _SessionHeader extends StatelessWidget {
               children: [
                 Text(day.title, style: text.titleLarge),
                 Text(
-                  '$doneCount dari $total gerakan',
+                  day.treadmill != null
+                      ? '$doneCount dari $total langkah'
+                      : '$doneCount dari $total gerakan',
                   style: text.bodySmall?.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -1316,35 +1323,8 @@ class _Summary extends ConsumerWidget {
       child: Column(
         children: [
           const Spacer(),
-          TweenAnimationBuilder<double>(
-            tween: Tween(begin: 0, end: 1),
-            duration: Motion.reduced(context)
-                ? Duration.zero
-                : const Duration(milliseconds: 700),
-            curve: Curves.easeOutBack,
-            builder: (context, v, child) =>
-                Transform.scale(scale: v, child: child),
-            child: Container(
-              width: 120,
-              height: 120,
-              decoration: BoxDecoration(
-                color: AppColors.primary,
-                shape: BoxShape.circle,
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.primary.withValues(alpha: 0.4),
-                    blurRadius: 50,
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.check_rounded,
-                size: 72,
-                color: AppColors.onPrimary,
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
+          const CelebrationCheck(),
+          const SizedBox(height: 4),
           FadeSlideIn(
             index: 2,
             child: Text('Latihan selesai!', style: text.displaySmall),

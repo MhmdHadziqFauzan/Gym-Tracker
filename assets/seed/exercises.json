@@ -482,5 +482,12 @@
     "equipmentId": "E15",
     "note": "Kaki, posisi bahu di pad",
     "kind": "compound"
+  },
+  {
+    "code": "070",
+    "name": "Seated Leg Curl",
+    "equipmentId": "E16",
+    "note": "Paha belakang (hamstring), duduk, tumit ditarik ke bawah",
+    "kind": "isolation"
   }
 ]

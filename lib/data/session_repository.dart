@@ -42,6 +42,16 @@ class SessionRepository {
         (q) => [for (final d in q.docs) LoggedSet.fromJson(_plain(d.data()))],
       );
 
+  /// Treadmill / cardio codes logged in [sessionId].
+  Stream<Set<String>> watchCardioCodes(String uid, String sessionId) =>
+      _user(uid)
+          .collection('cardio')
+          .where('sessionId', isEqualTo: sessionId)
+          .snapshots()
+          .map(
+            (q) => {for (final d in q.docs) d.data()['exerciseCode'] as String},
+          );
+
   /// Sets of the most recent earlier session of [exerciseCode], for auto-fill
   /// and the progression suggestion. Reads the cache first, so it also
   /// answers offline.
@@ -205,6 +215,27 @@ class SessionRepository {
         'distanceKm': null,
       }),
     );
+  }
+
+  /// Deletes a whole session: the session document, its [sets] and its
+  /// cardio entries ([cardioCodes]), so the day starts over (owner,
+  /// 2026-12-24: "reset training"). IDs are known, so it works offline.
+  void resetSession(
+    String uid, {
+    required String sessionId,
+    required Iterable<LoggedSet> sets,
+    required Iterable<String> cardioCodes,
+  }) {
+    final batch = _db.batch()..delete(_sessions(uid).doc(sessionId));
+    for (final s in sets) {
+      batch.delete(
+        _sets(uid).doc('${s.sessionId}_${s.exerciseCode}_${s.setNumber}'),
+      );
+    }
+    for (final code in cardioCodes) {
+      batch.delete(_user(uid).collection('cardio').doc('${sessionId}_$code'));
+    }
+    unawaited(batch.commit());
   }
 
   void finishSession(String uid, String sessionId, DateTime now) {

@@ -14,6 +14,7 @@ import '../../domain/catalog.dart';
 import '../../domain/format.dart';
 import '../../domain/program.dart';
 import '../../domain/session.dart';
+import '../session/rest_timer.dart';
 
 /// Home ("Hari Ini"): today's training card with the day-type picker, the
 /// week strip and a report of the last sessions.
@@ -326,13 +327,20 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
 
     final codes = {for (final e in day?.exercises ?? const []) e.exerciseCode};
     final skipped = session?.skipped ?? const <String>{};
-    // The ring fills with every handled exercise, but its label counts
-    // only the logged ones, so "1/5" stays honest after skipping four.
-    final doneCount = codes.where(done.contains).length;
+    final treadmill = day?.treadmill;
+    // The treadmill is one step of the day too: 5 exercises + 1 treadmill
+    // = 6 (owner, 2026-12-24). Only steps of today's own session count.
+    final cardioDone =
+        session != null &&
+        treadmill != null &&
+        (ref.watch(todayCardioCodesProvider).value ?? const {}).isNotEmpty;
+    // The ring fills with every handled step, but its label counts only the
+    // logged ones, so "1/6" stays honest after skipping four.
+    final doneCount = codes.where(done.contains).length + (cardioDone ? 1 : 0);
     final skippedCount = codes
         .where((c) => skipped.contains(c) && !done.contains(c))
         .length;
-    final total = codes.length;
+    final total = codes.length + (treadmill != null ? 1 : 0);
     final progress = finished
         ? 1.0
         : (total == 0 ? 0.0 : (doneCount + skippedCount) / total);
@@ -340,7 +348,6 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
       0,
       (sum, e) => sum + e.sets,
     );
-    final treadmill = day?.treadmill;
 
     final equipment = <Equipment>[
       for (final id in {
@@ -379,9 +386,21 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    finished
-                        ? const Tag.primary('SELESAI', icon: Icons.check)
-                        : Tag(fixed ? 'LATIHAN HARI INI' : 'PILIH LATIHAN'),
+                    Row(
+                      children: [
+                        Flexible(
+                          child: finished
+                              ? const Tag.primary('SELESAI', icon: Icons.check)
+                              : Tag(
+                                  fixed ? 'LATIHAN HARI INI' : 'PILIH LATIHAN',
+                                ),
+                        ),
+                        if (session != null) ...[
+                          const SizedBox(width: 6),
+                          _ResetButton(onPressed: () => _reset(session)),
+                        ],
+                      ],
+                    ),
                     const SizedBox(height: 10),
                     AnimatedSwitcher(
                       duration: Motion.normal,
@@ -410,7 +429,8 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                     const SizedBox(height: 4),
                     Text(
                       [
-                        if (total > 0) '$total gerakan · $setCount set',
+                        if (codes.isNotEmpty)
+                          '${codes.length} gerakan · $setCount set',
                         if (skippedCount > 0) '$skippedCount dilewati',
                         if (treadmill != null)
                           'treadmill ${treadmill.minutes} mnt',
@@ -422,7 +442,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                   ],
                 ),
               ),
-              if (fixed && total > 0)
+              if (total > 0)
                 ProgressRing(
                   value: progress,
                   size: 72,
@@ -543,6 +563,55 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
     );
   }
 
+  /// Deletes today's session with its sets and treadmill, after asking
+  /// (owner, 2026-12-24: small "reset training" button next to the tag).
+  Future<void> _reset(SessionInfo session) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surfaceAlt,
+        title: const Text('Reset latihan hari ini?'),
+        content: const Text(
+          'Semua set, treadmill dan status sesi hari ini dihapus. '
+          'Anda bisa memilih latihan dan mulai lagi dari awal.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Kembali'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: AppColors.error),
+            child: const Text('Reset'),
+          ),
+        ],
+      ),
+    );
+    final uid = ref.read(uidProvider);
+    if (ok != true || uid == null || !mounted) return;
+    ref
+        .read(sessionRepositoryProvider)
+        .resetSession(
+          uid,
+          sessionId: session.id,
+          sets: ref.read(todaySetsProvider),
+          cardioCodes: [
+            for (final e in widget.catalog.exercises)
+              if (e.kind == ExerciseKind.cardio) e.code,
+          ],
+        );
+    ref.read(restTimerProvider.notifier).stop();
+    HapticFeedback.mediumImpact();
+    setState(() {
+      _kind = null;
+      _variants.clear();
+    });
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(const SnackBar(content: Text('Latihan hari ini direset')));
+  }
+
   /// Picks a day type. A started session without sets switches with it.
   void _choose(DayKind kind, String variant) {
     HapticFeedback.selectionClick();
@@ -585,6 +654,47 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
     }
     context.push(Routes.session);
   }
+}
+
+/// Small round "reset" button that sits next to the status tag.
+class _ResetButton extends StatelessWidget {
+  const _ResetButton({required this.onPressed});
+
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Reset latihan hari ini',
+    child: Material(
+      color: AppColors.surfaceMuted,
+      shape: const StadiumBorder(),
+      child: InkWell(
+        customBorder: const StadiumBorder(),
+        onTap: onPressed,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 5),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Icon(
+                Icons.restart_alt_rounded,
+                size: 15,
+                color: AppColors.onSurfaceVariant,
+              ),
+              const SizedBox(width: 3),
+              Text(
+                'Reset',
+                style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 class _DayTypeTile extends StatelessWidget {

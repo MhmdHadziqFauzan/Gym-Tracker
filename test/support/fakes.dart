@@ -3,7 +3,11 @@ import 'package:gymtracker/domain/session.dart';
 
 /// Records writes instead of sending them to Firestore.
 class FakeSessionRepository implements SessionRepository {
-  FakeSessionRepository({this.history = const {}});
+  FakeSessionRepository({this.history = const {}, this.todayCardio = const {}});
+
+  /// Cardio codes already logged today, returned by [watchCardioCodes].
+  final Set<String> todayCardio;
+  final resets = <String>[];
 
   /// Previous sets per exercise code, returned by [lastSessionSets].
   final Map<String, List<LoggedSet>> history;
@@ -79,6 +83,18 @@ class FakeSessionRepository implements SessionRepository {
     deleted.add(exerciseCode);
     logged.remove(exerciseCode);
   }
+
+  @override
+  Stream<Set<String>> watchCardioCodes(String uid, String sessionId) =>
+      Stream.value(todayCardio);
+
+  @override
+  void resetSession(
+    String uid, {
+    required String sessionId,
+    required Iterable<LoggedSet> sets,
+    required Iterable<String> cardioCodes,
+  }) => resets.add(sessionId);
 
   @override
   void finishSession(String uid, String sessionId, DateTime now) =>

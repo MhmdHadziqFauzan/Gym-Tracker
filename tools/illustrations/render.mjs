@@ -1,5 +1,5 @@
 // Writes design/illustrations/svg/<code>.svg and PNG previews on the app's dark background.
-// Usage: node render.mjs [code ...]   (codes: 001-069 for exercises, E01-E15 for equipment)
+// Usage: node render.mjs [code ...]   (codes: 001-070 for exercises, E01-E16 for equipment)
 // Contact sheets: preview/sheet-equipment.png and preview/sheet-<first>-<last>.png (12 exercises each).
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
