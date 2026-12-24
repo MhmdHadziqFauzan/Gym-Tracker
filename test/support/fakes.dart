@@ -12,6 +12,10 @@ class FakeSessionRepository implements SessionRepository {
   final started = <String>[];
   final finished = <String>[];
   final cardio = <String, int>{};
+  final deleted = <String>[];
+  final skipped = <String>{};
+  final swaps = <String, String>{};
+  final days = <String>[];
 
   @override
   Future<List<LoggedSet>> lastSessionSets(
@@ -37,8 +41,44 @@ class FakeSessionRepository implements SessionRepository {
     required String date,
     required String dayId,
     required String title,
+    required String? dayType,
     required DateTime now,
-  }) => started.add(sessionId);
+  }) {
+    started.add(sessionId);
+    days.add(dayId);
+  }
+
+  @override
+  void changeDay(
+    String uid, {
+    required String sessionId,
+    required String dayId,
+    required String title,
+    required String? dayType,
+  }) => days.add(dayId);
+
+  @override
+  void setSkipped(
+    String uid,
+    String sessionId,
+    Iterable<String> codes, {
+    required bool skipped,
+  }) => skipped ? this.skipped.addAll(codes) : this.skipped.removeAll(codes);
+
+  @override
+  void setSwap(String uid, String sessionId, String from, String? to) =>
+      to == null ? swaps.remove(from) : swaps[from] = to;
+
+  @override
+  void deleteExercise(
+    String uid, {
+    required String sessionId,
+    required String exerciseCode,
+    required Iterable<int> setNumbers,
+  }) {
+    deleted.add(exerciseCode);
+    logged.remove(exerciseCode);
+  }
 
   @override
   void finishSession(String uid, String sessionId, DateTime now) =>

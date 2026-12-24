@@ -7,15 +7,27 @@ import 'package:flutter/foundation.dart';
 import '../domain/program.dart';
 import '../domain/session.dart';
 
-/// A program day read from Firestore, with its sync state (spec 2.2).
-class ProgramDaySnapshot {
-  const ProgramDaySnapshot({required this.day, required this.hasPendingWrites});
+/// Every program day of the user, with its sync state.
+class ProgramSnapshot {
+  const ProgramSnapshot({required this.days, required this.hasPendingWrites});
 
-  /// `null` while the program has not been seeded yet.
-  final ProgramDay? day;
-
-  /// `true` = "Tersimpan di HP" (not yet on the server), `false` = "Tersinkron".
+  /// Empty while the program has not been seeded yet.
+  final List<ProgramDay> days;
   final bool hasPendingWrites;
+
+  ProgramDay? byId(String id) => days.where((d) => d.dayId == id).firstOrNull;
+
+  /// Days offered in the day picker, in program order (Mon..Sun).
+  List<ProgramDay> ofKind(DayKind kind) =>
+      days.where((d) => d.kind == kind).toList();
+
+  /// The program day for [kind] and [variant] ("A"/"B"), falling back to
+  /// the first day of that kind.
+  ProgramDay? pick(DayKind kind, String variant) {
+    final options = ofKind(kind);
+    return options.where((d) => d.variant == variant).firstOrNull ??
+        options.firstOrNull;
+  }
 }
 
 /// User data under `users/{uid}` (spec 5.2).
@@ -102,20 +114,24 @@ class UserRepository {
     );
   }
 
-  Stream<ProgramDaySnapshot> watchProgramDay(String uid, String dayId) =>
+  Stream<ProgramSnapshot> watchProgram(String uid) =>
       _userDoc(uid)
           .collection('program_days')
-          .doc(dayId)
           .snapshots(includeMetadataChanges: true)
-          .map((doc) {
-            final data = doc.data();
-            return ProgramDaySnapshot(
-              day: data == null
-                  ? null
-                  : ProgramDay.fromJson({...data, 'dayId': doc.id}),
-              hasPendingWrites: doc.metadata.hasPendingWrites,
-            );
-          });
+          .map(
+            (q) => ProgramSnapshot(
+              days: [
+                for (final d in q.docs)
+                  ProgramDay.fromJson({...d.data(), 'dayId': d.id}),
+              ]..sort((a, b) => a.weekday.compareTo(b.weekday)),
+              hasPendingWrites: q.metadata.hasPendingWrites,
+            ),
+          );
+
+  /// `null` = follow the program's rest per exercise. Fire-and-forget.
+  void saveRestSeconds(String uid, int? seconds) {
+    unawaited(_userDoc(uid).update({'settings.restSeconds': seconds}));
+  }
 
   Stream<UserSettings> watchSettings(String uid) => _userDoc(uid)
       .snapshots()

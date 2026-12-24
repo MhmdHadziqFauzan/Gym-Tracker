@@ -69,12 +69,15 @@ class SessionRepository {
       ..sort((a, b) => a.setNumber.compareTo(b.setNumber));
   }
 
+  /// [dayId] is the program day the user picked (Full Body / Push / Pull),
+  /// not the weekday (owner, 2026-12-24).
   void startSession(
     String uid, {
     required String sessionId,
     required String date,
     required String dayId,
     required String title,
+    required String? dayType,
     required DateTime now,
   }) {
     unawaited(
@@ -82,12 +85,75 @@ class SessionRepository {
         'date': date,
         'dayId': dayId,
         'title': title,
+        'dayType': dayType,
         'startedAt': Timestamp.fromDate(now),
         'finishedAt': null,
+        'skipped': <String>[],
         'swaps': <String, String>{},
         'note': null,
       }),
     );
+  }
+
+  /// Another day type, before anything was logged.
+  void changeDay(
+    String uid, {
+    required String sessionId,
+    required String dayId,
+    required String title,
+    required String? dayType,
+  }) {
+    unawaited(
+      _sessions(uid).doc(sessionId).update({
+        'dayId': dayId,
+        'title': title,
+        'dayType': dayType,
+        'skipped': <String>[],
+        'swaps': <String, String>{},
+      }),
+    );
+  }
+
+  /// Marks exercises as skipped, or takes them off the skipped list.
+  void setSkipped(
+    String uid,
+    String sessionId,
+    Iterable<String> codes, {
+    required bool skipped,
+  }) {
+    final list = codes.toList();
+    if (list.isEmpty) return;
+    unawaited(
+      _sessions(uid).doc(sessionId).update({
+        'skipped': skipped
+            ? FieldValue.arrayUnion(list)
+            : FieldValue.arrayRemove(list),
+      }),
+    );
+  }
+
+  /// Do [to] instead of the program's [from] in this session; `null` undoes
+  /// the swap.
+  void setSwap(String uid, String sessionId, String from, String? to) {
+    unawaited(
+      _sessions(uid)
+          .doc(sessionId)
+          .update({'swaps.$from': to ?? FieldValue.delete()}),
+    );
+  }
+
+  /// Deletes the sets of one exercise in a session (undo / "batalkan").
+  void deleteExercise(
+    String uid, {
+    required String sessionId,
+    required String exerciseCode,
+    required Iterable<int> setNumbers,
+  }) {
+    final batch = _db.batch();
+    for (final n in setNumbers) {
+      batch.delete(_sets(uid).doc('${sessionId}_${exerciseCode}_$n'));
+    }
+    unawaited(batch.commit());
   }
 
   /// Writes all sets of one exercise in one batch. Set IDs are derived from
@@ -113,7 +179,7 @@ class SessionRepository {
         'setNumber': number,
         'weightKg': entry.weightKg,
         'reps': entry.reps,
-        'rir': null,
+        'rir': entry.rir,
       });
     }
     unawaited(batch.commit());

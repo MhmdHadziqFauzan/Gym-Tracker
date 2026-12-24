@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
@@ -6,20 +7,22 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../app/widgets/day_icon.dart';
 import '../../app/widgets/motion.dart';
+import '../../data/user_repository.dart';
 import '../../domain/catalog.dart';
 import '../../domain/format.dart';
 import '../../domain/program.dart';
 import '../../domain/session.dart';
 
-/// Home ("Hari Ini"): today's training card, the week strip and a report of
-/// the last sessions.
+/// Home ("Hari Ini"): today's training card with the day-type picker, the
+/// week strip and a report of the last sessions.
 class TodayScreen extends ConsumerWidget {
   const TodayScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final program = ref.watch(todayProgramProvider);
+    final program = ref.watch(programProvider);
     final catalog = ref.watch(catalogProvider).value;
     final today = ref.watch(clockProvider)();
     final name = ref.watch(authStateProvider).value?.displayName;
@@ -37,8 +40,7 @@ class TodayScreen extends ConsumerWidget {
           loading: () => const Center(child: CircularProgressIndicator()),
           error: (e, _) => _Message('Gagal memuat program.\n$e'),
           data: (snapshot) {
-            final day = snapshot?.day;
-            if (day == null || catalog == null) {
+            if (snapshot == null || snapshot.days.isEmpty || catalog == null) {
               return const _Message('Menyiapkan program latihan...');
             }
             var i = 0;
@@ -50,7 +52,7 @@ class TodayScreen extends ConsumerWidget {
                   child: _Header(
                     name: name,
                     today: today,
-                    pending: snapshot!.hasPendingWrites,
+                    pending: snapshot.hasPendingWrites,
                   ),
                 ),
                 const SizedBox(height: 20),
@@ -58,13 +60,15 @@ class TodayScreen extends ConsumerWidget {
                   index: i++,
                   child: _WeekStrip(
                     today: today,
-                    trainedDates: {for (final r in reports) r.session.date},
+                    trained: {
+                      for (final r in reports) r.session.date: r.session.kind,
+                    },
                   ),
                 ),
                 const SizedBox(height: 20),
                 FadeSlideIn(
                   index: i++,
-                  child: _TodayCard(day: day, catalog: catalog),
+                  child: _TodayCard(program: snapshot, catalog: catalog),
                 ),
                 const SizedBox(height: 24),
                 FadeSlideIn(
@@ -160,8 +164,11 @@ class _Header extends ConsumerWidget {
         _SyncBadge(pending: pending),
         PopupMenuButton<String>(
           icon: const Icon(Icons.more_vert, color: AppColors.onSurfaceVariant),
-          onSelected: (_) => ref.read(authRepositoryProvider).signOut(),
+          onSelected: (value) => value == 'settings'
+              ? context.push(Routes.settings)
+              : ref.read(authRepositoryProvider).signOut(),
           itemBuilder: (context) => const [
+            PopupMenuItem(value: 'settings', child: Text('Pengaturan')),
             PopupMenuItem(value: 'logout', child: Text('Keluar')),
           ],
         ),
@@ -170,12 +177,15 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Monday..Sunday of this week: today in lime, trained days with a dot.
+/// Monday..Sunday of this week: today in lime, trained days with the icon
+/// of their day type (a dot when unknown).
 class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({required this.today, required this.trainedDates});
+  const _WeekStrip({required this.today, required this.trained});
 
   final DateTime today;
-  final Set<String> trainedDates;
+
+  /// Date → day type of the session that day.
+  final Map<String, DayKind?> trained;
 
   @override
   Widget build(BuildContext context) {
@@ -194,7 +204,9 @@ class _WeekStrip extends StatelessWidget {
                 );
                 final isToday =
                     date.day == today.day && date.month == today.month;
-                final trained = trainedDates.contains(formatIsoDate(date));
+                final iso = formatIsoDate(date);
+                final didTrain = trained.containsKey(iso);
+                final kind = trained[iso];
                 final fg = isToday ? AppColors.onPrimary : AppColors.onSurface;
                 return AnimatedContainer(
                   duration: Motion.normal,
@@ -223,19 +235,32 @@ class _WeekStrip extends StatelessWidget {
                           fontWeight: FontWeight.w800,
                         ),
                       ),
-                      const SizedBox(height: 4),
-                      AnimatedOpacity(
-                        opacity: trained ? 1 : 0,
-                        duration: Motion.normal,
-                        child: Container(
-                          width: 6,
-                          height: 6,
-                          decoration: BoxDecoration(
-                            shape: BoxShape.circle,
-                            color: isToday
-                                ? AppColors.onPrimary
-                                : AppColors.primary,
-                          ),
+                      const SizedBox(height: 2),
+                      SizedBox(
+                        height: 14,
+                        child: AnimatedOpacity(
+                          opacity: didTrain ? 1 : 0,
+                          duration: Motion.normal,
+                          child: kind != null
+                              ? DayIcon(
+                                  kind: kind,
+                                  size: 14,
+                                  color: isToday
+                                      ? AppColors.onPrimary
+                                      : AppColors.primary,
+                                )
+                              : Center(
+                                  child: Container(
+                                    width: 6,
+                                    height: 6,
+                                    decoration: BoxDecoration(
+                                      shape: BoxShape.circle,
+                                      color: isToday
+                                          ? AppColors.onPrimary
+                                          : AppColors.primary,
+                                    ),
+                                  ),
+                                ),
                         ),
                       ),
                     ],
@@ -249,72 +274,82 @@ class _WeekStrip extends StatelessWidget {
   }
 }
 
-/// "Latihan hari ini" with progress and the start button.
-class _TodayCard extends ConsumerWidget {
-  const _TodayCard({required this.day, required this.catalog});
+/// "Latihan hari ini": the user picks Full Body / Push / Pull (owner,
+/// 2026-12-24), with the recommended one marked, then starts. Once a set
+/// is logged the day type is fixed and the card shows the progress.
+class _TodayCard extends ConsumerStatefulWidget {
+  const _TodayCard({required this.program, required this.catalog});
 
-  final ProgramDay day;
+  final ProgramSnapshot program;
   final Catalog catalog;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final text = Theme.of(context).textTheme;
-    if (day.isRestDay) {
-      return Card(
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Row(
-            children: [
-              const Icon(
-                Icons.self_improvement,
-                size: 40,
-                color: AppColors.primary,
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Hari istirahat', style: text.titleLarge),
-                    Text(
-                      'Otot tumbuh saat istirahat. Sampai besok!',
-                      style: text.bodyMedium?.copyWith(
-                        color: AppColors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-        ),
-      );
-    }
+  ConsumerState<_TodayCard> createState() => _TodayCardState();
+}
 
+class _TodayCardState extends ConsumerState<_TodayCard> {
+  /// Picked before starting; `null` = the recommended / started one.
+  DayKind? _kind;
+  final _variants = <DayKind, String>{};
+
+  static const _order = [DayKind.push, DayKind.pull, DayKind.fullBody];
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final program = widget.program;
     final session = ref.watch(todaySessionProvider);
     final done = ref.watch(todayDoneCodesProvider);
-    final codes = {for (final e in day.exercises) e.exerciseCode};
-    final doneCount = codes.where(done.contains).length;
-    final total = codes.length;
+    final suggestion = ref.watch(daySuggestionProvider);
+    final recommended = DayKind.ofCore(suggestion.dayType);
+
+    final started = program.byId(session?.dayId ?? '');
     final finished = session?.isFinished ?? false;
-    final started = session != null || doneCount > 0;
+    // The day type is fixed once something was logged.
+    final fixed = finished || (session != null && done.isNotEmpty);
+
+    String suggestedVariant(DayKind kind) => switch (kind) {
+      DayKind.push => suggestion.pushVariant,
+      DayKind.pull => suggestion.pullVariant,
+      DayKind.fullBody => '',
+    };
+    String variantOf(DayKind kind) =>
+        _variants[kind] ??
+        (started?.kind == kind ? started!.variant : suggestedVariant(kind));
+
+    final kind = fixed ? started?.kind : _kind ?? started?.kind ?? recommended;
+    final day = fixed
+        ? started
+        : kind == null
+        ? null
+        : program.pick(kind, variantOf(kind));
+
+    final codes = {for (final e in day?.exercises ?? const []) e.exerciseCode};
+    final skipped = session?.skipped ?? const <String>{};
+    final doneCount = codes
+        .where((c) => done.contains(c) || skipped.contains(c))
+        .length;
+    final total = codes.length;
     final progress = finished ? 1.0 : (total == 0 ? 0.0 : doneCount / total);
-    final setCount = day.exercises.fold(0, (sum, e) => sum + e.sets);
-    final treadmill = day.treadmill;
+    final setCount = (day?.exercises ?? const []).fold(
+      0,
+      (sum, e) => sum + e.sets,
+    );
+    final treadmill = day?.treadmill;
 
     final equipment = <Equipment>[
       for (final id in {
-        for (final e in day.exercises)
-          catalog.exerciseByCode(e.exerciseCode)?.equipmentId,
+        for (final e in day?.exercises ?? const <ProgramExercise>[])
+          widget.catalog.exerciseByCode(e.exerciseCode)?.equipmentId,
         if (treadmill != null)
-          catalog.exerciseByCode(treadmill.exerciseCode)?.equipmentId,
+          widget.catalog.exerciseByCode(treadmill.exerciseCode)?.equipmentId,
       })
-        ?catalog.equipmentById(id ?? ''),
+        ?widget.catalog.equipmentById(id ?? ''),
     ];
 
     final label = finished
         ? 'Lihat ringkasan'
-        : started
+        : session != null
         ? 'Lanjutkan latihan'
         : 'Mulai latihan';
 
@@ -341,9 +376,32 @@ class _TodayCard extends ConsumerWidget {
                   children: [
                     finished
                         ? const Tag.primary('SELESAI', icon: Icons.check)
-                        : const Tag('LATIHAN HARI INI'),
+                        : Tag(fixed ? 'LATIHAN HARI INI' : 'PILIH LATIHAN'),
                     const SizedBox(height: 10),
-                    Text(day.title, style: text.displaySmall),
+                    AnimatedSwitcher(
+                      duration: Motion.normal,
+                      layoutBuilder: (current, previous) => Stack(
+                        alignment: Alignment.centerLeft,
+                        children: [...previous, ?current],
+                      ),
+                      child: Row(
+                        key: ValueKey(day?.dayId),
+                        children: [
+                          if (kind != null) ...[
+                            DayIcon(kind: kind, size: 34),
+                            const SizedBox(width: 10),
+                          ],
+                          Flexible(
+                            child: Text(
+                              day?.title ?? '–',
+                              style: text.displaySmall,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
                     const SizedBox(height: 4),
                     Text(
                       [
@@ -358,7 +416,7 @@ class _TodayCard extends ConsumerWidget {
                   ],
                 ),
               ),
-              if (total > 0)
+              if (fixed && total > 0)
                 ProgressRing(
                   value: progress,
                   size: 72,
@@ -371,7 +429,70 @@ class _TodayCard extends ConsumerWidget {
                 ),
             ],
           ),
-          const SizedBox(height: 18),
+          if (!fixed) ...[
+            const SizedBox(height: 16),
+            Row(
+              children: [
+                for (final (i, k) in _order.indexed) ...[
+                  if (i > 0) const SizedBox(width: 8),
+                  Expanded(
+                    child: _DayTypeTile(
+                      kind: k,
+                      variant: variantOf(k),
+                      selected: k == kind,
+                      recommended: k == recommended,
+                      available: program.ofKind(k).isNotEmpty,
+                      onTap: () => _choose(k, variantOf(k)),
+                    ),
+                  ),
+                ],
+              ],
+            ),
+            if (kind != null && program.ofKind(kind).length > 1) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Text(
+                    'Varian',
+                    style: text.labelMedium?.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  for (final d in program.ofKind(kind)) ...[
+                    ChoiceChip(
+                      label: Text(d.variant.isEmpty ? d.title : d.variant),
+                      selected: d.dayId == day?.dayId,
+                      onSelected: (_) => _choose(kind, d.variant),
+                      visualDensity: VisualDensity.compact,
+                    ),
+                    const SizedBox(width: 6),
+                  ],
+                ],
+              ),
+            ],
+            const SizedBox(height: 10),
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Icon(
+                  Icons.auto_awesome_rounded,
+                  size: 16,
+                  color: AppColors.primary,
+                ),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text(
+                    suggestion.reason,
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+          const SizedBox(height: 16),
           SizedBox(
             height: 52,
             child: Stack(
@@ -401,7 +522,9 @@ class _TodayCard extends ConsumerWidget {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: () => _open(context, ref, session),
+              onPressed: day == null || kind == null
+                  ? null
+                  : () => _open(session, day, kind),
               icon: Icon(
                 finished ? Icons.insights : Icons.play_arrow_rounded,
                 size: 26,
@@ -414,7 +537,30 @@ class _TodayCard extends ConsumerWidget {
     );
   }
 
-  void _open(BuildContext context, WidgetRef ref, SessionInfo? session) {
+  /// Picks a day type. A started session without sets switches with it.
+  void _choose(DayKind kind, String variant) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      _kind = kind;
+      _variants[kind] = variant;
+    });
+    final session = ref.read(todaySessionProvider);
+    final uid = ref.read(uidProvider);
+    final day = widget.program.pick(kind, variant);
+    if (session == null || uid == null || day == null) return;
+    if (day.dayId == session.dayId) return;
+    ref
+        .read(sessionRepositoryProvider)
+        .changeDay(
+          uid,
+          sessionId: session.id,
+          dayId: day.dayId,
+          title: day.title,
+          dayType: kind.id,
+        );
+  }
+
+  void _open(SessionInfo? session, ProgramDay day, DayKind kind) {
     final uid = ref.read(uidProvider);
     if (uid == null) return;
     if (session == null) {
@@ -427,10 +573,89 @@ class _TodayCard extends ConsumerWidget {
             date: formatIsoDate(now),
             dayId: day.dayId,
             title: day.title,
+            dayType: kind.id,
             now: now,
           );
     }
     context.push(Routes.session);
+  }
+}
+
+class _DayTypeTile extends StatelessWidget {
+  const _DayTypeTile({
+    required this.kind,
+    required this.variant,
+    required this.selected,
+    required this.recommended,
+    required this.available,
+    required this.onTap,
+  });
+
+  final DayKind kind;
+  final String variant;
+  final bool selected;
+  final bool recommended;
+  final bool available;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final name = [kind.label, if (variant.isNotEmpty) variant].join(' ');
+    return Pressable(
+      onTap: available ? onTap : null,
+      semanticLabel: [name, if (recommended) 'disarankan'].join(', '),
+      child: AnimatedContainer(
+        duration: Motion.normal,
+        curve: Motion.curve,
+        padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.primary.withValues(alpha: 0.14)
+              : AppColors.surface.withValues(alpha: 0.6),
+          borderRadius: BorderRadius.circular(18),
+          border: Border.all(
+            color: selected ? AppColors.primary : AppColors.border,
+            width: selected ? 1.5 : 1,
+          ),
+        ),
+        child: AnimatedOpacity(
+          duration: Motion.normal,
+          opacity: available ? 1 : 0.35,
+          child: Column(
+            children: [
+              SizedBox(
+                height: 18,
+                child: recommended
+                    ? FittedBox(
+                        child: Tag.primary(
+                          'DISARANKAN',
+                          icon: Icons.star_rounded,
+                        ),
+                      )
+                    : null,
+              ),
+              const SizedBox(height: 6),
+              DayIcon(
+                kind: kind,
+                size: 34,
+                color: selected ? AppColors.primary : AppColors.onSurface,
+              ),
+              const SizedBox(height: 6),
+              Text(
+                name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: text.labelLarge?.copyWith(
+                  fontWeight: FontWeight.w800,
+                  color: selected ? AppColors.primary : null,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -558,6 +783,10 @@ class _ReportTile extends StatelessWidget {
                 children: [
                   Row(
                     children: [
+                      if (report.session.kind case final kind?) ...[
+                        DayIcon(kind: kind, size: 18),
+                        const SizedBox(width: 6),
+                      ],
                       Flexible(
                         child: Text(
                           title,

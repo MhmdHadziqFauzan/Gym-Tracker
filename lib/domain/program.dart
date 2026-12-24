@@ -3,6 +3,8 @@
 /// after that Firestore is the source of truth and the user can edit it.
 library;
 
+import '../src/rust/api/model.dart' as core;
+
 class ProgramExercise {
   const ProgramExercise({
     required this.exerciseCode,
@@ -111,6 +113,18 @@ class ProgramDay {
 
   bool get isRestDay => title.isEmpty && exercises.isEmpty && treadmill == null;
 
+  /// Full Body / Push / Pull, read from the title ("Push A"); `null` for the
+  /// rest and cardio days, which are not offered in the day picker.
+  DayKind? get kind => DayKind.ofTitle(title);
+
+  /// "A" or "B" for Push and Pull, empty otherwise.
+  String get variant {
+    final parts = title.trim().split(RegExp(r'\s+'));
+    return kind == null || kind == DayKind.fullBody || parts.length < 2
+        ? ''
+        : parts.last;
+  }
+
   /// Firestore document body (the document ID is [dayId]).
   Map<String, dynamic> toFirestore() => {
     'weekday': weekday,
@@ -131,6 +145,44 @@ class ProgramDay {
     'Sabtu',
     'Minggu',
   ][weekday - 1];
+}
+
+/// Training day type, picked by the user each session (owner, 2026-12-24).
+enum DayKind {
+  fullBody('full_body', 'Full Body', 'assets/icons/day_full_body.svg'),
+  push('push', 'Push', 'assets/icons/day_push.svg'),
+  pull('pull', 'Pull', 'assets/icons/day_pull.svg');
+
+  const DayKind(this.id, this.label, this.iconAsset);
+
+  /// Stored in `sessions.dayType`.
+  final String id;
+  final String label;
+  final String iconAsset;
+
+  core.DayType get coreType => switch (this) {
+    fullBody => core.DayType.fullBody,
+    push => core.DayType.push,
+    pull => core.DayType.pull,
+  };
+
+  static DayKind ofCore(core.DayType type) => switch (type) {
+    core.DayType.fullBody => fullBody,
+    core.DayType.push => push,
+    core.DayType.pull => pull,
+  };
+
+  static DayKind? ofId(String? id) =>
+      values.where((k) => k.id == id).firstOrNull;
+
+  /// "Full Body", "Push A", "Pull B" → kind; anything else → `null`.
+  static DayKind? ofTitle(String title) {
+    final t = title.trim().toLowerCase();
+    if (t.startsWith('full body')) return fullBody;
+    if (t.startsWith('push')) return push;
+    if (t.startsWith('pull')) return pull;
+    return null;
+  }
 }
 
 /// Content of `assets/seed/program.json`.

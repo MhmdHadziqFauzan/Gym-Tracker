@@ -9,6 +9,7 @@ import '../features/auth/login_screen.dart';
 import '../features/catalog/catalog_screen.dart';
 import '../features/catalog/equipment_detail_screen.dart';
 import '../features/session/session_screen.dart';
+import '../features/settings/settings_screen.dart';
 import '../features/today/today_screen.dart';
 import 'home_shell.dart';
 import 'providers.dart';
@@ -18,6 +19,7 @@ abstract final class Routes {
   static const today = '/today';
   static const catalog = '/catalog';
   static const session = '/session';
+  static const settings = '/settings';
   static String equipment(String id) => '/catalog/$id';
 }
 
@@ -35,7 +37,8 @@ final routerProvider = Provider<GoRouter>((ref) {
       // The catalog is available without signing in (spec 7.0).
       final private =
           location.startsWith(Routes.today) ||
-          location.startsWith(Routes.session);
+          location.startsWith(Routes.session) ||
+          location.startsWith(Routes.settings);
       if (!signedIn && private) return Routes.login;
       if (signedIn && location == Routes.login) return Routes.today;
       return null;
@@ -49,6 +52,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: Routes.session,
         builder: (context, state) => const SessionScreen(),
+      ),
+      GoRoute(
+        path: Routes.settings,
+        builder: (context, state) => const SettingsScreen(),
       ),
       ShellRoute(
         builder: (context, state, child) =>

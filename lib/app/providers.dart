@@ -12,6 +12,8 @@ import '../domain/catalog.dart';
 import '../domain/format.dart';
 import '../domain/program.dart';
 import '../domain/session.dart';
+import '../src/rust/api/model.dart' as core;
+import '../src/rust/api/session.dart' as picker;
 
 final seedRepositoryProvider = Provider<SeedRepository>(
   (ref) => SeedRepository(rootBundle),
@@ -38,8 +40,6 @@ final userRepositoryProvider = Provider<UserRepository>(
   (ref) => UserRepository(FirebaseFirestore.instance),
 );
 
-/// Today's program day of the signed-in user, live from Firestore (cache
-/// first, so it also works offline).
 /// The current date. A provider so tests can pin it.
 final clockProvider = Provider<DateTime Function()>((ref) => DateTime.now);
 
@@ -47,14 +47,12 @@ final uidProvider = Provider<String?>(
   (ref) => ref.watch(authStateProvider.select((user) => user.value?.uid)),
 );
 
-/// Today's program day of the signed-in user, live from Firestore (cache
-/// first, so it also works offline).
-final todayProgramProvider = StreamProvider<ProgramDaySnapshot?>((ref) {
+/// The program of the signed-in user, live from Firestore (cache first, so
+/// it also works offline). `null` when signed out.
+final programProvider = StreamProvider<ProgramSnapshot?>((ref) {
   final uid = ref.watch(uidProvider);
   if (uid == null) return Stream.value(null);
-  final today = ref.watch(clockProvider)();
-  final dayId = ProgramDay.dayIdForWeekday(today.weekday);
-  return ref.watch(userRepositoryProvider).watchProgramDay(uid, dayId);
+  return ref.watch(userRepositoryProvider).watchProgram(uid);
 });
 
 final sessionRepositoryProvider = Provider<SessionRepository>(
@@ -109,4 +107,37 @@ final todaySessionProvider = Provider<SessionInfo?>((ref) {
     if (s.id == id) return s;
   }
   return null;
+});
+
+/// Sets of today's session.
+final todaySetsProvider = Provider<List<LoggedSet>>((ref) {
+  final id = ref.watch(todaySessionIdProvider);
+  final sets = ref.watch(recentSetsProvider).value ?? const [];
+  return [
+    for (final s in sets)
+      if (s.sessionId == id) s,
+  ];
+});
+
+/// The program day picked for today's session, once it was started.
+final sessionDayProvider = Provider<ProgramDay?>((ref) {
+  final session = ref.watch(todaySessionProvider);
+  final program = ref.watch(programProvider).value;
+  if (session == null || program == null) return null;
+  return program.byId(session.dayId);
+});
+
+/// Recommended day type for today, from the sessions before today
+/// (owner, 2026-12-24: Push → Pull → Full Body, A/B alternate).
+final daySuggestionProvider = Provider<core.DaySuggestion>((ref) {
+  final today = ref.watch(todaySessionIdProvider);
+  final sessions = ref.watch(recentSessionsProvider).value ?? const [];
+  return picker.suggestDay(
+    history: [
+      for (final s in sessions)
+        if (s.date.compareTo(today) < 0)
+          if (s.kind case final kind?)
+            core.DayPick(dayType: kind.coreType, variant: s.variant),
+    ],
+  );
 });

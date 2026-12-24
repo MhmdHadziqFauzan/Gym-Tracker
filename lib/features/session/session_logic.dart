@@ -11,10 +11,57 @@ import '../../domain/session.dart';
 import '../../src/rust/api/model.dart' as core;
 import '../../src/rust/api/progression.dart' as progression;
 
-/// Today's lifting exercises in program order, as the Rust picker wants them.
-List<core.PlanItem> planItems(ProgramDay day, Catalog catalog) => [
-  for (final item in day.exercises)
-    if (catalog.exerciseByCode(item.exerciseCode) case final exercise?)
+/// One exercise of the day after "Ganti Variasi": [code] is done instead of
+/// the program's [programCode], with the program's target.
+class PlanEntry {
+  const PlanEntry({required this.programCode, required this.target})
+    : code = programCode;
+
+  const PlanEntry.swapped({
+    required this.programCode,
+    required this.code,
+    required this.target,
+  });
+
+  final String programCode;
+  final String code;
+  final ProgramExercise target;
+
+  bool get isSwapped => code != programCode;
+}
+
+/// The day's lifting exercises in program order, with this session's swaps.
+List<PlanEntry> effectivePlan(ProgramDay day, Map<String, String> swaps) => [
+  for (final e in day.exercises)
+    if (swaps[e.exerciseCode] case final to? when to != e.exerciseCode)
+      PlanEntry.swapped(programCode: e.exerciseCode, code: to, target: e)
+    else
+      PlanEntry(programCode: e.exerciseCode, target: e),
+];
+
+/// Other variations on the same equipment for "Ganti Variasi": the
+/// equipment's exercises that are not cardio and not already in the plan.
+List<Exercise> swapOptions(
+  PlanEntry entry,
+  List<PlanEntry> plan,
+  Catalog catalog,
+) {
+  final current = catalog.exerciseByCode(entry.code);
+  if (current == null) return const [];
+  final taken = {for (final p in plan) p.code};
+  return [
+    for (final x in catalog.exercisesOf(current.equipmentId))
+      if (x.kind != ExerciseKind.cardio &&
+          !taken.contains(x.code) &&
+          x.code != entry.programCode)
+        x,
+  ];
+}
+
+/// The plan's lifting exercises in order, as the Rust picker wants them.
+List<core.PlanItem> planItems(List<PlanEntry> plan, Catalog catalog) => [
+  for (final item in plan)
+    if (catalog.exerciseByCode(item.code) case final exercise?)
       core.PlanItem(
         exerciseCode: exercise.code,
         equipmentId: exercise.equipmentId,
