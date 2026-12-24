@@ -33,7 +33,7 @@ class GymTrackerApp extends ConsumerWidget {
     });
 
     return MaterialApp.router(
-      title: 'Gym Tracker',
+      title: 'Gym-Tracker',
       debugShowCheckedModeBanner: false,
       theme: buildDarkTheme(),
       routerConfig: ref.watch(routerProvider),

@@ -1,19 +1,18 @@
 {
-  "seedVersion": 1,
+  "seedVersion": 2,
   "defaultSettings": {
     "incrementOverrides": {},
     "dumbbellWeightsKg": [
-      2,
-      4,
-      6,
-      8,
+      2.5,
+      5,
+      7.5,
       10,
       12.5,
       15,
       17.5,
       20,
-      22.5,
-      25
+      25,
+      30
     ],
     "plateSizesKg": [
       2.5,

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 import '../domain/program.dart';
 import '../domain/session.dart';
@@ -38,7 +39,12 @@ class UserRepository {
       // Offline with an empty cache: try again on the next start.
       return;
     }
-    if (snapshot.data()?['seedVersion'] != null) return;
+    final seeded = (snapshot.data()?['seedVersion'] as num?)?.toInt();
+    if (seeded != null) {
+      final changes = seedMigration(snapshot.data()!, seeded, seed);
+      if (changes.isNotEmpty) unawaited(userDoc.update(changes));
+      return;
+    }
 
     final batch = _db.batch()
       ..set(userDoc, {
@@ -59,6 +65,35 @@ class UserRepository {
     }
     unawaited(batch.commit());
   }
+
+  /// Field updates that bring a user seeded with [from] up to [seed]. Values
+  /// the user changed are kept; only untouched defaults are replaced.
+  @visibleForTesting
+  static Map<String, Object?> seedMigration(
+    Map<String, dynamic> user,
+    int from,
+    ProgramSeed seed,
+  ) {
+    if (from >= seed.seedVersion) return const {};
+    final settings = (user['settings'] as Map?) ?? const {};
+    final changes = <String, Object?>{'seedVersion': seed.seedVersion};
+    // v2 (2026-12-24): dumbbell rack 2,5-30 kg.
+    if (from < 2) {
+      final current = [
+        for (final w in (settings['dumbbellWeightsKg'] as List?) ?? const [])
+          (w as num).toDouble(),
+      ];
+      if (current.isEmpty || listEquals(current, _dumbbellsV1)) {
+        changes['settings.dumbbellWeightsKg'] =
+            seed.defaultSettings['dumbbellWeightsKg'];
+      }
+    }
+    return changes;
+  }
+
+  static const _dumbbellsV1 = [
+    2.0, 4.0, 6.0, 8.0, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5, 25.0, //
+  ];
 
   /// Fire-and-forget (spec 2.2).
   void saveDisplayName(String uid, String displayName) {

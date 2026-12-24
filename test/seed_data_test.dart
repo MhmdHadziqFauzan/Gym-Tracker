@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymtracker/data/seed_repository.dart';
+import 'package:gymtracker/data/user_repository.dart';
 import 'package:gymtracker/domain/catalog.dart';
 import 'package:gymtracker/domain/program.dart';
 
@@ -105,6 +106,53 @@ void main() {
         });
         expect(back.toFirestore(), day.toFirestore());
       }
+    });
+  });
+
+  group('seed migration', () {
+    late ProgramSeed seed;
+    setUpAll(() async => seed = await repo.loadProgram());
+
+    const v1Dumbbells = [2, 4, 6, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25];
+
+    test('v2 dumbbell rack is 2,5-30 kg (owner, 2026-12-23)', () {
+      expect(seed.seedVersion, 2);
+      expect(seed.defaultSettings['dumbbellWeightsKg'], [
+        2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, //
+      ]);
+    });
+
+    test('v1 user with the default rack gets the new rack', () {
+      final changes = UserRepository.seedMigration(
+        {
+          'seedVersion': 1,
+          'settings': {'dumbbellWeightsKg': v1Dumbbells},
+        },
+        1,
+        seed,
+      );
+      expect(changes['seedVersion'], 2);
+      expect(
+        changes['settings.dumbbellWeightsKg'],
+        seed.defaultSettings['dumbbellWeightsKg'],
+      );
+    });
+
+    test('a rack the user edited is kept', () {
+      final changes = UserRepository.seedMigration(
+        {
+          'settings': {
+            'dumbbellWeightsKg': [5, 10, 15],
+          },
+        },
+        1,
+        seed,
+      );
+      expect(changes, {'seedVersion': 2});
+    });
+
+    test('an up-to-date user needs nothing', () {
+      expect(UserRepository.seedMigration({}, 2, seed), isEmpty);
     });
   });
 }

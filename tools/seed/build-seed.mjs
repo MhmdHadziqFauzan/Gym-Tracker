@@ -19,7 +19,8 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const spec = readFileSync(join(root, 'gym-tracker-spec.md'), 'utf8').replace(/\r\n/g, '\n');
 
-const SEED_VERSION = 1;
+// 2 (2026-12-24): dumbbell rack 2,5-30 kg (owner). Migration in UserRepository.
+const SEED_VERSION = 2;
 
 function fail(msg) {
   console.error(`build-seed: ${msg}`);
@@ -187,7 +188,7 @@ const program = {
   seedVersion: SEED_VERSION,
   defaultSettings: {
     incrementOverrides: {},
-    dumbbellWeightsKg: [2, 4, 6, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25],
+    dumbbellWeightsKg: [2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30],
     plateSizesKg: [2.5, 5, 10, 15, 20, 25],
     defaultRest: { compound: 120, isolation: 60, core: 45 },
   },
