@@ -198,9 +198,9 @@ Aturan bersama:
 
 Default kenaikan (bisa diedit):
 
-- `selectorized`: 5 kg (1 plat stack). Bisa diatur per alat.
-- `plate_loaded`: 2,5 kg per sisi = **5 kg total**. Plat yang tersedia di gym: 2,5 / 5 / 10 / 15 / 20 / 25 kg (simpan di `settings.plateSizesKg`, tampilkan sebagai bantuan "pasang plat apa").
-- `dumbbell`: pasangan berikutnya dari daftar `dumbbell_weights_kg` di Pengaturan (default: 2, 4, 6, 8, 10, 12,5, 15, 17,5, 20, 22,5, 25 kg; cek di rak gym).
+- `selectorized`: 5 kg (1 plat stack, dikonfirmasi pemilik 2026-12-23). Bisa diatur per alat.
+- `plate_loaded`: 2,5 kg per sisi = **5 kg total**. Plat yang tersedia di gym: 2,5 / 5 / 10 / 15 / 20 / 25 kg (simpan di `settings.plateSizesKg`, tampilkan sebagai bantuan "pasang plat apa"). Plat boleh dikombinasi (misal 5 + 2,5 = 7,5); tombol −/+ memakai langkah default, angka lain diketik sendiri.
+- `dumbbell`: pasangan berikutnya dari daftar `dumbbell_weights_kg` di Pengaturan (default: 2,5, 5, 7,5, 10, 12,5, 15, 17,5, 20, 25, 30 kg; dikonfirmasi pemilik 2026-12-23, seed lama 2-25 kg perlu diganti dan dimigrasi di M3).
 - `cardio`: tidak ada kenaikan beban.
 
 **Konvensi pencatatan beban** (wajib konsisten supaya grafik benar; tampilkan sebagai teks bantuan di layar sesi):
@@ -312,7 +312,7 @@ users/{uid}
   settings: {
     cycleStartDate: 'YYYY-MM-DD',  -- awal siklus 6 minggu (untuk deload)
     incrementOverrides: { E01: 5, ... },
-    dumbbellWeightsKg: [2, 4, ...],
+    dumbbellWeightsKg: [2.5, 5, 7.5, ...],
     plateSizesKg: [2.5, 5, 10, 15, 20, 25],
     defaultRest: { compound: 120, isolation: 60, core: 45 }
   }
@@ -494,11 +494,18 @@ Catatan implementasi (M2, 2026-12-23):
    6. Semua gerakan selesai → **treadmill** (menit, incline, speed terisi dari program; geser untuk simpan atau "Lewati") → **ringkasan** (gerakan, set, volume, durasi) dan sesi ditandai selesai (`finishedAt`).
    - Isi otomatis: beban dari saran Rust (Increase/Hold/Deload; gerakan baru = langkah beban terkecil); reps = reps sesi terakhir jika beban ditahan, selain itu batas bawah rentang (deload: batas atas, set dikurangi).
    - **Belum dikerjakan** (bagian M3 berikutnya): timer rest + notifikasi per set, "Ganti Variasi" (`swaps`), input RIR, uji mode pesawat.
+   - **Direncanakan untuk M3 (permintaan pemilik 2026-12-23, belum dikerjakan; akan mengubah alur di atas):**
+     - Tipe hari **Full Body / Push / Pull dipilih sendiri** oleh pengguna, tidak otomatis dari jadwal hari; sistem mencatat pilihan itu. Ada 3 ikon (full-body, push, pull) yang tampil di UI harian.
+     - Setelah "Mulai latihan": **slider kartu** alat awal, minimal 3 opsi, mengikuti aturan alat pertama (`session_choices`).
+     - **Batal / reset** input yang salah.
+     - Pintasan **langsung ke langkah terakhir (treadmill)**.
+     - **2 kolom beban**: beban set kerja + beban **set terakhir** (pemilik biasa menaikkan beban di set terakhir untuk mencari failure).
+     - Timer rest memakai pilihan **rest time 60 / 90 / 120 / 180 dtk** dari Pengaturan (layar Pengaturan minimal di M3).
 3. **Riwayat**: daftar sesi per tanggal, buka detail set.
 4. **Progres**: grafik berat badan, grafik beban maksimum / e1RM per gerakan, jumlah sesi per minggu (data dihitung oleh Rust).
 5. **Katalog**: daftar alat (gambar alat tampak depan), lalu detail alat berisi variasi gerakan lengkap dengan kode dan gambar gerakannya. Foto asli bisa dibuka dengan tap. Ada pencarian berdasarkan kode atau nama. Membuka detail alat memakai animasi yang sama (8.1).
 6. **Berat Badan**: input cepat satu angka per hari.
-7. **Pengaturan**: edit program (tambah, hapus, urut ulang gerakan; ubah set, reps, rest), kenaikan beban per alat, daftar dumbbell, tanggal awal siklus, export dan import JSON, logout.
+7. **Pengaturan**: rest time 60 / 90 / 120 / 180 dtk (dikerjakan di M3), edit program (tambah, hapus, urut ulang gerakan; ubah set, reps, rest), kenaikan beban per alat, daftar dumbbell, tanggal awal siklus, export dan import JSON, logout.
 
 ### Fase 2 (opsional, jangan dikerjakan sebelum MVP selesai)
 
@@ -598,10 +605,9 @@ Setelah tiap milestone: jalankan app, tulis ringkasan singkat apa yang berubah, 
 
 ## 12. Pertanyaan terbuka
 
-Sudah diputuskan: ilustrasi per gerakan (dibuat generator, gaya rounded), package id `com.gymtracker`, README dalam bahasa Inggris, ukuran plat 2,5 / 5 / 10 / 15 / 20 / 25 kg.
+Sudah diputuskan: ilustrasi per gerakan (dibuat generator, gaya rounded), package id `com.gymtracker`, README dalam bahasa Inggris, ukuran plat 2,5 / 5 / 10 / 15 / 20 / 25 kg (boleh dikombinasi). 2026-12-23: 1 plat stack = 5 kg; dumbbell 2,5 / 5 / 7,5 / 10 / 12,5 / 15 / 17,5 / 20 / 25 / 30 kg; nama app **"Gym-Tracker"** dengan logo hijau neon `#CCFF00` + hitam sebagai ikon launcher.
 
 Masih terbuka (pakai default yang bisa diedit sampai dijawab):
 
-- Berat 1 plat di stack tiap mesin selectorized (E01, E02, E03, E07, E10)? Default 5 kg.
-- Daftar berat dumbbell yang tersedia di rak? Default di bagian 4.1.
-- Nama aplikasi yang tampil di HP? Sementara "Gym Tracker".
+- (Belum ada. Pertanyaan teknis untuk permintaan M3 tambahan dicatat di memori proyek dan ditanyakan saat mulai mengerjakan.)
+
