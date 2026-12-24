@@ -441,5 +441,29 @@ void main() {
       expect(find.text('1/5'), findsOneWidget);
       expect(find.text('Lanjutkan latihan'), findsOneWidget);
     });
+
+    testWidgets('skipped exercises are not counted as logged', (tester) async {
+      await pump(
+        tester,
+        const TodayScreen(),
+        sessions: [
+          started('thu', skipped: const {'030', '044'}),
+          pullA,
+        ],
+        sets: const [
+          pullASet,
+          LoggedSet(
+            sessionId: today,
+            date: today,
+            exerciseCode: '022',
+            setNumber: 1,
+            weightKg: 30,
+            reps: 12,
+          ),
+        ],
+      );
+      expect(find.text('1/5'), findsOneWidget);
+      expect(find.textContaining('2 dilewati'), findsOneWidget);
+    });
   });
 }

@@ -292,6 +292,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           content: Text(message),
           action: action,
           duration: const Duration(seconds: 6),
+          // With an action the snackbar would stay until tapped and cover
+          // the bottom buttons.
+          persist: false,
         ),
       );
   }

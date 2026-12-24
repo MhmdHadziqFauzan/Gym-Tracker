@@ -9,7 +9,8 @@ plugins {
 
 android {
     namespace = "com.gymtracker"
-    compileSdk = flutter.compileSdkVersion
+    // 37: required by flutter_local_notifications 23 (and androidx.core 1.19).
+    compileSdk = 37
     // Pinned to the NDK installed via Android Studio. Gradle auto-install of
     // Flutter's default NDK fails with the new Android CLI (sdkmanager wrapper).
     ndkVersion = "30.0.16248370"

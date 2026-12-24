@@ -196,6 +196,7 @@ ThemeData buildDarkTheme() {
       behavior: SnackBarBehavior.floating,
       backgroundColor: AppColors.surfaceMuted,
       contentTextStyle: TextStyle(color: AppColors.onSurface),
+      actionTextColor: AppColors.primary,
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
       builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},

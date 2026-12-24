@@ -326,11 +326,16 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
 
     final codes = {for (final e in day?.exercises ?? const []) e.exerciseCode};
     final skipped = session?.skipped ?? const <String>{};
-    final doneCount = codes
-        .where((c) => done.contains(c) || skipped.contains(c))
+    // The ring fills with every handled exercise, but its label counts
+    // only the logged ones, so "1/5" stays honest after skipping four.
+    final doneCount = codes.where(done.contains).length;
+    final skippedCount = codes
+        .where((c) => skipped.contains(c) && !done.contains(c))
         .length;
     final total = codes.length;
-    final progress = finished ? 1.0 : (total == 0 ? 0.0 : doneCount / total);
+    final progress = finished
+        ? 1.0
+        : (total == 0 ? 0.0 : (doneCount + skippedCount) / total);
     final setCount = (day?.exercises ?? const []).fold(
       0,
       (sum, e) => sum + e.sets,
@@ -406,6 +411,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                     Text(
                       [
                         if (total > 0) '$total gerakan · $setCount set',
+                        if (skippedCount > 0) '$skippedCount dilewati',
                         if (treadmill != null)
                           'treadmill ${treadmill.minutes} mnt',
                       ].join(' · '),
