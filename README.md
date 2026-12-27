@@ -72,6 +72,12 @@ Debug builds also offer a sign-in with just a username. Google sign-in needs
 the SHA-1 of your signing key in your own Firebase project: run
 `flutterfire configure`, then `firebase deploy --only firestore`.
 
+### Release build
+
+`flutter build apk --release` signs with the key described in
+`android/key.properties` (`storeFile`, `storePassword`, `keyAlias`,
+`keyPassword`; not in git). Without that file it uses the debug key.
+
 ## Tests
 
 ```sh
