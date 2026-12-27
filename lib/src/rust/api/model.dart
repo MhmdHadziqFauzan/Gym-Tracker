@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `partial_cmp`
 
 @freezed
 sealed class BackupError with _$BackupError implements FrbException {
@@ -78,6 +78,55 @@ class BackupSummary {
           bodyWeightCount == other.bodyWeightCount;
 }
 
+/// A milestone with its progress. Texts are English UI text.
+class Badge {
+  /// Stable ID such as `sessions_10`.
+  final String id;
+
+  /// Icon family: `sessions`, `volume`, `records`, `streak`, `variety`.
+  final String family;
+  final String title;
+  final String description;
+  final double progress;
+  final double target;
+
+  /// `YYYY-MM-DD` when the target was reached.
+  final String? unlockedOn;
+
+  const Badge({
+    required this.id,
+    required this.family,
+    required this.title,
+    required this.description,
+    required this.progress,
+    required this.target,
+    this.unlockedOn,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      family.hashCode ^
+      title.hashCode ^
+      description.hashCode ^
+      progress.hashCode ^
+      target.hashCode ^
+      unlockedOn.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Badge &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          family == other.family &&
+          title == other.title &&
+          description == other.description &&
+          progress == other.progress &&
+          target == other.target &&
+          unlockedOn == other.unlockedOn;
+}
+
 /// State of an equipment or exercise in the session picker.
 enum ChoiceStatus {
   /// The best next pick (exactly one equipment and one exercise).
@@ -95,6 +144,42 @@ enum ChoiceStatus {
   /// Skipped in this session (machine taken, short on time, or jumped
   /// straight to the treadmill). Counts as finished for the picker.
   skipped,
+}
+
+/// Weeks in a row with enough workouts. `message` is English UI text.
+class Consistency {
+  final int streakWeeks;
+  final int bestStreakWeeks;
+  final int thisWeek;
+  final int weeklyGoal;
+  final String message;
+
+  const Consistency({
+    required this.streakWeeks,
+    required this.bestStreakWeeks,
+    required this.thisWeek,
+    required this.weeklyGoal,
+    required this.message,
+  });
+
+  @override
+  int get hashCode =>
+      streakWeeks.hashCode ^
+      bestStreakWeeks.hashCode ^
+      thisWeek.hashCode ^
+      weeklyGoal.hashCode ^
+      message.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is Consistency &&
+          runtimeType == other.runtimeType &&
+          streakWeeks == other.streakWeeks &&
+          bestStreakWeeks == other.bestStreakWeeks &&
+          thisWeek == other.thisWeek &&
+          weeklyGoal == other.weeklyGoal &&
+          message == other.message;
 }
 
 /// A date string was not `YYYY-MM-DD` or not a real calendar date.
@@ -226,6 +311,33 @@ class ExerciseChoice {
 /// Exercise type, used for the default rest time.
 enum ExerciseKind { compound, isolation, core, cardio }
 
+/// Muscles trained by one exercise: a set counts fully for the primary ones
+/// and half for the secondary ones.
+class ExerciseMuscles {
+  final String exerciseCode;
+  final List<Muscle> primary;
+  final List<Muscle> secondary;
+
+  const ExerciseMuscles({
+    required this.exerciseCode,
+    required this.primary,
+    required this.secondary,
+  });
+
+  @override
+  int get hashCode =>
+      exerciseCode.hashCode ^ primary.hashCode ^ secondary.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is ExerciseMuscles &&
+          runtimeType == other.runtimeType &&
+          exerciseCode == other.exerciseCode &&
+          primary == other.primary &&
+          secondary == other.secondary;
+}
+
 /// Progress chart data of one exercise.
 class ExerciseStats {
   /// One point per date, oldest first.
@@ -286,6 +398,121 @@ class LoadConfig {
 /// How the weight of an exercise is loaded; decides the next weight step.
 enum LoadType { selectorized, plateLoaded, dumbbell, cardio }
 
+/// Muscle groups of the body map (spec 4.3).
+enum Muscle {
+  chest,
+  shoulders,
+  rearDelts,
+  biceps,
+  triceps,
+  forearms,
+  lats,
+  upperBack,
+  traps,
+  lowerBack,
+  abs,
+  glutes,
+  quads,
+  hamstrings,
+  calves,
+}
+
+/// Recent work of one muscle.
+class MuscleLoad {
+  final Muscle muscle;
+
+  /// Effective sets in the 7 days ending today.
+  final double sets7D;
+
+  /// 0 (just trained hard) to 1 (fully rested). An estimate from the
+  /// logged sets, nothing measured.
+  final double recovery;
+  final MuscleState state;
+
+  /// Days since the last set, `None` when not trained in the given sets.
+  final int? daysSince;
+
+  const MuscleLoad({
+    required this.muscle,
+    required this.sets7D,
+    required this.recovery,
+    required this.state,
+    this.daysSince,
+  });
+
+  @override
+  int get hashCode =>
+      muscle.hashCode ^
+      sets7D.hashCode ^
+      recovery.hashCode ^
+      state.hashCode ^
+      daysSince.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is MuscleLoad &&
+          runtimeType == other.runtimeType &&
+          muscle == other.muscle &&
+          sets7D == other.sets7D &&
+          recovery == other.recovery &&
+          state == other.state &&
+          daysSince == other.daysSince;
+}
+
+/// How rested a muscle is.
+enum MuscleState { fresh, recovering, tired }
+
+/// A personal record of one exercise on one date.
+class PersonalRecord {
+  final String exerciseCode;
+
+  /// `YYYY-MM-DD`.
+  final String date;
+  final RecordKind kind;
+
+  /// The set that made the record.
+  final double weightKg;
+  final int reps;
+
+  /// New and old best: weight or e1RM, depending on `kind`.
+  final double valueKg;
+  final double previousKg;
+
+  const PersonalRecord({
+    required this.exerciseCode,
+    required this.date,
+    required this.kind,
+    required this.weightKg,
+    required this.reps,
+    required this.valueKg,
+    required this.previousKg,
+  });
+
+  @override
+  int get hashCode =>
+      exerciseCode.hashCode ^
+      date.hashCode ^
+      kind.hashCode ^
+      weightKg.hashCode ^
+      reps.hashCode ^
+      valueKg.hashCode ^
+      previousKg.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PersonalRecord &&
+          runtimeType == other.runtimeType &&
+          exerciseCode == other.exerciseCode &&
+          date == other.date &&
+          kind == other.kind &&
+          weightKg == other.weightKg &&
+          reps == other.reps &&
+          valueKg == other.valueKg &&
+          previousKg == other.previousKg;
+}
+
 /// One exercise of today's program, in program order (session picker).
 class PlanItem {
   final String exerciseCode;
@@ -310,6 +537,37 @@ class PlanItem {
           exerciseCode == other.exerciseCode &&
           equipmentId == other.equipmentId &&
           kind == other.kind;
+}
+
+/// Plates to put on each side of a plate-loaded machine.
+class PlateLoad {
+  /// Heaviest first.
+  final Float64List perSideKg;
+
+  /// Total weight that cannot be made with the plates (both sides).
+  final double missingKg;
+
+  const PlateLoad({required this.perSideKg, required this.missingKg});
+
+  @override
+  int get hashCode => perSideKg.hashCode ^ missingKg.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is PlateLoad &&
+          runtimeType == other.runtimeType &&
+          perSideKg == other.perSideKg &&
+          missingKg == other.missingKg;
+}
+
+/// What makes a set a personal record.
+enum RecordKind {
+  /// Heaviest weight so far.
+  weight,
+
+  /// Best estimated one-rep max so far (more reps with a known weight).
+  oneRepMax,
 }
 
 /// What the user may pick next in a session. `hint` is English UI text.
@@ -349,6 +607,47 @@ class SessionChoices {
           openingLeft == other.openingLeft &&
           hint == other.hint &&
           startEquipment == other.startEquipment;
+}
+
+/// This session against the previous one of the same day type. `message` is
+/// English UI text.
+class SessionComparison {
+  final double volumeKg;
+  final double? previousVolumeKg;
+
+  /// Volume change in percent, `None` without a previous session.
+  final double? changePercent;
+
+  /// Exercises with a heavier best set than last time.
+  final List<String> heavierCodes;
+  final String message;
+
+  const SessionComparison({
+    required this.volumeKg,
+    this.previousVolumeKg,
+    this.changePercent,
+    required this.heavierCodes,
+    required this.message,
+  });
+
+  @override
+  int get hashCode =>
+      volumeKg.hashCode ^
+      previousVolumeKg.hashCode ^
+      changePercent.hashCode ^
+      heavierCodes.hashCode ^
+      message.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SessionComparison &&
+          runtimeType == other.runtimeType &&
+          volumeKg == other.volumeKg &&
+          previousVolumeKg == other.previousVolumeKg &&
+          changePercent == other.changePercent &&
+          heavierCodes == other.heavierCodes &&
+          message == other.message;
 }
 
 /// A training session (Firestore `sessions`, spec 5.2).
@@ -516,6 +815,25 @@ class Target {
           sets == other.sets &&
           repsMin == other.repsMin &&
           repsMax == other.repsMax;
+}
+
+/// One lighter set before the working sets.
+class WarmupSet {
+  final double weightKg;
+  final int reps;
+
+  const WarmupSet({required this.weightKg, required this.reps});
+
+  @override
+  int get hashCode => weightKg.hashCode ^ reps.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WarmupSet &&
+          runtimeType == other.runtimeType &&
+          weightKg == other.weightKg &&
+          reps == other.reps;
 }
 
 /// Sessions and volume of one week (Monday to Sunday).

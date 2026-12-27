@@ -7,6 +7,7 @@
 // ignore_for_file: argument_type_not_assignable
 
 import 'api/backup.dart';
+import 'api/insights.dart';
 import 'api/model.dart';
 import 'api/progression.dart';
 import 'api/session.dart';
@@ -38,10 +39,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BackupSummary dco_decode_backup_summary(dynamic raw);
 
   @protected
+  Badge dco_decode_badge(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
   LoadConfig dco_decode_box_autoadd_load_config(dynamic raw);
+
+  @protected
+  RecordKind dco_decode_box_autoadd_record_kind(dynamic raw);
 
   @protected
   Target dco_decode_box_autoadd_target(dynamic raw);
@@ -57,6 +64,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChoiceStatus dco_decode_choice_status(dynamic raw);
+
+  @protected
+  Consistency dco_decode_consistency(dynamic raw);
 
   @protected
   DateError dco_decode_date_error(dynamic raw);
@@ -80,6 +90,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExerciseKind dco_decode_exercise_kind(dynamic raw);
 
   @protected
+  ExerciseMuscles dco_decode_exercise_muscles(dynamic raw);
+
+  @protected
   ExerciseStats dco_decode_exercise_stats(dynamic raw);
 
   @protected
@@ -92,6 +105,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<Badge> dco_decode_list_badge(dynamic raw);
+
+  @protected
   List<DayPick> dco_decode_list_day_pick(dynamic raw);
 
   @protected
@@ -101,7 +117,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<ExerciseChoice> dco_decode_list_exercise_choice(dynamic raw);
 
   @protected
+  List<ExerciseMuscles> dco_decode_list_exercise_muscles(dynamic raw);
+
+  @protected
+  List<Muscle> dco_decode_list_muscle(dynamic raw);
+
+  @protected
+  List<MuscleLoad> dco_decode_list_muscle_load(dynamic raw);
+
+  @protected
+  List<PersonalRecord> dco_decode_list_personal_record(dynamic raw);
+
+  @protected
   List<PlanItem> dco_decode_list_plan_item(dynamic raw);
+
+  @protected
+  List<double> dco_decode_list_prim_f_64_loose(dynamic raw);
 
   @protected
   Float64List dco_decode_list_prim_f_64_strict(dynamic raw);
@@ -122,6 +153,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<StatPoint> dco_decode_list_stat_point(dynamic raw);
 
   @protected
+  List<WarmupSet> dco_decode_list_warmup_set(dynamic raw);
+
+  @protected
   List<WeekSummary> dco_decode_list_week_summary(dynamic raw);
 
   @protected
@@ -137,7 +171,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LoadType dco_decode_load_type(dynamic raw);
 
   @protected
+  Muscle dco_decode_muscle(dynamic raw);
+
+  @protected
+  MuscleLoad dco_decode_muscle_load(dynamic raw);
+
+  @protected
+  MuscleState dco_decode_muscle_state(dynamic raw);
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw);
+
+  @protected
   double? dco_decode_opt_box_autoadd_f_64(dynamic raw);
+
+  @protected
+  RecordKind? dco_decode_opt_box_autoadd_record_kind(dynamic raw);
 
   @protected
   int? dco_decode_opt_box_autoadd_u_32(dynamic raw);
@@ -149,10 +198,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeightEntry? dco_decode_opt_box_autoadd_weight_entry(dynamic raw);
 
   @protected
+  PersonalRecord dco_decode_personal_record(dynamic raw);
+
+  @protected
   PlanItem dco_decode_plan_item(dynamic raw);
 
   @protected
+  PlateLoad dco_decode_plate_load(dynamic raw);
+
+  @protected
+  RecordKind dco_decode_record_kind(dynamic raw);
+
+  @protected
   SessionChoices dco_decode_session_choices(dynamic raw);
+
+  @protected
+  SessionComparison dco_decode_session_comparison(dynamic raw);
 
   @protected
   SessionRecord dco_decode_session_record(dynamic raw);
@@ -182,6 +243,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void dco_decode_unit(dynamic raw);
 
   @protected
+  WarmupSet dco_decode_warmup_set(dynamic raw);
+
+  @protected
   WeekSummary dco_decode_week_summary(dynamic raw);
 
   @protected
@@ -203,10 +267,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BackupSummary sse_decode_backup_summary(SseDeserializer deserializer);
 
   @protected
+  Badge sse_decode_badge(SseDeserializer deserializer);
+
+  @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
 
   @protected
   LoadConfig sse_decode_box_autoadd_load_config(SseDeserializer deserializer);
+
+  @protected
+  RecordKind sse_decode_box_autoadd_record_kind(SseDeserializer deserializer);
 
   @protected
   Target sse_decode_box_autoadd_target(SseDeserializer deserializer);
@@ -222,6 +292,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ChoiceStatus sse_decode_choice_status(SseDeserializer deserializer);
+
+  @protected
+  Consistency sse_decode_consistency(SseDeserializer deserializer);
 
   @protected
   DateError sse_decode_date_error(SseDeserializer deserializer);
@@ -245,6 +318,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ExerciseKind sse_decode_exercise_kind(SseDeserializer deserializer);
 
   @protected
+  ExerciseMuscles sse_decode_exercise_muscles(SseDeserializer deserializer);
+
+  @protected
   ExerciseStats sse_decode_exercise_stats(SseDeserializer deserializer);
 
   @protected
@@ -255,6 +331,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
+  List<Badge> sse_decode_list_badge(SseDeserializer deserializer);
 
   @protected
   List<DayPick> sse_decode_list_day_pick(SseDeserializer deserializer);
@@ -270,7 +349,26 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ExerciseMuscles> sse_decode_list_exercise_muscles(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<Muscle> sse_decode_list_muscle(SseDeserializer deserializer);
+
+  @protected
+  List<MuscleLoad> sse_decode_list_muscle_load(SseDeserializer deserializer);
+
+  @protected
+  List<PersonalRecord> sse_decode_list_personal_record(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PlanItem> sse_decode_list_plan_item(SseDeserializer deserializer);
+
+  @protected
+  List<double> sse_decode_list_prim_f_64_loose(SseDeserializer deserializer);
 
   @protected
   Float64List sse_decode_list_prim_f_64_strict(SseDeserializer deserializer);
@@ -293,6 +391,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<StatPoint> sse_decode_list_stat_point(SseDeserializer deserializer);
 
   @protected
+  List<WarmupSet> sse_decode_list_warmup_set(SseDeserializer deserializer);
+
+  @protected
   List<WeekSummary> sse_decode_list_week_summary(SseDeserializer deserializer);
 
   @protected
@@ -308,7 +409,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   LoadType sse_decode_load_type(SseDeserializer deserializer);
 
   @protected
+  Muscle sse_decode_muscle(SseDeserializer deserializer);
+
+  @protected
+  MuscleLoad sse_decode_muscle_load(SseDeserializer deserializer);
+
+  @protected
+  MuscleState sse_decode_muscle_state(SseDeserializer deserializer);
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer);
+
+  @protected
   double? sse_decode_opt_box_autoadd_f_64(SseDeserializer deserializer);
+
+  @protected
+  RecordKind? sse_decode_opt_box_autoadd_record_kind(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int? sse_decode_opt_box_autoadd_u_32(SseDeserializer deserializer);
@@ -322,10 +440,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PersonalRecord sse_decode_personal_record(SseDeserializer deserializer);
+
+  @protected
   PlanItem sse_decode_plan_item(SseDeserializer deserializer);
 
   @protected
+  PlateLoad sse_decode_plate_load(SseDeserializer deserializer);
+
+  @protected
+  RecordKind sse_decode_record_kind(SseDeserializer deserializer);
+
+  @protected
   SessionChoices sse_decode_session_choices(SseDeserializer deserializer);
+
+  @protected
+  SessionComparison sse_decode_session_comparison(SseDeserializer deserializer);
 
   @protected
   SessionRecord sse_decode_session_record(SseDeserializer deserializer);
@@ -355,6 +485,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
+  WarmupSet sse_decode_warmup_set(SseDeserializer deserializer);
+
+  @protected
   WeekSummary sse_decode_week_summary(SseDeserializer deserializer);
 
   @protected
@@ -379,11 +512,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_backup_summary(BackupSummary self, SseSerializer serializer);
 
   @protected
+  void sse_encode_badge(Badge self, SseSerializer serializer);
+
+  @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_load_config(
     LoadConfig self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_box_autoadd_record_kind(
+    RecordKind self,
     SseSerializer serializer,
   );
 
@@ -404,6 +546,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_choice_status(ChoiceStatus self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_consistency(Consistency self, SseSerializer serializer);
 
   @protected
   void sse_encode_date_error(DateError self, SseSerializer serializer);
@@ -433,6 +578,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_exercise_kind(ExerciseKind self, SseSerializer serializer);
 
   @protected
+  void sse_encode_exercise_muscles(
+    ExerciseMuscles self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_exercise_stats(ExerciseStats self, SseSerializer serializer);
 
   @protected
@@ -443,6 +594,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_badge(List<Badge> self, SseSerializer serializer);
 
   @protected
   void sse_encode_list_day_pick(List<DayPick> self, SseSerializer serializer);
@@ -460,7 +614,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_exercise_muscles(
+    List<ExerciseMuscles> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_muscle(List<Muscle> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_muscle_load(
+    List<MuscleLoad> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_personal_record(
+    List<PersonalRecord> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_plan_item(List<PlanItem> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_prim_f_64_loose(
+    List<double> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_prim_f_64_strict(
@@ -499,6 +680,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_warmup_set(
+    List<WarmupSet> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_week_summary(
     List<WeekSummary> self,
     SseSerializer serializer,
@@ -523,7 +710,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_load_type(LoadType self, SseSerializer serializer);
 
   @protected
+  void sse_encode_muscle(Muscle self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_muscle_load(MuscleLoad self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_muscle_state(MuscleState self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_opt_box_autoadd_f_64(double? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_record_kind(
+    RecordKind? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_box_autoadd_u_32(int? self, SseSerializer serializer);
@@ -538,11 +743,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_personal_record(
+    PersonalRecord self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_plan_item(PlanItem self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_plate_load(PlateLoad self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_record_kind(RecordKind self, SseSerializer serializer);
 
   @protected
   void sse_encode_session_choices(
     SessionChoices self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_session_comparison(
+    SessionComparison self,
     SseSerializer serializer,
   );
 
@@ -572,6 +795,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_unit(void self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_warmup_set(WarmupSet self, SseSerializer serializer);
 
   @protected
   void sse_encode_week_summary(WeekSummary self, SseSerializer serializer);

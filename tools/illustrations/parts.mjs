@@ -1,7 +1,8 @@
 // Reusable machine parts (side and front views).
 import { PALETTE as C, P, add, sub, mul, norm, perp, facet, rect, bar, ngon, line } from './kit.mjs';
 
-export function weightStack(x, y, w, h, { plates = 10, pinAt = 3 } = {}) {
+// lift: how far the plates above the pin are raised (px).
+export function weightStack(x, y, w, h, { plates = 10, pinAt = 3, lift = 0 } = {}) {
   // Lime frame = a slightly larger lime panel behind the dark window.
   const b = 4;
   let s = rect(x - b, y - b, w + 2 * b, h + 2 * b, C.lime, { contrast: 0.15, hl: false });
@@ -10,8 +11,8 @@ export function weightStack(x, y, w, h, { plates = 10, pinAt = 3 } = {}) {
   const top = y + h - plates * (ph + gap);
   s += line([x + w * 0.3, y + 6], [x + w * 0.3, top], C.steel, 1.5);
   s += line([x + w * 0.7, y + 6], [x + w * 0.7, top], C.steel, 1.5);
-  for (let i = 0; i < plates; i++) s += rect(x + 3, top + i * (ph + gap), w - 6, ph, C.plate, { contrast: 0.25 });
-  s += ngon([x + w + 2, top + pinAt * (ph + gap) + ph / 2], 4.5, 6, C.lime, { contrast: 0.2 });
+  for (let i = 0; i < plates; i++) s += rect(x + 3, top + i * (ph + gap) - (i <= pinAt ? lift : 0), w - 6, ph, C.plate, { contrast: 0.25 });
+  s += ngon([x + w + 2, top + pinAt * (ph + gap) + ph / 2 - lift], 4.5, 6, C.lime, { contrast: 0.2 });
   return s;
 }
 

@@ -1,6 +1,7 @@
 // Drawing style (rounded). Capsules for limbs and bars, circles for joints and discs,
 // polygons with rounded corners for everything else. Each shape gets a soft
 // highlight offset toward the light, which gives a smooth "toy" volume.
+import { motion } from './motion.mjs';
 import { PALETTE, P, add, sub, mul, lerp, norm, perp, dot, centroid, shade, pt, r1, LIGHT, rectPts } from './geom.mjs';
 
 const BASE = 0.93;
@@ -104,6 +105,8 @@ export function shadow(cx, cy, rx, ry) {
 }
 
 export function arrow(a, c, b, color = PALETTE.lime, w = 6) {
+  // The moving picture needs no arrow.
+  if (motion.animating) return '';
   a = P(a);
   b = P(b);
   c = P(c);

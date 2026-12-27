@@ -144,7 +144,10 @@ mod tests {
         assert_eq!(s.variant, "B");
         assert_eq!(s.push_variant, "B");
         assert_eq!(s.pull_variant, "B");
-        assert_eq!(s.reason, "Last workout was Full Body, so Push B is up next.");
+        assert_eq!(
+            s.reason,
+            "Last workout was Full Body, so Push B is up next."
+        );
     }
 
     #[test]

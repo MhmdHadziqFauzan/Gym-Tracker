@@ -1,6 +1,7 @@
 // Equipment art: each machine seen from the front, without a person (E01-E16).
 // Same scale as the exercise scenes (~200 px per metre, floor at y≈434-440).
 // Each function returns the SVG body; exercise scenes that are drawn from the front reuse them.
+import { motion } from './motion.mjs';
 import { PALETTE as C, bar, ngon, line, rect, shadow, facet } from './kit.mjs';
 import { pulley, frame, dark, limeBar, steelBar, padRect, path, shroud, stackFront, plateStack, plateEdge, dumbbell } from './parts.mjs';
 
@@ -261,7 +262,8 @@ export function flyArms(hx, grip = [216, 262]) {
     const d = i ? 1 : -1;
     const px = X(d, 26);
     const reach = Math.abs(x - px);
-    const knee = reach > 30 ? [[x - d * 12, 112], [x, 130]] : [[x, 112]];
+    // The bend keeps its shape while the arm moves, so keyframes can blend.
+    const knee = reach > 30 || motion.animating ? [[x - d * 12, 112], [x, 130]] : [[x, 112]];
     s += path([[px, 112], ...knee, [x, grip[0]]], 13, C.frame);
     s += bar([x, grip[0]], [x, grip[1]], 13, C.pad) + ngon([x, grip[1]], 6, 0, C.steel);
   });

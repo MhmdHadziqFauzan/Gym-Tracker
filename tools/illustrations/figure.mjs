@@ -85,6 +85,14 @@ function arm(j, o, nf, dim, highlight) {
   return s;
 }
 
+// Hands never leave the arm: pulled back to a nearly straight reach.
+function within(shoulder, hand) {
+  const d = sub(hand, shoulder);
+  const max = BONES.upperArm + BONES.forearm - 1;
+  const l = Math.hypot(d.x, d.y);
+  return l <= max ? hand : add(shoulder, mul(d, max / l));
+}
+
 /**
  * Build a pose from a few anchors. Elbow/knee are solved with IK unless given.
  * anchors: hip, shoulder (or torsoAngleDeg), hand, ankle, toe, fx (+1 faces right)
@@ -98,7 +106,7 @@ export function pose(a) {
     : add(hip, { x: Math.sin((a.torsoAngleDeg * Math.PI) / 180) * BONES.torso * fx, y: -Math.cos((a.torsoAngleDeg * Math.PI) / 180) * BONES.torso });
   const u = norm(sub(shoulder, hip));
   const head = a.head ? P(a.head) : add(shoulder, mul(u, BONES.neck));
-  const hand = P(a.hand);
+  const hand = within(shoulder, P(a.hand));
   const ankle = P(a.ankle);
   const elbow = a.elbow ? P(a.elbow) : ik(shoulder, hand, BONES.upperArm, BONES.forearm, a.elbowBend ?? 1);
   const knee = a.knee ? P(a.knee) : ik(hip, ankle, BONES.thigh, BONES.shin, a.kneeBend ?? -1);
@@ -106,7 +114,7 @@ export function pose(a) {
   // Far limbs default to the near ones; overrides give asymmetric poses (single arm, split stance).
   j.far = { ...j };
   if (a.farHand) {
-    j.far.hand = P(a.farHand);
+    j.far.hand = within(shoulder, P(a.farHand));
     j.far.elbow = a.farElbow ? P(a.farElbow) : ik(shoulder, j.far.hand, BONES.upperArm, BONES.forearm, a.farElbowBend ?? a.elbowBend ?? 1);
   }
   if (a.farAnkle) {

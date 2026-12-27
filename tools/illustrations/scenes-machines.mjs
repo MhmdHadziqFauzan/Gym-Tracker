@@ -1,5 +1,6 @@
 // Exercise scenes for the chest / shoulder / back / arm machines: E03-E10 (022-042).
 import { PALETTE as C, add, lerp, bar, ngon, line, shadow, arrow } from './kit.mjs';
+import { mv, mvn, swing } from './motion.mjs';
 import { pose, figure } from './figure.mjs';
 import { frontPose, frontFigure } from './figure-front.mjs';
 import { weightStack, plate, pad, frame, tower, inset, path, hourglass, steelBar, dumbbell } from './parts.mjs';
@@ -14,7 +15,7 @@ function chestPress({ hand, farHand, hl = ['chest', 'triceps'], arrowPts, tempo 
   const j = pose({ hip: [206, 352], torsoAngleDeg: 0, hand, farHand, ankle: [296, 427], toe: [326, 437] });
   let s = shadow(240, 440, 190, 9);
   s += frame([60, 434], [400, 434], 12);
-  s += tower(66, 120, 50, 314) + weightStack(76, 166, 30, 248, { plates: 10, pinAt: 4 });
+  s += tower(66, 120, 50, 314) + weightStack(76, 166, 30, 248, { plates: 10, pinAt: 4, lift: mvn(0, 48) });
   s += line([116, 424], [360, 424], C.cable, 2);
   s += frame([214, 434], [214, 372], 14);
   s += pad([176, 364], [262, 364], 18);
@@ -113,8 +114,9 @@ function preacher({ hand, farHand, grip, dumbbellGrip = false }) {
 // ---------- E09 Pulldown Machine (plate-loaded), used as a push-down / dip press ----------
 // Seated, thighs under the roller, the hanging U-handles pushed from above down beside the hips.
 function dipPress() {
-  const j = pose({ hip: [232, 352], torsoAngleDeg: 4, hand: [274, 342], elbow: [232, 300], ankle: [318, 426], toe: [348, 437] });
-  const front = [300, 188], pivot = [126, 110];
+  const j = pose({ hip: [232, 352], torsoAngleDeg: 4, hand: mv([262, 262], [274, 342]), elbow: mv([206, 284], [232, 300]), ankle: [318, 426], toe: [348, 437] });
+  const pivot = [126, 110];
+  const front = swing(pivot, 190.7, 4, 24.1), rear = swing(pivot, 38.5, 184.5, 204.6);
   let s = shadow(260, 440, 190, 9);
   s += frame([90, 434], [420, 434], 12);
   s += frame([120, 434], pivot, 18);
@@ -122,10 +124,10 @@ function dipPress() {
   s += pad([198, 362], [286, 362], 18);
   s += frame([126, 300], [300, 318], 10);
   // Lever rotated down at the front; the rear horn (with a plate) swings up.
-  s += path([[91, 94], pivot, front], 18, C.lime);
-  s += plate([91, 94], 30);
+  s += path([rear, pivot, front], 18, C.lime);
+  s += plate(rear, 30);
   s += ngon(pivot, 9, 0, C.steel);
-  s += path([front, [294, 282], [278, 334]], 11, C.lime);
+  s += path([front, [front[0] - 6, front[1] + 94], [j.hand.x + 4, j.hand.y - 8]], 11, C.lime);
   const grip = bar(add(j.hand, { x: -6, y: -10 }), add(j.hand, { x: 6, y: 10 }), 9, C.steel);
   s += figure(j, { highlight: ['triceps', 'chest'], overHead: grip });
   s += ngon([300, 318], 14, 8, C.pad);
@@ -135,48 +137,48 @@ function dipPress() {
 
 export const machineScenes = {
   // 022 Seated Chest Press: handles pressed forward. Chest + triceps.
-  '022': () => chestPress({ hand: [326, 238], arrowPts: [[268, 204], [302, 192], [340, 204]] }),
+  '022': () => chestPress({ hand: mv([252, 250], [326, 238]), arrowPts: [[268, 204], [302, 192], [340, 204]] }),
   // 023 Single-Arm Chest Press: one arm presses, the other waits at the chest.
-  '023': () => chestPress({ hand: [326, 238], farHand: [252, 250], arrowPts: [[268, 204], [302, 192], [340, 204]] }),
+  '023': () => chestPress({ hand: mv([252, 250], [326, 238]), farHand: [252, 250], arrowPts: [[268, 204], [302, 192], [340, 204]] }),
   // 024 Slow-Tempo Chest Press: 3-second lowering (arrow toward the chest + hourglass).
-  '024': () => chestPress({ hand: [298, 240], arrowPts: [[344, 204], [306, 190], [268, 204]], tempo: true }),
+  '024': () => chestPress({ hand: mv([252, 250], [326, 238]), arrowPts: [[344, 204], [306, 190], [268, 204]], tempo: true }),
 
   // 025 Incline Chest Press: reclined, pushing the handles forward-up. Upper chest.
-  '025': () => inclinePress({ hand: [290, 212], arrowPts: [[318, 252], [348, 240], [370, 212]] }),
+  '025': () => inclinePress({ hand: mv([232, 240], [290, 212]), arrowPts: [[318, 252], [348, 240], [370, 212]] }),
   // 026 Single-Arm Incline Press (iso-lateral).
-  '026': () => inclinePress({ hand: [290, 212], farHand: [226, 232], arrowPts: [[318, 252], [348, 240], [370, 212]] }),
+  '026': () => inclinePress({ hand: mv([232, 240], [290, 212]), farHand: [226, 232], arrowPts: [[318, 252], [348, 240], [370, 212]] }),
   // 027 Slow-Tempo Incline Press.
-  '027': () => inclinePress({ hand: [262, 228], arrowPts: [[370, 212], [348, 240], [318, 256]], tempo: true }),
+  '027': () => inclinePress({ hand: mv([232, 240], [290, 212]), arrowPts: [[370, 212], [348, 240], [318, 256]], tempo: true }),
 
   // 028 Shoulder Press: handles pressed overhead. Delts + triceps.
-  '028': () => shoulderPress({ hand: [236, 118] }),
+  '028': () => shoulderPress({ hand: mv([246, 214], [236, 118]) }),
   // 029 Single-Arm Shoulder Press.
-  '029': () => shoulderPress({ hand: [236, 118], farHand: [236, 214] }),
+  '029': () => shoulderPress({ hand: mv([246, 214], [236, 118]), farHand: [236, 214] }),
   // 030 Neutral-Grip Shoulder Press: palms facing in (handle seen lengthwise).
-  '030': () => shoulderPress({ hand: [236, 118], neutral: true }),
+  '030': () => shoulderPress({ hand: mv([246, 214], [236, 118]), neutral: true }),
 
   // 031 Seated Row: chest on the pad, handles pulled back. Lats + upper back.
-  '031': () => seatedRow({ hand: [278, 286], elbow: [214, 300] }),
+  '031': () => seatedRow({ hand: mv([332, 262], [278, 286]), elbow: mv([276, 256], [214, 300]) }),
   // 032 Single-Arm Seated Row.
-  '032': () => seatedRow({ hand: [278, 286], elbow: [214, 300], farHand: [328, 270] }),
+  '032': () => seatedRow({ hand: mv([332, 262], [278, 286]), elbow: mv([276, 256], [214, 300]), farHand: [328, 270] }),
   // 033 Wide-Elbow Seated Row: elbows flared to shoulder height. Upper back + rear delts.
-  '033': () => seatedRow({ hand: [276, 246], elbow: [218, 250], hl: ['upperBack', 'delts'] }),
+  '033': () => seatedRow({ hand: mv([332, 250], [276, 246]), elbow: mv([276, 250], [218, 250]), hl: ['upperBack', 'delts'] }),
 
   // 034 Pec Fly: seen from the front, handles brought together. Chest.
-  '034': () => flyScene({ hx: [238, 274], hands: [[238, 238], [274, 238]], view: 'front', hl: ['chest'], arrows: [[[150, 196], [176, 178], [214, 184]], [[362, 196], [336, 178], [298, 184]]] }),
+  '034': () => flyScene({ hx: mv([122, 390], [238, 274]), hands: [[mvn(122, 238), 238], [mvn(390, 274), 238]], view: 'front', hl: ['chest'], arrows: [[[150, 196], [176, 178], [214, 184]], [[362, 196], [336, 178], [298, 184]]] }),
   // 035 Rear Delt Fly: facing the pad (seen from behind), arms swept wide. Rear delts + upper back.
-  '035': () => flyScene({ hx: [122, 390], hands: [[122, 238], [390, 238]], view: 'back', hl: ['delts', 'upperBack'], arrows: [[[208, 176], [166, 160], [128, 178]], [[304, 176], [346, 160], [384, 178]]] }),
+  '035': () => flyScene({ hx: mv([238, 274], [122, 390]), hands: [[mvn(238, 122), 238], [mvn(274, 390), 238]], view: 'back', hl: ['delts', 'upperBack'], arrows: [[[208, 176], [166, 160], [128, 178]], [[304, 176], [346, 160], [384, 178]]] }),
   // 036 Single-Arm Pec Fly: one handle in, the other hand rests on the thigh.
-  '036': () => flyScene({ hx: [124, 274], hands: [[232, 330], [274, 238]], view: 'front', hl: ['chest'], arrows: [[[362, 196], [336, 178], [298, 184]]] }),
+  '036': () => flyScene({ hx: [124, mvn(390, 274)], hands: [[232, 330], [mvn(390, 274), 238]], view: 'front', hl: ['chest'], arrows: [[[362, 196], [336, 178], [298, 184]]] }),
 
   // 037 EZ Bar Preacher Curl. Biceps.
-  '037': () => preacher({ hand: [326, 266], grip: 17 }),
+  '037': () => preacher({ hand: swing([268, 282], 60, 40, -70), grip: 17 }),
   // 038 Close-Grip Preacher Curl.
-  '038': () => preacher({ hand: [326, 266], grip: 8 }),
+  '038': () => preacher({ hand: swing([268, 282], 60, 40, -70), grip: 8 }),
   // 039 Wide-Grip Preacher Curl.
-  '039': () => preacher({ hand: [326, 266], grip: 28 }),
+  '039': () => preacher({ hand: swing([268, 282], 60, 40, -70), grip: 28 }),
   // 040 Single-Arm Dumbbell Preacher Curl: the other arm rests on the pad.
-  '040': () => preacher({ hand: [326, 266], farHand: [300, 338], dumbbellGrip: true }),
+  '040': () => preacher({ hand: swing([268, 282], 60, 40, -70), farHand: [300, 338], dumbbellGrip: true }),
 
   // 041 Pulldown Machine (push day): U-handles pushed from above down to the hips. Triceps + chest.
   '041': () => dipPress(),
@@ -184,7 +186,7 @@ export const machineScenes = {
   // 042 Standing Multi Flight (pull day): standing on the step facing the machine (seen from behind),
   // arms spread wide and pulled down toward the centre in front of the hips. Lats.
   '042': () => {
-    const hands = [[152, 242], [360, 242]];
+    const hands = [mv([134, 196], [210, 300]), mv([378, 196], [302, 300])];
     const j = frontPose({ cx: 256, hipY: 248, hands, ankles: [[238, 412], [274, 412]] });
     let s = multiFlight(hands, { person: true });
     s += multiFlightArms(hands);

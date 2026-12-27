@@ -1,5 +1,6 @@
 // Exercise scenes for E11 Dumbbell Rack + Bench (043-051) and E12 Smith Machine (052-057).
 import { PALETTE as C, add, bar, ngon, line, shadow, arrow } from './kit.mjs';
+import { mv, mvn, swing } from './motion.mjs';
 import { pose, figure } from './figure.mjs';
 import { frontPose, frontFigure } from './figure-front.mjs';
 import { plate, pad, frame, dumbbell } from './parts.mjs';
@@ -45,7 +46,7 @@ const smithPlate = (c, r = 30) => plate(c, r) + bar(add(c, { x: -6, y: -14 }), a
 export const freeScenes = {
   // 043 Dumbbell Bench Press: lying on the flat bench, dumbbells pressed up. Chest + triceps.
   '043': () => {
-    const j = lying([166, 196]);
+    const j = lying(mv([196, 282], [166, 196]));
     let s = shadow(240, 440, 180, 9) + flatBench();
     s += figure(j, { highlight: ['chest', 'triceps'], overHead: db(j.hand) });
     s += arrow([214, 286], [226, 240], [210, 200]);
@@ -53,7 +54,7 @@ export const freeScenes = {
   },
   // 044 Incline Dumbbell Press: inclined bench. Upper chest.
   '044': () => {
-    const j = inclined([200, 120]);
+    const j = inclined(mv([228, 214], [200, 120]));
     let s = shadow(240, 440, 160, 9) + inclineBench();
     s += figure(j, { highlight: ['chest'], overHead: db(j.hand) });
     s += arrow([258, 222], [272, 170], [250, 124]);
@@ -61,7 +62,7 @@ export const freeScenes = {
   },
   // 045 Dumbbell Shoulder Press: seated upright. Delts + triceps.
   '045': () => {
-    const j = seated([228, 116]);
+    const j = seated(mv([242, 212], [228, 116]));
     let s = shadow(240, 440, 150, 9) + uprightBench();
     s += figure(j, { highlight: ['delts', 'triceps'], overHead: db(j.hand) });
     s += arrow([272, 226], [288, 180], [272, 130]);
@@ -69,7 +70,7 @@ export const freeScenes = {
   },
   // 046 Dumbbell Lateral Raise: seen from the front, arms raised to the sides. Side delts.
   '046': () => {
-    const hands = [[102, 166], [410, 166]];
+    const hands = [swing([222, 154], 119, 98, 174), swing([290, 154], 119, 82, 6)];
     const j = frontPose({ cx: 256, hipY: 262, hands, ankles: [[236, 428], [276, 428]] });
     let s = shadow(256, 440, 120, 9);
     s += frontFigure(j, { highlight: ['delts'] });
@@ -79,7 +80,7 @@ export const freeScenes = {
   },
   // 047 One-Arm Dumbbell Row: knee and hand on the bench, dumbbell pulled to the hip. Lats.
   '047': () => {
-    const j = pose({ hip: [178, 250], shoulder: [282, 205], hand: [236, 248], elbow: [222, 184], ankle: [202, 427], toe: [232, 437], farHand: [286, 326], farKnee: [184, 328], farAnkle: [102, 330], farToe: [84, 322] });
+    const j = pose({ hip: [178, 250], shoulder: [282, 205], hand: mv([286, 326], [236, 248]), ankle: [202, 427], toe: [232, 437], farHand: [286, 326], farKnee: [184, 328], farAnkle: [102, 330], farToe: [84, 322] });
     let s = shadow(230, 440, 170, 9) + flatBench(80, 330, 340);
     s += figure(j, { highlight: ['lats', 'upperBack'], overHead: db(j.hand), farOffset: { x: 4, y: -2 } });
     s += arrow([270, 330], [282, 290], [266, 252]);
@@ -87,7 +88,7 @@ export const freeScenes = {
   },
   // 048 Dumbbell Curl: standing, palms up. Biceps.
   '048': () => {
-    const j = standing({ hand: [298, 190], elbow: [248, 212] });
+    const j = standing({ hand: swing([248, 212], 57, 74, -24), elbow: [248, 212] });
     let s = shadow(300, 440, 170, 9) + rackSide();
     s += figure(j, { highlight: ['biceps'], overHead: db(j.hand) });
     s += arrow([318, 270], [338, 226], [318, 184]);
@@ -95,15 +96,15 @@ export const freeScenes = {
   },
   // 049 Dumbbell Hammer Curl: neutral grip, dumbbell seen lengthwise. Biceps + forearms.
   '049': () => {
-    const j = standing({ hand: [298, 190], elbow: [248, 212] });
+    const j = standing({ hand: swing([248, 212], 57, 74, -24), elbow: [248, 212] });
     let s = shadow(300, 440, 170, 9) + rackSide();
-    s += figure(j, { highlight: ['biceps', 'forearms'], overHead: dumbbell(j.hand, { angle: 66, r: 13, half: 18 }) });
+    s += figure(j, { highlight: ['biceps', 'forearms'], overHead: dumbbell(j.hand, { angle: mvn(164, 66), r: 13, half: 18 }) });
     s += arrow([322, 272], [344, 226], [326, 182]);
     return s;
   },
   // 050 Overhead Dumbbell Triceps Extension: seated, one dumbbell overhead in both hands. Triceps.
   '050': () => {
-    const j = seated([222, 112]);
+    const j = pose({ hip: [212, 352], torsoAngleDeg: 0, hand: swing([217, 173], 61, -212, -85), elbow: [217, 173], ankle: [300, 427], toe: [330, 437] });
     let s = shadow(240, 440, 150, 9) + uprightBench();
     s += figure(j, { highlight: ['triceps'], overHead: dumbbell(add(j.hand, { x: 0, y: -8 }), { angle: 90, r: 13, half: 18 }) });
     s += arrow([170, 196], [150, 150], [176, 108]);
@@ -111,8 +112,8 @@ export const freeScenes = {
   },
   // 051 Dumbbell Shrug: seen from the front, shoulders lifted toward the ears. Traps.
   '051': () => {
-    const hands = [[212, 272], [300, 272]];
-    const j = frontPose({ cx: 256, hipY: 262, hands, ankles: [[236, 428], [276, 428]], shrug: 10 });
+    const hands = [[212, mvn(284, 272)], [300, mvn(284, 272)]];
+    const j = frontPose({ cx: 256, hipY: 262, hands, ankles: [[236, 428], [276, 428]], shrug: mvn(-2, 10) });
     let s = shadow(256, 440, 120, 9);
     s += frontFigure(j, { highlight: ['traps'] });
     s += hands.map((h) => db(h, 15)).join('') + handsOnTop(hands);
@@ -122,7 +123,7 @@ export const freeScenes = {
 
   // 052 Smith Bench Press: flat bench, bar on the rails above the chest. Chest + triceps.
   '052': () => {
-    const j = lying([168, 200]);
+    const j = lying(mv([168, 288], [168, 200]));
     let s = shadow(260, 440, 200, 9) + smithSide(168) + flatBench();
     s += figure(j, { highlight: ['chest', 'triceps'], overHead: smithPlate(j.hand) });
     s += arrow([216, 290], [228, 244], [212, 204]);
@@ -130,7 +131,7 @@ export const freeScenes = {
   },
   // 053 Smith Incline Press. Upper chest.
   '053': () => {
-    const j = inclined([202, 126]);
+    const j = inclined(mv([202, 218], [202, 126]));
     let s = shadow(260, 440, 200, 9) + smithSide(202) + inclineBench();
     s += figure(j, { highlight: ['chest'], overHead: smithPlate(j.hand) });
     s += arrow([258, 228], [272, 176], [250, 130]);
@@ -138,7 +139,7 @@ export const freeScenes = {
   },
   // 054 Smith Shoulder Press: upright bench, bar overhead in front of the face. Delts + triceps.
   '054': () => {
-    const j = seated([240, 120]);
+    const j = seated(mv([240, 206], [240, 120]));
     let s = shadow(260, 440, 200, 9) + smithSide(240) + uprightBench();
     s += figure(j, { highlight: ['delts', 'triceps'], overHead: smithPlate(j.hand) });
     s += arrow([290, 228], [306, 182], [290, 132]);
@@ -146,7 +147,7 @@ export const freeScenes = {
   },
   // 055 Smith Bent-Over Row: hips hinged, bar pulled to the belly. Lats + upper back.
   '055': () => {
-    const j = pose({ hip: [214, 262], shoulder: [308, 196], hand: [296, 290], elbow: [262, 240], ankle: [262, 427], toe: [292, 437] });
+    const j = pose({ hip: [214, 262], shoulder: [308, 196], hand: mv([296, 318], [296, 268]), ankle: [262, 427], toe: [292, 437] });
     let s = shadow(260, 440, 200, 9) + smithSide(296);
     s += figure(j, { highlight: ['lats', 'upperBack'], overHead: smithPlate(add(j.hand, { x: 0, y: 4 })) });
     s += arrow([346, 360], [358, 322], [346, 288]);
@@ -154,19 +155,22 @@ export const freeScenes = {
   },
   // 056 Smith Shrug: seen from the front between the rails. Traps.
   '056': () => {
-    const hands = [[206, 266], [306, 266]];
-    const j = frontPose({ cx: 256, hipY: 262, hands, ankles: [[236, 428], [276, 428]], shrug: 10 });
+    const hands = [[206, mvn(278, 266)], [306, mvn(278, 266)]];
+    const j = frontPose({ cx: 256, hipY: 262, hands, ankles: [[236, 428], [276, 428]], shrug: mvn(-2, 10) });
     let s = smithFront({ bench: false, bar: false });
     s += frontFigure(j, { highlight: ['traps'] });
-    s += smithBar(268) + handsOnTop(hands);
+    s += smithBar(mvn(280, 268)) + handsOnTop(hands);
     s += arrow([176, 168], [168, 146], [180, 118]) + arrow([336, 168], [344, 146], [332, 118]);
     return s;
   },
   // 057 Smith Squat: bar on the upper back, squat down and drive up. Quads + glutes.
   '057': () => {
-    const j = pose({ hip: [212, 330], torsoAngleDeg: 28, hand: [252, 214], elbow: [222, 266], ankle: [276, 427], toe: [306, 437] });
+    const hip = mv([212, 330], [254, 263]);
+    const lean = (mvn(28, 6) * Math.PI) / 180;
+    const sh = [hip[0] + Math.sin(lean) * 115, hip[1] - Math.cos(lean) * 115];
+    const j = pose({ hip, shoulder: sh, hand: [sh[0] - 14, sh[1] - 14], elbow: [sh[0] - 44, sh[1] + 38], ankle: [276, 427], toe: [306, 437] });
     let s = shadow(260, 440, 200, 9) + smithSide(242);
-    s += figure(j, { highlight: ['quads', 'glutes'], overHead: smithPlate({ x: 242, y: 226 }, 26) });
+    s += figure(j, { highlight: ['quads', 'glutes'], overHead: smithPlate({ x: 242, y: sh[1] - 2 }, 26) });
     s += arrow([336, 330], [348, 282], [336, 236]);
     return s;
   },

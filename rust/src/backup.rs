@@ -111,10 +111,7 @@ fn check_current(root: &Map<String, Value>) -> Result<BackupSummary, BackupError
         let s = object(s, &path)?;
         let session_id = string(s, "sessionId", &format!("{path}.sessionId"))?;
         if !session_ids.contains(session_id) {
-            return Err(invalid(
-                &format!("{path}.sessionId"),
-                "session not in file",
-            ));
+            return Err(invalid(&format!("{path}.sessionId"), "session not in file"));
         }
         date_field(s, "date", &format!("{path}.date"))?;
         exercise_code(s, &format!("{path}.exerciseCode"))?;

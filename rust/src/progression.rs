@@ -100,8 +100,9 @@ pub fn suggest_next(
     if to_kg <= heaviest + EPS {
         return Suggestion::Hold {
             weight_kg: heaviest,
-            reason: "Already at the heaviest weight for this machine. Add reps or switch variation."
-                .to_owned(),
+            reason:
+                "Already at the heaviest weight for this machine. Add reps or switch variation."
+                    .to_owned(),
         };
     }
     Suggestion::Increase {

@@ -304,6 +304,65 @@ Default kenaikan (bisa diedit):
 
 Tipe gerakan untuk rest default: **compound** = 001, 002, 003, 007, 022, 025, 028, 030, 031, 044, 057, 058, 064-067, 069. **Core** = 021. **Cardio** = 061-063. Sisanya **isolasi**.
 
+### 4.3 Otot per gerakan
+
+Ditambahkan 2026-12-27 untuk peta otot di Progres (bagian 7) dan kesiapan otot. "Utama" dihitung 1 set, "bantuan" 0,5 set. Nama = enum `Muscle` di Rust: chest, shoulders, rearDelts, biceps, triceps, forearms, lats, upperBack, traps, lowerBack, abs, glutes, quads, hamstrings, calves.
+
+| Kode | Utama | Bantuan |
+| --- | --- | --- |
+| 001-003 | lats | biceps, upperBack |
+| 004 | lats, biceps | upperBack |
+| 005 | lats | biceps |
+| 006 | upperBack, lats | biceps, rearDelts |
+| 007 | lats, upperBack | biceps |
+| 008 | lats | triceps |
+| 009 | rearDelts, upperBack | traps |
+| 010 | rearDelts | upperBack |
+| 011 | shoulders | traps |
+| 012 | shoulders | chest |
+| 013-016 | triceps | - |
+| 017 | biceps | forearms |
+| 018 | biceps, forearms | - |
+| 019 | biceps | forearms |
+| 020 | chest | shoulders |
+| 021 | abs | - |
+| 022-027 | chest | shoulders, triceps |
+| 028-030 | shoulders | triceps |
+| 031-032 | upperBack, lats | biceps, rearDelts |
+| 033 | upperBack, rearDelts | lats, biceps |
+| 034 | chest | shoulders |
+| 035 | rearDelts, upperBack | traps |
+| 036 | chest | shoulders |
+| 037-040 | biceps | forearms |
+| 041 | triceps, chest | shoulders |
+| 042 | lats | upperBack, rearDelts |
+| 043-044 | chest | shoulders, triceps |
+| 045 | shoulders | triceps |
+| 046 | shoulders | traps |
+| 047 | lats, upperBack | biceps |
+| 048 | biceps | forearms |
+| 049 | biceps, forearms | - |
+| 050 | triceps | - |
+| 051 | traps | forearms |
+| 052-053 | chest | shoulders, triceps |
+| 054 | shoulders | triceps |
+| 055 | upperBack, lats | biceps, lowerBack |
+| 056 | traps | forearms |
+| 057 | quads, glutes | hamstrings, lowerBack |
+| 058 | quads, glutes | hamstrings |
+| 059 | quads | glutes |
+| 060 | calves | - |
+| 061 | glutes, calves | hamstrings |
+| 062 | calves | quads |
+| 063 | quads, calves | glutes |
+| 064 | quads, glutes | hamstrings |
+| 065 | quads | glutes |
+| 066 | glutes, quads | hamstrings |
+| 067 | quads, glutes | hamstrings |
+| 068 | calves | - |
+| 069 | quads, glutes | hamstrings |
+| 070 | hamstrings | calves |
+
 ## 5. Model data
 
 ### 5.1 Asset bawaan app (read-only, tidak di Firestore)

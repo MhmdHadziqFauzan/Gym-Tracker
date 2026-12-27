@@ -4,273 +4,595 @@
     "name": "Lat Pulldown",
     "equipmentId": "E01",
     "note": "Back (lats), wide grip",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "upperBack"
+      ]
+    }
   },
   {
     "code": "002",
     "name": "Seated Lat Pulldown",
     "equipmentId": "E01",
     "note": "Seated, thighs held by the roller",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "upperBack"
+      ]
+    }
   },
   {
     "code": "003",
     "name": "Close-Grip Lat Pulldown",
     "equipmentId": "E01",
     "note": "Narrow / neutral grip",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "upperBack"
+      ]
+    }
   },
   {
     "code": "004",
     "name": "Reverse-Grip Lat Pulldown",
     "equipmentId": "E01",
     "note": "Underhand grip, biceps help",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "lats",
+        "biceps"
+      ],
+      "secondary": [
+        "upperBack"
+      ]
+    }
   },
   {
     "code": "005",
     "name": "Single-Arm Lat Pulldown",
     "equipmentId": "E01",
     "note": "One arm, focus on each side",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    }
   },
   {
     "code": "006",
     "name": "Seated Cable Row (V-handle)",
     "equipmentId": "E02",
     "note": "Mid back, low pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "upperBack",
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "rearDelts"
+      ]
+    }
   },
   {
     "code": "007",
     "name": "One-Arm Cable Row",
     "equipmentId": "E02",
     "note": "Back, one arm",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "lats",
+        "upperBack"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    }
   },
   {
     "code": "008",
     "name": "Straight-Arm Pulldown",
     "equipmentId": "E02",
     "note": "Lats, straight arms, high pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    }
   },
   {
     "code": "009",
     "name": "Face Pull (Rope)",
     "equipmentId": "E02",
     "note": "Rear delts, high pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "rearDelts",
+        "upperBack"
+      ],
+      "secondary": [
+        "traps"
+      ]
+    }
   },
   {
     "code": "010",
     "name": "Cable Rear Delt Fly",
     "equipmentId": "E02",
     "note": "Rear delts, high pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "rearDelts"
+      ],
+      "secondary": [
+        "upperBack"
+      ]
+    }
   },
   {
     "code": "011",
     "name": "Cable Lateral Raise (One Arm)",
     "equipmentId": "E02",
     "note": "Side delts, low pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "traps"
+      ]
+    }
   },
   {
     "code": "012",
     "name": "Cable Front Raise",
     "equipmentId": "E02",
     "note": "Front delts, low pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "chest"
+      ]
+    }
   },
   {
     "code": "013",
     "name": "Triceps Rope Pushdown",
     "equipmentId": "E02",
     "note": "Triceps, high pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "014",
     "name": "Triceps Straight Bar Pushdown",
     "equipmentId": "E02",
     "note": "Triceps, straight bar",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "015",
     "name": "Single-Arm Reverse Pushdown",
     "equipmentId": "E02",
     "note": "Triceps, one arm, underhand",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "016",
     "name": "Overhead Triceps Extension (Cable)",
     "equipmentId": "E02",
     "note": "Triceps, pull from behind the head",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "017",
     "name": "Cable Curl (Straight Bar)",
     "equipmentId": "E02",
     "note": "Biceps, low pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "018",
     "name": "Cable Hammer Curl (Rope)",
     "equipmentId": "E02",
     "note": "Biceps + forearms",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps",
+        "forearms"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "019",
     "name": "Single-Arm Cable Curl",
     "equipmentId": "E02",
     "note": "Biceps, one arm",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "020",
     "name": "Cable Chest Fly (One Arm)",
     "equipmentId": "E02",
     "note": "Chest, high or mid pulley",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    }
   },
   {
     "code": "021",
     "name": "Cable Crunch (Rope)",
     "equipmentId": "E02",
     "note": "Abs, high pulley",
-    "kind": "core"
+    "kind": "core",
+    "muscles": {
+      "primary": [
+        "abs"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "022",
     "name": "Seated Chest Press",
     "equipmentId": "E03",
     "note": "Chest, front delts, triceps",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "023",
     "name": "Single-Arm Chest Press",
     "equipmentId": "E03",
     "note": "One arm at a time",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "024",
     "name": "Slow-Tempo Chest Press",
     "equipmentId": "E03",
     "note": "3-second lowering, controlled",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "025",
     "name": "Incline Chest Press",
     "equipmentId": "E04",
     "note": "Upper chest, front delts, triceps",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "026",
     "name": "Single-Arm Incline Press",
     "equipmentId": "E04",
     "note": "One arm at a time (iso-lateral)",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "027",
     "name": "Slow-Tempo Incline Press",
     "equipmentId": "E04",
     "note": "3-second lowering, controlled",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "028",
     "name": "Shoulder Press",
     "equipmentId": "E05",
     "note": "Shoulders, triceps",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    }
   },
   {
     "code": "029",
     "name": "Single-Arm Shoulder Press",
     "equipmentId": "E05",
     "note": "One arm at a time",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    }
   },
   {
     "code": "030",
     "name": "Neutral-Grip Shoulder Press",
     "equipmentId": "E05",
     "note": "Side handles, easier on the shoulders",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    }
   },
   {
     "code": "031",
     "name": "Seated Row",
     "equipmentId": "E06",
     "note": "Back, chest against the pad",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "upperBack",
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "rearDelts"
+      ]
+    }
   },
   {
     "code": "032",
     "name": "Single-Arm Seated Row",
     "equipmentId": "E06",
     "note": "One arm at a time",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "upperBack",
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "rearDelts"
+      ]
+    }
   },
   {
     "code": "033",
     "name": "Wide-Elbow Seated Row",
     "equipmentId": "E06",
     "note": "Wide elbows, upper back",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "upperBack",
+        "rearDelts"
+      ],
+      "secondary": [
+        "lats",
+        "biceps"
+      ]
+    }
   },
   {
     "code": "034",
     "name": "Pec Fly",
     "equipmentId": "E07",
     "note": "Chest, facing the pad",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    }
   },
   {
     "code": "035",
     "name": "Rear Delt Fly",
     "equipmentId": "E07",
     "note": "Rear delts, facing the machine",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "rearDelts",
+        "upperBack"
+      ],
+      "secondary": [
+        "traps"
+      ]
+    }
   },
   {
     "code": "036",
     "name": "Single-Arm Pec Fly",
     "equipmentId": "E07",
     "note": "Chest, one arm",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    }
   },
   {
     "code": "037",
     "name": "EZ Bar Preacher Curl",
     "equipmentId": "E08",
     "note": "Biceps",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "038",
     "name": "Close-Grip Preacher Curl",
     "equipmentId": "E08",
     "note": "Narrow grip, outer biceps",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "039",
     "name": "Wide-Grip Preacher Curl",
     "equipmentId": "E08",
     "note": "Wide grip, inner biceps",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "040",
@@ -278,6 +600,14 @@
     "equipmentId": "E08",
     "note": "Biceps, one arm",
     "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    },
     "loadTypeOverride": "dumbbell"
   },
   {
@@ -285,209 +615,460 @@
     "name": "Pulldown Machine",
     "equipmentId": "E09",
     "note": "Push Day: push the handles from above down until the arms are straight (triceps, chest)",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "triceps",
+        "chest"
+      ],
+      "secondary": [
+        "shoulders"
+      ]
+    }
   },
   {
     "code": "042",
     "name": "Standing Multi Flight Machine",
     "equipmentId": "E10",
     "note": "Pull Day: stand facing the machine, arms spread then pulled down to the middle (lats). Arm angle set with the -1 to 6 dial",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "lats"
+      ],
+      "secondary": [
+        "upperBack",
+        "rearDelts"
+      ]
+    }
   },
   {
     "code": "043",
     "name": "Dumbbell Bench Press",
     "equipmentId": "E11",
     "note": "Chest, flat bench",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "044",
     "name": "Incline Dumbbell Press",
     "equipmentId": "E11",
     "note": "Upper chest, incline bench",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "045",
     "name": "Dumbbell Shoulder Press",
     "equipmentId": "E11",
     "note": "Shoulders, seated",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    }
   },
   {
     "code": "046",
     "name": "Dumbbell Lateral Raise",
     "equipmentId": "E11",
     "note": "Side delts",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "traps"
+      ]
+    }
   },
   {
     "code": "047",
     "name": "One-Arm Dumbbell Row",
     "equipmentId": "E11",
     "note": "Back, one hand on the bench",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "lats",
+        "upperBack"
+      ],
+      "secondary": [
+        "biceps"
+      ]
+    }
   },
   {
     "code": "048",
     "name": "Dumbbell Curl",
     "equipmentId": "E11",
     "note": "Biceps",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "049",
     "name": "Dumbbell Hammer Curl",
     "equipmentId": "E11",
     "note": "Biceps + forearms",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "biceps",
+        "forearms"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "050",
     "name": "Overhead Dumbbell Triceps Extension",
     "equipmentId": "E11",
     "note": "Triceps",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "triceps"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "051",
     "name": "Dumbbell Shrug",
     "equipmentId": "E11",
     "note": "Traps",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "traps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "052",
     "name": "Smith Bench Press",
     "equipmentId": "E12",
     "note": "Chest, flat bench",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "053",
     "name": "Smith Incline Press",
     "equipmentId": "E12",
     "note": "Upper chest, incline bench",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "chest"
+      ],
+      "secondary": [
+        "shoulders",
+        "triceps"
+      ]
+    }
   },
   {
     "code": "054",
     "name": "Smith Shoulder Press",
     "equipmentId": "E12",
     "note": "Shoulders, upright bench",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "shoulders"
+      ],
+      "secondary": [
+        "triceps"
+      ]
+    }
   },
   {
     "code": "055",
     "name": "Smith Bent-Over Row",
     "equipmentId": "E12",
     "note": "Back",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "upperBack",
+        "lats"
+      ],
+      "secondary": [
+        "biceps",
+        "lowerBack"
+      ]
+    }
   },
   {
     "code": "056",
     "name": "Smith Shrug",
     "equipmentId": "E12",
     "note": "Traps",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "traps"
+      ],
+      "secondary": [
+        "forearms"
+      ]
+    }
   },
   {
     "code": "057",
     "name": "Smith Squat",
     "equipmentId": "E12",
     "note": "Legs (quads, glutes)",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings",
+        "lowerBack"
+      ]
+    }
   },
   {
     "code": "058",
     "name": "Hack Squat",
     "equipmentId": "E13",
     "note": "Legs (quads, glutes)",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ]
+    }
   },
   {
     "code": "059",
     "name": "Narrow-Stance Hack Squat",
     "equipmentId": "E13",
     "note": "Feet together, quad focus",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "glutes"
+      ]
+    }
   },
   {
     "code": "060",
     "name": "Hack Machine Calf Raise",
     "equipmentId": "E13",
     "note": "Calves, balls of the feet on the platform",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "calves"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "061",
     "name": "Incline Walk",
     "equipmentId": "E14",
     "note": "Routine: incline 3, speed 3.5-4",
-    "kind": "cardio"
+    "kind": "cardio",
+    "muscles": {
+      "primary": [
+        "glutes",
+        "calves"
+      ],
+      "secondary": [
+        "hamstrings"
+      ]
+    }
   },
   {
     "code": "062",
     "name": "Easy Walk / Cooldown",
     "equipmentId": "E14",
     "note": "Easy walk at the end of the session",
-    "kind": "cardio"
+    "kind": "cardio",
+    "muscles": {
+      "primary": [
+        "calves"
+      ],
+      "secondary": [
+        "quads"
+      ]
+    }
   },
   {
     "code": "063",
     "name": "Interval Walk",
     "equipmentId": "E14",
     "note": "Alternate fast and easy",
-    "kind": "cardio"
+    "kind": "cardio",
+    "muscles": {
+      "primary": [
+        "quads",
+        "calves"
+      ],
+      "secondary": [
+        "glutes"
+      ]
+    }
   },
   {
     "code": "064",
     "name": "45-Degree Leg Press",
     "equipmentId": "E15",
     "note": "Legs (quads, glutes, hamstrings)",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ]
+    }
   },
   {
     "code": "065",
     "name": "Narrow-Stance Leg Press",
     "equipmentId": "E15",
     "note": "Feet together, quad focus",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "quads"
+      ],
+      "secondary": [
+        "glutes"
+      ]
+    }
   },
   {
     "code": "066",
     "name": "Wide-Stance Leg Press",
     "equipmentId": "E15",
     "note": "Wide feet, glutes and inner thighs",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "glutes",
+        "quads"
+      ],
+      "secondary": [
+        "hamstrings"
+      ]
+    }
   },
   {
     "code": "067",
     "name": "Single-Leg Press",
     "equipmentId": "E15",
     "note": "One leg, match left and right",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ]
+    }
   },
   {
     "code": "068",
     "name": "Leg Press Calf Raise",
     "equipmentId": "E15",
     "note": "Calves, balls of the feet on the lower platform",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "calves"
+      ],
+      "secondary": []
+    }
   },
   {
     "code": "069",
     "name": "Hack Squat (Back-Pad Mode)",
     "equipmentId": "E15",
     "note": "Legs, shoulders under the pads",
-    "kind": "compound"
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "quads",
+        "glutes"
+      ],
+      "secondary": [
+        "hamstrings"
+      ]
+    }
   },
   {
     "code": "070",
     "name": "Seated Leg Curl",
     "equipmentId": "E16",
     "note": "Hamstrings, seated, heels pulled down",
-    "kind": "isolation"
+    "kind": "isolation",
+    "muscles": {
+      "primary": [
+        "hamstrings"
+      ],
+      "secondary": [
+        "calves"
+      ]
+    }
   }
 ]

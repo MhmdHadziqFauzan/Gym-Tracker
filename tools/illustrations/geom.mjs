@@ -5,7 +5,7 @@ export const PALETTE = {
   frameDark: '#2A2E35',
   pad: '#34383F',
   steel: '#B8BEC6',
-  lime: '#C6E23A',
+  lime: '#CCFF00',
   window: '#15171B',
   plate: '#4B515B',
   cable: '#8A9099',

@@ -263,3 +263,132 @@ pub struct WeightTrend {
     pub min_kg: Option<f64>,
     pub max_kg: Option<f64>,
 }
+
+/// Muscle groups of the body map (spec 4.3).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum Muscle {
+    Chest,
+    Shoulders,
+    RearDelts,
+    Biceps,
+    Triceps,
+    Forearms,
+    Lats,
+    UpperBack,
+    Traps,
+    LowerBack,
+    Abs,
+    Glutes,
+    Quads,
+    Hamstrings,
+    Calves,
+}
+
+/// Muscles trained by one exercise: a set counts fully for the primary ones
+/// and half for the secondary ones.
+#[derive(Debug, Clone, PartialEq)]
+pub struct ExerciseMuscles {
+    pub exercise_code: String,
+    pub primary: Vec<Muscle>,
+    pub secondary: Vec<Muscle>,
+}
+
+/// How rested a muscle is.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MuscleState {
+    Fresh,
+    Recovering,
+    Tired,
+}
+
+/// Recent work of one muscle.
+#[derive(Debug, Clone, PartialEq)]
+pub struct MuscleLoad {
+    pub muscle: Muscle,
+    /// Effective sets in the 7 days ending today.
+    pub sets_7d: f64,
+    /// 0 (just trained hard) to 1 (fully rested). An estimate from the
+    /// logged sets, nothing measured.
+    pub recovery: f64,
+    pub state: MuscleState,
+    /// Days since the last set, `None` when not trained in the given sets.
+    pub days_since: Option<u32>,
+}
+
+/// What makes a set a personal record.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RecordKind {
+    /// Heaviest weight so far.
+    Weight,
+    /// Best estimated one-rep max so far (more reps with a known weight).
+    OneRepMax,
+}
+
+/// A personal record of one exercise on one date.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PersonalRecord {
+    pub exercise_code: String,
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    pub kind: RecordKind,
+    /// The set that made the record.
+    pub weight_kg: f64,
+    pub reps: u32,
+    /// New and old best: weight or e1RM, depending on `kind`.
+    pub value_kg: f64,
+    pub previous_kg: f64,
+}
+
+/// Weeks in a row with enough workouts. `message` is English UI text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Consistency {
+    pub streak_weeks: u32,
+    pub best_streak_weeks: u32,
+    pub this_week: u32,
+    pub weekly_goal: u32,
+    pub message: String,
+}
+
+/// A milestone with its progress. Texts are English UI text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Badge {
+    /// Stable ID such as `sessions_10`.
+    pub id: String,
+    /// Icon family: `sessions`, `volume`, `records`, `streak`, `variety`.
+    pub family: String,
+    pub title: String,
+    pub description: String,
+    pub progress: f64,
+    pub target: f64,
+    /// `YYYY-MM-DD` when the target was reached.
+    pub unlocked_on: Option<String>,
+}
+
+/// This session against the previous one of the same day type. `message` is
+/// English UI text.
+#[derive(Debug, Clone, PartialEq)]
+pub struct SessionComparison {
+    pub volume_kg: f64,
+    pub previous_volume_kg: Option<f64>,
+    /// Volume change in percent, `None` without a previous session.
+    pub change_percent: Option<f64>,
+    /// Exercises with a heavier best set than last time.
+    pub heavier_codes: Vec<String>,
+    pub message: String,
+}
+
+/// Plates to put on each side of a plate-loaded machine.
+#[derive(Debug, Clone, PartialEq)]
+pub struct PlateLoad {
+    /// Heaviest first.
+    pub per_side_kg: Vec<f64>,
+    /// Total weight that cannot be made with the plates (both sides).
+    pub missing_kg: f64,
+}
+
+/// One lighter set before the working sets.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WarmupSet {
+    pub weight_kg: f64,
+    pub reps: u32,
+}

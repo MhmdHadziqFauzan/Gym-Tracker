@@ -112,12 +112,20 @@ pub fn session_choices(
     } else if opening_left > 0 && compounds_done == 0 {
         format!(
             "Start with {opening_left} compound {} while you are fresh",
-            if opening_left == 1 { "exercise" } else { "exercises" }
+            if opening_left == 1 {
+                "exercise"
+            } else {
+                "exercises"
+            }
         )
     } else if opening_left > 0 {
         format!(
             "{opening_left} more compound {} before isolation",
-            if opening_left == 1 { "exercise" } else { "exercises" }
+            if opening_left == 1 {
+                "exercise"
+            } else {
+                "exercises"
+            }
         )
     } else {
         "Any order now, pick a free machine".to_string()

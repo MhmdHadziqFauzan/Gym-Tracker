@@ -6,7 +6,7 @@
 //
 // Output:
 //   assets/seed/equipment.json   (spec 4.1)
-//   assets/seed/exercises.json   (spec 4.2 + exercise kinds)
+//   assets/seed/exercises.json   (spec 4.2, exercise kinds, muscles 4.3)
 //   assets/seed/program.json     (spec 3 + default settings from 4.1 / 5.2)
 //   assets/exercises/<code>.svg, assets/equipment_art/<ID>.svg
 //
@@ -117,9 +117,25 @@ const compound = kindList('compound');
 const core = kindList('Core');
 const cardio = kindList('Cardio');
 
+// Trained muscles per exercise (4.3): primary = 1 set, secondary = half a set.
+const MUSCLES = ['chest', 'shoulders', 'rearDelts', 'biceps', 'triceps', 'forearms', 'lats', 'upperBack', 'traps', 'lowerBack', 'abs', 'glutes', 'quads', 'hamstrings', 'calves'];
+const muscleList = (text, code) => {
+  const list = text === '-' ? [] : text.split(',').map((m) => m.trim());
+  for (const m of list) if (!MUSCLES.includes(m)) fail(`${code}: unknown muscle ${m}`);
+  return list;
+};
+const musclesOf = new Map();
+for (const [codes, primary, secondary] of tableRows(section('### 4.3 Otot per gerakan'))) {
+  for (const code of expandCodes(codes)) {
+    if (musclesOf.has(code)) fail(`${code}: muscles listed twice`);
+    musclesOf.set(code, { primary: muscleList(primary, code), secondary: muscleList(secondary, code) });
+  }
+}
+
 const exercises = tableRows(section('### 4.2 Gerakan (kode = ID tetap, jangan diubah)')).map(
   ([code, name, equipmentId, note]) => {
     const override = note.match(/\(load_type: (\w+)\)/);
+    if (!musclesOf.get(code)?.primary.length) fail(`${code}: no primary muscle (4.3)`);
     const exercise = {
       code,
       name,
@@ -127,6 +143,7 @@ const exercises = tableRows(section('### 4.2 Gerakan (kode = ID tetap, jangan di
       note: note.replace(/\s*\(load_type: \w+\)/, '').trim(),
       kind: compound.has(code) ? 'compound' : core.has(code) ? 'core' : cardio.has(code) ? 'cardio' : 'isolation',
     };
+    exercise.muscles = musclesOf.get(code);
     if (override) exercise.loadTypeOverride = override[1];
     return exercise;
   },

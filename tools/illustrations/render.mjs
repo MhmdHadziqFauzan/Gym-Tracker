@@ -8,6 +8,7 @@ import { Resvg } from '@resvg/resvg-js';
 import { svg } from './kit.mjs';
 import { scenes } from './scenes.mjs';
 import { equipment } from './equipment.mjs';
+import { motion, artT } from './motion.mjs';
 
 const outRoot = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'design', 'illustrations');
 const svgDir = join(outRoot, 'svg');
@@ -28,7 +29,10 @@ if (unknown.length) {
 const codes = requested.length ? requested : Object.keys(all).sort();
 
 const bodies = {};
-const body = (code) => (bodies[code] ??= all[code]());
+const body = (code) => {
+  motion.t = artT[code] ?? 1;
+  return (bodies[code] ??= all[code]());
+};
 for (const code of codes) {
   const doc = svg(body(code));
   writeFileSync(join(svgDir, `${code}.svg`), doc);
