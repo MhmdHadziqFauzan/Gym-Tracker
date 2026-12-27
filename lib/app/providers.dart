@@ -6,6 +6,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 
 import '../data/auth_repository.dart';
 import '../data/body_weight_repository.dart';
+import '../data/backup_repository.dart';
+import '../data/nutrition_repository.dart';
 import '../data/seed_repository.dart';
 import '../data/session_repository.dart';
 import '../data/user_repository.dart';
@@ -14,6 +16,7 @@ import '../domain/catalog.dart';
 import '../domain/format.dart';
 import '../domain/program.dart';
 import '../domain/session.dart';
+import '../src/rust/api/insights.dart' as insights;
 import '../src/rust/api/model.dart' as core;
 import '../src/rust/api/session.dart' as picker;
 import '../src/rust/api/stats.dart' as stats;
@@ -226,6 +229,177 @@ final sessionCardioProvider = StreamProvider.family<List<CardioEntry>, String>((
   if (uid == null) return Stream.value(const []);
   return ref.watch(sessionRepositoryProvider).watchSessionCardio(uid, id);
 });
+
+// ----------------------------------------------------------- progress (M5)
+
+/// Every session, newest first (one small document each).
+final allSessionsProvider = StreamProvider<List<SessionInfo>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref
+      .watch(sessionRepositoryProvider)
+      .watchRecentSessions(uid, limit: 2000);
+});
+
+/// Sets of the last 52 weeks. Bounded, so opening Progress stays well inside
+/// the free Firestore quota.
+final yearSetsProvider = StreamProvider<List<LoggedSet>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  final monday = mondayOf(ref.watch(clockProvider)());
+  final since = formatIsoDate(
+    DateTime(monday.year, monday.month, monday.day - 51 * 7),
+  );
+  return ref.watch(sessionRepositoryProvider).watchSetsSince(uid, since);
+});
+
+/// Sessions that count: finished, or with at least one set of the year.
+final trainedSessionsProvider = Provider<List<SessionInfo>>((ref) {
+  final withSets = {
+    for (final s in ref.watch(yearSetsProvider).value ?? const <LoggedSet>[])
+      s.sessionId,
+  };
+  return [
+    for (final s
+        in ref.watch(allSessionsProvider).value ?? const <SessionInfo>[])
+      if (s.isFinished || withSets.contains(s.id)) s,
+  ];
+});
+
+final _exerciseMusclesProvider = Provider<List<core.ExerciseMuscles>>(
+  (ref) => [
+    for (final e
+        in ref.watch(catalogProvider).value?.exercises ?? const <Exercise>[])
+      if (e.kind != ExerciseKind.cardio) e.muscles,
+  ],
+);
+
+/// Recovery and 7-day sets per muscle, from the sets the home screen already
+/// has.
+final muscleReportProvider = Provider<List<core.MuscleLoad>>(
+  (ref) => insights.muscleReport(
+    sets: [
+      for (final s
+          in ref.watch(recentSetsProvider).value ?? const <LoggedSet>[])
+        s.record,
+    ],
+    exercises: ref.watch(_exerciseMusclesProvider),
+    today: ref.watch(todaySessionIdProvider),
+  ),
+);
+
+/// 0..1 per program day: how rested its muscles are.
+final dayReadinessProvider = Provider.family<double, String>((ref, dayId) {
+  final day = ref.watch(programProvider).value?.byId(dayId);
+  final catalog = ref.watch(catalogProvider).value;
+  if (day == null || catalog == null) return 1;
+  return insights.dayReadiness(
+    loads: ref.watch(muscleReportProvider),
+    day: [
+      for (final e in day.exercises)
+        ?catalog.exerciseByCode(e.exerciseCode)?.muscles,
+    ],
+  );
+});
+
+final consistencyProvider = Provider<core.Consistency>(
+  (ref) => insights.consistency(
+    dates: [for (final s in ref.watch(trainedSessionsProvider)) s.date],
+    weeklyGoal:
+        ref.watch(userSettingsProvider).value?.weeklyGoal ??
+        UserSettings.defaultWeeklyGoal,
+    today: ref.watch(todaySessionIdProvider),
+  ),
+);
+
+final _yearRecordsProvider = Provider<List<core.SetRecord>>(
+  (ref) => [
+    for (final s in ref.watch(yearSetsProvider).value ?? const <LoggedSet>[])
+      s.record,
+  ],
+);
+
+final _trainedRecordsProvider = Provider<List<core.SessionRecord>>(
+  (ref) => [
+    for (final s in ref.watch(trainedSessionsProvider))
+      core.SessionRecord(id: s.id, date: s.date),
+  ],
+);
+
+/// Personal records, newest first.
+final recordsProvider = FutureProvider<List<core.PersonalRecord>>(
+  (ref) => insights.personalRecords(sets: ref.watch(_yearRecordsProvider)),
+);
+
+final badgesProvider = FutureProvider<List<core.Badge>>(
+  (ref) => insights.badges(
+    sessions: ref.watch(_trainedRecordsProvider),
+    sets: ref.watch(_yearRecordsProvider),
+    weeklyGoal:
+        ref.watch(userSettingsProvider).value?.weeklyGoal ??
+        UserSettings.defaultWeeklyGoal,
+  ),
+);
+
+/// Sessions and volume per week, oldest first.
+final weeksProvider = FutureProvider<List<core.WeekSummary>>(
+  (ref) => stats.weeklySummary(
+    sessions: ref.watch(_trainedRecordsProvider),
+    sets: ref.watch(_yearRecordsProvider),
+  ),
+);
+
+/// Every set of one exercise, oldest first.
+final exerciseHistoryProvider = StreamProvider.family<List<LoggedSet>, String>((
+  ref,
+  code,
+) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(sessionRepositoryProvider).watchExerciseSets(uid, code);
+});
+
+final exerciseSetsProvider = Provider.family<List<LoggedSet>, String>(
+  (ref, code) => ref.watch(exerciseHistoryProvider(code)).value ?? const [],
+);
+
+final exerciseStatsProvider = FutureProvider.family<core.ExerciseStats, String>(
+  (ref, code) => stats.exerciseStats(
+    sets: [for (final s in ref.watch(exerciseSetsProvider(code))) s.record],
+  ),
+);
+
+/// Best values before today: what a set has to beat to be a record.
+final previousBestProvider = FutureProvider.family<core.ExerciseStats, String>((
+  ref,
+  code,
+) {
+  final today = ref.watch(todaySessionIdProvider);
+  return stats.exerciseStats(
+    sets: [
+      for (final s in ref.watch(exerciseSetsProvider(code)))
+        if (s.date.compareTo(today) < 0) s.record,
+    ],
+  );
+});
+
+// ------------------------------------------------------ nutrition, backup
+
+final nutritionRepositoryProvider = Provider<NutritionRepository>(
+  (ref) => NutritionRepository(FirebaseFirestore.instance),
+);
+
+final todayNutritionProvider = StreamProvider<NutritionDay>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const NutritionDay());
+  return ref
+      .watch(nutritionRepositoryProvider)
+      .watchDay(uid, ref.watch(todaySessionIdProvider));
+});
+
+final backupRepositoryProvider = Provider<BackupRepository>(
+  (ref) => BackupRepository(FirebaseFirestore.instance),
+);
 
 // -------------------------------------------------------- body weight (M4)
 

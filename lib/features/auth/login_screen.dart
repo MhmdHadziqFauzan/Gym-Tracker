@@ -1,12 +1,14 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
+import '../../app/widgets/exercise_motion.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key, this.showSimulation = kDebugMode});
@@ -76,14 +78,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const Spacer(),
-                    SvgPicture.asset(
-                      'assets/exercises/022.svg',
-                      height: widget.showSimulation ? 160 : 220,
+                    SizedBox(
+                      height: widget.showSimulation ? 160 : 240,
+                      child: const _MovingHero(),
                     ),
                     const SizedBox(height: 24),
                     Text(
                       'Gym Tracker',
-                      style: text.headlineLarge,
+                      style: text.displaySmall,
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 8),
@@ -127,6 +129,54 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             ),
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Exercises playing one after another.
+class _MovingHero extends ConsumerStatefulWidget {
+  const _MovingHero();
+
+  @override
+  ConsumerState<_MovingHero> createState() => _MovingHeroState();
+}
+
+class _MovingHeroState extends ConsumerState<_MovingHero> {
+  static const _codes = ['022', '064', '003', '030'];
+  Timer? _timer;
+  int _index = 0;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _timer?.cancel();
+    if (Motion.loops(context)) {
+      _timer = Timer.periodic(
+        const Duration(seconds: 7),
+        (_) => setState(() => _index = (_index + 1) % _codes.length),
+      );
+    }
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final exercise = ref
+        .watch(catalogProvider)
+        .value
+        ?.exerciseByCode(_codes[_index]);
+    return ExcludeSemantics(
+      child: AnimatedSwitcher(
+        duration: Motion.slow,
+        child: exercise == null
+            ? const SizedBox.expand()
+            : ExerciseMotion(exercise, key: ValueKey(exercise.code)),
       ),
     );
   }

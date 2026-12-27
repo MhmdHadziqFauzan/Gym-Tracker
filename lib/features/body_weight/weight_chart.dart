@@ -15,7 +15,15 @@ import '../../domain/format.dart';
 /// Tap or drag: a crosshair snaps to the nearest weigh-in and a tooltip
 /// shows its date and weight. The entry list under the chart is its table.
 class WeightChart extends StatefulWidget {
-  const WeightChart({super.key, required this.entries, this.height = 210});
+  const WeightChart({
+    super.key,
+    required this.entries,
+    this.height = 210,
+    this.label = 'Body weight chart',
+  });
+
+  /// Read by screen readers. Also used for the strength of an exercise.
+  final String label;
 
   /// Any order; one per date.
   final List<BodyWeightEntry> entries;
@@ -35,7 +43,30 @@ enum _Range {
   final int? days;
 }
 
-class _WeightChartState extends State<WeightChart> {
+class _WeightChartState extends State<WeightChart>
+    with SingleTickerProviderStateMixin {
+  /// Draws the line from left to right when it appears.
+  late final _draw = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 900),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (Motion.reduced(context)) {
+      _draw.value = 1;
+    } else if (_draw.isDismissed) {
+      _draw.forward();
+    }
+  }
+
+  @override
+  void dispose() {
+    _draw.dispose();
+    super.dispose();
+  }
+
   _Range _range = _Range.all;
   int? _selected;
 
@@ -72,6 +103,7 @@ class _WeightChartState extends State<WeightChart> {
                   onSelected: (_) => setState(() {
                     _range = r;
                     _selected = null;
+                    if (!Motion.reduced(context)) _draw.forward(from: 0);
                   }),
                   visualDensity: VisualDensity.compact,
                 ),
@@ -81,7 +113,7 @@ class _WeightChartState extends State<WeightChart> {
         ],
         Semantics(
           label:
-              'Body weight chart: '
+              '${widget.label}: '
               '${points.map((e) => '${_axisDate(e.date)}: ${formatKg(e.weightKg)}').join(', ')}',
           excludeSemantics: true,
           child: LayoutBuilder(
@@ -102,6 +134,7 @@ class _WeightChartState extends State<WeightChart> {
                   size: Size(box.maxWidth, widget.height),
                   painter: _ChartPainter(
                     layout: layout,
+                    draw: _draw,
                     selected: selected,
                     textStyle: text.labelSmall!,
                     valueStyle: text.labelLarge!,
@@ -182,10 +215,13 @@ class _Layout {
 class _ChartPainter extends CustomPainter {
   _ChartPainter({
     required this.layout,
+    required this.draw,
     required this.selected,
     required this.textStyle,
     required this.valueStyle,
-  });
+  }) : super(repaint: draw);
+
+  final Animation<double> draw;
 
   final _Layout layout;
   final int? selected;
@@ -249,7 +285,14 @@ class _ChartPainter extends CustomPainter {
     }
 
     // Area wash and line.
+    final t = Motion.emphasized.transform(draw.value);
     if (points.length > 1) {
+      canvas.save();
+      if (t < 1) {
+        canvas.clipRect(
+          Rect.fromLTRB(0, 0, plot.left + plot.width * t, size.height),
+        );
+      }
       final line = Path()..moveTo(xs.first, ys.first);
       for (var i = 1; i < xs.length; i++) {
         line.lineTo(xs[i], ys[i]);
@@ -279,6 +322,7 @@ class _ChartPainter extends CustomPainter {
           ..strokeJoin = StrokeJoin.round
           ..strokeCap = StrokeCap.round,
       );
+      canvas.restore();
     }
 
     // Crosshair under the dots.
@@ -295,6 +339,7 @@ class _ChartPainter extends CustomPainter {
 
     // Dots with a 2px surface ring.
     for (var i = 0; i < xs.length; i++) {
+      if (points.length > 1 && xs[i] > plot.left + plot.width * t + 1) break;
       final r = i == sel ? 6.0 : 4.5;
       final c = Offset(xs[i], ys[i]);
       canvas.drawCircle(c, r + 2, Paint()..color = _ring);
@@ -303,7 +348,7 @@ class _ChartPainter extends CustomPainter {
 
     if (sel != null) {
       _tooltip(canvas, size, sel);
-    } else {
+    } else if (t > 0.98) {
       // The latest value at the line's end.
       _text(
         canvas,

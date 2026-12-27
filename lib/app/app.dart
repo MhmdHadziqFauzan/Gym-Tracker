@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/session/rest_timer.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -29,6 +30,17 @@ class GymTrackerApp extends ConsumerWidget {
       final name = user.displayName;
       if (name != null && name.isNotEmpty && name != before?.displayName) {
         users.saveDisplayName(user.uid, name);
+      }
+    });
+
+    // Android drops scheduled alarms on some updates: set the reminder again
+    // on every start.
+    ref.listen(userSettingsProvider, (previous, next) {
+      final reminder = next.value?.reminder;
+      if (previous?.value == null &&
+          reminder != null &&
+          reminder.weekdays.isNotEmpty) {
+        ref.read(restAlertsProvider).setReminder(reminder);
       }
     });
 

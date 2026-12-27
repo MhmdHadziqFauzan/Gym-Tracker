@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/home_shell.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
@@ -44,7 +45,12 @@ class HistoryScreen extends ConsumerWidget {
             : sessionsAsync.isLoading && sessions.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  16,
+                  20,
+                  HomeShell.bottomInset(context),
+                ),
                 children: [
                   FadeSlideIn(
                     index: i++,
@@ -235,13 +241,12 @@ class _DateBlock extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Container(
       width: 52,
-      height: 56,
+      padding: const EdgeInsets.symmetric(vertical: 7),
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
             weekdayShort(date.weekday),

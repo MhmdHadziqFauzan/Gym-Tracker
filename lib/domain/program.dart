@@ -34,6 +34,20 @@ class ProgramExercise {
   /// Free text such as "per sisi".
   final String? note;
 
+  ProgramExercise copyWith({
+    int? sets,
+    int? repsMin,
+    int? repsMax,
+    int? restSeconds,
+  }) => ProgramExercise(
+    exerciseCode: exerciseCode,
+    sets: sets ?? this.sets,
+    repsMin: repsMin ?? this.repsMin,
+    repsMax: repsMax ?? this.repsMax,
+    restSeconds: restSeconds ?? this.restSeconds,
+    note: note,
+  );
+
   /// "3 x 10-12", "3 x 10 per sisi".
   String get targetLabel {
     final reps = repsMin == repsMax ? '$repsMin' : '$repsMin-$repsMax';
@@ -98,6 +112,17 @@ class ProgramDay {
       for (final e in json['exercises'] as List)
         ProgramExercise.fromJson(e as Map<String, dynamic>),
     ],
+  );
+
+  ProgramDay copyWith({
+    List<ProgramExercise>? exercises,
+    TreadmillPlan? Function()? treadmill,
+  }) => ProgramDay(
+    dayId: dayId,
+    weekday: weekday,
+    title: title,
+    treadmill: treadmill == null ? this.treadmill : treadmill(),
+    exercises: exercises ?? this.exercises,
   );
 
   /// `mon`..`sun`, and `leg` for Leg Day.

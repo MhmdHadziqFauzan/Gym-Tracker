@@ -13,6 +13,9 @@ import 'package:gymtracker/features/session/session_logic.dart';
 
 /// Records what the rest timer asks the notification layer to do.
 class _Alerts implements RestAlerts {
+  @override
+  Future<void> setReminder(GymReminder reminder) async {}
+
   final calls = <String>[];
 
   @override

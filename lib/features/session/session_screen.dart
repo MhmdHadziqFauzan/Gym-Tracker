@@ -11,7 +11,9 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../app/widgets/celebration.dart';
 import '../../app/widgets/day_icon.dart';
+import '../../app/widgets/exercise_motion.dart';
 import '../../app/widgets/motion.dart';
+import '../../app/widgets/rolling_number.dart';
 import '../../app/widgets/stepper.dart';
 import '../../app/widgets/swipe_to_confirm.dart';
 import '../../domain/catalog.dart';
@@ -25,6 +27,7 @@ import 'equipment_intro.dart';
 import 'exercise_stage.dart';
 import 'rest_timer.dart';
 import 'session_logic.dart';
+import 'session_recap.dart';
 
 /// Training session, full screen:
 /// start slider (first equipment, compound work first) → equipment (intro
@@ -59,6 +62,30 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   /// Added exercises; `null` = taken out again.
   final _extrasLocal = <String, ProgramExercise?>{};
+
+  static const _screen = MethodChannel('gymtracker/screen');
+
+  Future<void> _keepScreenOn(bool on) async {
+    try {
+      await _screen.invokeMethod<void>('keepOn', on);
+    } on Object {
+      // Only a convenience: tests and other platforms have no channel.
+    }
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(userSettingsProvider).value?.keepScreenOn ?? true) {
+      _keepScreenOn(true);
+    }
+  }
+
+  @override
+  void dispose() {
+    _keepScreenOn(false);
+    super.dispose();
+  }
 
   String? get _uid => ref.read(uidProvider);
   String get _sessionId => ref.read(todaySessionIdProvider);
@@ -1410,8 +1437,8 @@ class _CardioStageState extends State<_CardioStage> {
                   Expanded(
                     child: AnimatedSwitcher(
                       duration: Motion.normal,
-                      child: SvgPicture.asset(
-                        exercise.illustrationAsset,
+                      child: ExerciseMotion(
+                        exercise,
                         key: ValueKey(exercise.code),
                       ),
                     ),
@@ -1560,58 +1587,80 @@ class _Summary extends ConsumerWidget {
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     return Padding(
-      padding: EdgeInsets.fromLTRB(24, 24, 24, 16 + bottom),
+      padding: EdgeInsets.fromLTRB(24, 0, 24, 16 + bottom),
       child: Column(
         children: [
-          const Spacer(),
-          const CelebrationCheck(),
-          const SizedBox(height: 4),
-          FadeSlideIn(
-            index: 2,
-            child: Text('Workout complete!', style: text.displaySmall),
-          ),
-          const SizedBox(height: 6),
-          FadeSlideIn(
-            index: 3,
-            child: Text(
-              '${day.title} · ${formatDayMonth(parseIsoDate(id))}',
-              style: text.bodyLarge?.copyWith(
-                color: AppColors.onSurfaceVariant,
-              ),
-            ),
-          ),
-          const SizedBox(height: 28),
-          FadeSlideIn(
-            index: 4,
-            child: Row(
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.only(top: 8, bottom: 24),
               children: [
-                _SummaryStat(
-                  value: '${report.exerciseCount}',
-                  label: 'exercises',
+                const Center(child: CelebrationCheck(diameter: 96)),
+                const SizedBox(height: 4),
+                FadeSlideIn(
+                  index: 2,
+                  child: Text(
+                    'Workout complete!',
+                    textAlign: TextAlign.center,
+                    style: text.headlineMedium,
+                  ),
                 ),
-                _SummaryStat(value: '${report.setCount}', label: 'sets'),
-                _SummaryStat(
-                  value: formatNumber(report.volumeKg.round()),
-                  label: 'kg volume',
+                const SizedBox(height: 6),
+                FadeSlideIn(
+                  index: 3,
+                  child: Text(
+                    '${day.title} · ${formatDayMonth(parseIsoDate(id))}',
+                    textAlign: TextAlign.center,
+                    style: text.bodyLarge?.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
                 ),
-                if (minutes != null)
-                  _SummaryStat(value: '$minutes', label: 'minutes'),
+                const SizedBox(height: 28),
+                FadeSlideIn(
+                  index: 4,
+                  child: Row(
+                    children: [
+                      _SummaryStat(
+                        value: '${report.exerciseCount}',
+                        label: 'exercises',
+                      ),
+                      _SummaryStat(value: '${report.setCount}', label: 'sets'),
+                      _SummaryStat(
+                        value: formatNumber(report.volumeKg.round()),
+                        label: 'kg volume',
+                      ),
+                      if (minutes != null)
+                        _SummaryStat(value: '$minutes', label: 'minutes'),
+                    ],
+                  ),
+                ),
+                if (skipped > 0) ...[
+                  const SizedBox(height: 14),
+                  FadeSlideIn(
+                    index: 5,
+                    child: Text(
+                      '${plural(skipped, 'exercise')} skipped',
+                      textAlign: TextAlign.center,
+                      style: text.bodyMedium?.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ],
+                if (report.setCount > 0) ...[
+                  const SizedBox(height: 22),
+                  FadeSlideIn(
+                    index: 6,
+                    child: SessionRecap(
+                      title: day.title,
+                      report: report,
+                      minutes: minutes,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
-          if (skipped > 0) ...[
-            const SizedBox(height: 14),
-            FadeSlideIn(
-              index: 5,
-              child: Text(
-                '${plural(skipped, 'exercise')} skipped',
-                style: text.bodyMedium?.copyWith(
-                  color: AppColors.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ],
-          const Spacer(flex: 2),
           FadeSlideIn(
             index: 6,
             child: SizedBox(
@@ -1640,9 +1689,12 @@ class _SummaryStat extends StatelessWidget {
     return Expanded(
       child: Column(
         children: [
-          Text(
-            value,
-            style: text.headlineMedium?.copyWith(color: AppColors.primary),
+          FittedBox(
+            child: CountUp(
+              double.tryParse(value.replaceAll(',', '')) ?? 0,
+              format: (v) => formatNumber(v.round()),
+              style: text.headlineMedium?.copyWith(color: AppColors.primary),
+            ),
           ),
           Text(
             label,

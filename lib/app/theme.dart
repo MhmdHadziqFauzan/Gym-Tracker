@@ -31,7 +31,19 @@ abstract final class AppColors {
   ];
 }
 
-/// Motion tokens: quick and slightly sharp, never bouncy.
+/// Scale from "just trained" to "rested" on the body map; always shown with
+/// a label, never as the only sign.
+abstract final class RecoveryColors {
+  static const tired = Color(0xFFFF6B3D);
+  static const recovering = Color(0xFFE8B33D);
+  static const fresh = Color(0xFF7A9900);
+
+  static Color of(double recovery) => recovery < 0.5
+      ? Color.lerp(tired, recovering, recovery * 2)!
+      : Color.lerp(recovering, fresh, recovery * 2 - 1)!;
+}
+
+/// Motion tokens: quick and slightly sharp; springs only answer a touch.
 abstract final class Motion {
   static const fast = Duration(milliseconds: 150);
   static const normal = Duration(milliseconds: 220);
@@ -42,6 +54,19 @@ abstract final class Motion {
 
   static const curve = Curves.easeOutCubic;
   static const emphasized = Curves.easeInOutCubicEmphasized;
+
+  /// Endless animations (moving pictures, pulses). Tests turn them off.
+  static bool ambient = true;
+
+  /// Whether endless animations may run here.
+  static bool loops(BuildContext context) => ambient && !reduced(context);
+
+  /// Follows a finger or settles after it, with a small overshoot.
+  static final spring = SpringDescription.withDampingRatio(
+    mass: 1,
+    stiffness: 420,
+    ratio: 0.72,
+  );
 
   /// `true` when the system asks for reduced motion (spec 8.1).
   static bool reduced(BuildContext context) =>
@@ -74,6 +99,15 @@ ThemeData buildDarkTheme() {
     onError: AppColors.onSurface,
   );
 
+  // Wide, heavy numerals like a scoreboard.
+  TextStyle? sporty(TextStyle? s, double weight) => s?.copyWith(
+    fontFamily: 'Archivo',
+    fontWeight: FontWeight.w800,
+    fontVariations: [
+      FontVariation('wght', weight),
+      const FontVariation('wdth', 112),
+    ],
+  );
   final base = ThemeData(colorScheme: scheme, brightness: Brightness.dark);
   final text = base.textTheme.apply(
     bodyColor: AppColors.onSurface,
@@ -85,19 +119,18 @@ ThemeData buildDarkTheme() {
     scaffoldBackgroundColor: AppColors.surface,
     splashFactory: InkSparkle.splashFactory,
     textTheme: text.copyWith(
-      displaySmall: text.displaySmall?.copyWith(
-        fontWeight: FontWeight.w800,
-        letterSpacing: -1,
-      ),
-      headlineMedium: text.headlineMedium?.copyWith(
-        fontWeight: FontWeight.w800,
-        letterSpacing: -0.5,
-      ),
-      headlineSmall: text.headlineSmall?.copyWith(
-        fontWeight: FontWeight.w700,
-        letterSpacing: -0.3,
-      ),
-      titleLarge: text.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+      displayLarge: sporty(text.displayLarge, 850),
+      displayMedium: sporty(text.displayMedium, 850),
+      displaySmall: sporty(text.displaySmall, 800)?.copyWith(letterSpacing: -1),
+      headlineMedium: sporty(
+        text.headlineMedium,
+        800,
+      )?.copyWith(letterSpacing: -0.5),
+      headlineSmall: sporty(
+        text.headlineSmall,
+        750,
+      )?.copyWith(letterSpacing: -0.4),
+      titleLarge: sporty(text.titleLarge, 700)?.copyWith(letterSpacing: -0.2),
       titleMedium: text.titleMedium?.copyWith(fontWeight: FontWeight.w600),
       labelLarge: text.labelLarge?.copyWith(
         fontWeight: FontWeight.w700,

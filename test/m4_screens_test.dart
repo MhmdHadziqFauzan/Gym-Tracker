@@ -218,11 +218,11 @@ void main() {
       final weights = FakeBodyWeightRepository();
       await pump(tester, '/weight', weights: weights);
       expect(find.text('NOT LOGGED'), findsOneWidget);
-      expect(find.text('70'), findsOneWidget); // default without data
+      expect(findNumber('70'), findsOneWidget); // default without data
 
       await tester.tap(find.bySemanticsLabel(RegExp('^Increase body weight')));
       await tester.pumpAndSettle();
-      expect(find.text('70.1'), findsOneWidget);
+      expect(findNumber('70.1'), findsOneWidget);
 
       await tester.tap(find.text('Save'));
       await tester.pumpAndSettle();
@@ -242,7 +242,7 @@ void main() {
       ]);
       await pump(tester, '/weight', weights: weights);
       // Starts from the latest entry.
-      expect(find.text('73.4'), findsOneWidget);
+      expect(findNumber('73.4'), findsOneWidget);
       expect(find.text('\u22120.6 kg'), findsOneWidget); // from previous
       expect(find.text('\u22121.6 kg'), findsNWidgets(2)); // 7 days, start
       expect(find.textContaining('7-day average: 73.7 kg'), findsOneWidget);
@@ -287,7 +287,7 @@ void main() {
       expect(find.text('Saturday, December 19, 2026'), findsOneWidget);
       expect(find.text('Delete this weigh-in'), findsNothing);
       // Starts from the closest weigh-in (12 Dec).
-      expect(find.text('133'), findsWidgets);
+      expect(findNumber('133'), findsWidgets);
       for (var n = 0; n < 30; n++) {
         await tester.tap(
           find.bySemanticsLabel(RegExp('^Decrease body weight')).last,

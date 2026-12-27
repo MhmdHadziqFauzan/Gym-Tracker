@@ -1,5 +1,7 @@
 import 'dart:async';
 
+import 'package:flutter_test/flutter_test.dart';
+import 'package:gymtracker/app/widgets/rolling_number.dart';
 import 'package:gymtracker/data/body_weight_repository.dart';
 import 'package:gymtracker/data/session_repository.dart';
 import 'package:gymtracker/domain/body_weight.dart';
@@ -121,6 +123,15 @@ class FakeSessionRepository implements SessionRepository {
       ]);
 
   @override
+  Stream<List<LoggedSet>> watchExerciseSets(String uid, String exerciseCode) =>
+      Stream.value(
+        [
+          for (final s in sets)
+            if (s.exerciseCode == exerciseCode) s,
+        ]..sort((a, b) => a.date.compareTo(b.date)),
+      );
+
+  @override
   Stream<List<CardioEntry>> watchSessionCardio(String uid, String sessionId) =>
       Stream.value([
         for (final c in cardioEntries)
@@ -210,3 +221,9 @@ class FakeBodyWeightRepository implements BodyWeightRepository {
     _changes.add(_sorted);
   }
 }
+
+/// A [RollingNumber] showing [text]; its digits are separate glyphs.
+Finder findNumber(String text) => find.byWidgetPredicate(
+  (w) => w is RollingNumber && w.text == text,
+  description: 'RollingNumber "$text"',
+);

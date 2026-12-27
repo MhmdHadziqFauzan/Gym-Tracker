@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/widgets/motion.dart';
 import '../../data/rest_alerts.dart';
+import 'rest_focus.dart';
 
 final restAlertsProvider = Provider<RestAlerts>(
   (ref) => LocalRestAlerts(FlutterLocalNotificationsPlugin()),
@@ -133,6 +134,7 @@ class _RestBannerState extends ConsumerState<RestBanner> {
         state: state,
         left: left,
         done: done,
+        onOpen: () => showRestFocus(context),
         onAdd: () => ref.read(restTimerProvider.notifier).addSeconds(30),
         onStop: () => ref.read(restTimerProvider.notifier).stop(),
       );
@@ -153,6 +155,7 @@ class _Banner extends StatelessWidget {
     required this.state,
     required this.left,
     required this.done,
+    required this.onOpen,
     required this.onAdd,
     required this.onStop,
   });
@@ -160,6 +163,9 @@ class _Banner extends StatelessWidget {
   final RestState state;
   final Duration left;
   final bool done;
+
+  /// Opens the full-screen timer.
+  final VoidCallback onOpen;
   final VoidCallback onAdd;
   final VoidCallback onStop;
 
@@ -176,66 +182,72 @@ class _Banner extends StatelessWidget {
     return Semantics(
       liveRegion: done,
       label: done ? 'Rest over' : 'Resting, $clock left',
-      child: Container(
-        margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-        padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
-        decoration: BoxDecoration(
-          color: done ? AppColors.primary : AppColors.surfaceAlt,
-          borderRadius: BorderRadius.circular(AppRadii.card),
-          border: Border.all(
-            color: done
-                ? AppColors.primary
-                : AppColors.primary.withValues(alpha: 0.35),
+      child: GestureDetector(
+        onTap: done ? null : onOpen,
+        child: Container(
+          margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+          padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
+          decoration: BoxDecoration(
+            color: done ? AppColors.primary : AppColors.surfaceAlt,
+            borderRadius: BorderRadius.circular(AppRadii.card),
+            border: Border.all(
+              color: done
+                  ? AppColors.primary
+                  : AppColors.primary.withValues(alpha: 0.35),
+            ),
           ),
-        ),
-        child: Row(
-          children: [
-            SizedBox(
-              width: 40,
-              height: 40,
-              child: done
-                  ? const Icon(
-                      Icons.notifications_active_rounded,
-                      color: AppColors.onPrimary,
-                    )
-                  : ProgressRing(value: progress, size: 40, stroke: 4),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    done ? 'Rest over!' : 'Rest $clock',
-                    style: text.titleMedium?.copyWith(
-                      color: done ? AppColors.onPrimary : null,
-                      fontWeight: FontWeight.w800,
-                      fontFeatures: const [FontFeature.tabularFigures()],
-                    ),
-                  ),
-                  Text(
-                    'Next: ${state.next}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.bodySmall?.copyWith(
-                      color: done
-                          ? AppColors.onPrimary
-                          : AppColors.onSurfaceVariant,
-                    ),
-                  ),
-                ],
+          child: Row(
+            children: [
+              SizedBox(
+                width: 40,
+                height: 40,
+                child: done
+                    ? const Icon(
+                        Icons.notifications_active_rounded,
+                        color: AppColors.onPrimary,
+                      )
+                    : ProgressRing(value: progress, size: 40, stroke: 4),
               ),
-            ),
-            if (!done) TextButton(onPressed: onAdd, child: const Text('+30 s')),
-            IconButton(
-              onPressed: onStop,
-              tooltip: done ? 'Close' : 'Skip rest',
-              icon: Icon(
-                done ? Icons.close_rounded : Icons.skip_next_rounded,
-                color: done ? AppColors.onPrimary : AppColors.onSurfaceVariant,
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      done ? 'Rest over!' : 'Rest $clock',
+                      style: text.titleMedium?.copyWith(
+                        color: done ? AppColors.onPrimary : null,
+                        fontWeight: FontWeight.w800,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
+                    ),
+                    Text(
+                      'Next: ${state.next}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: done
+                            ? AppColors.onPrimary
+                            : AppColors.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+              if (!done)
+                TextButton(onPressed: onAdd, child: const Text('+30 s')),
+              IconButton(
+                onPressed: onStop,
+                tooltip: done ? 'Close' : 'Skip rest',
+                icon: Icon(
+                  done ? Icons.close_rounded : Icons.skip_next_rounded,
+                  color: done
+                      ? AppColors.onPrimary
+                      : AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

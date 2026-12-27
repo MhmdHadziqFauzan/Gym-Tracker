@@ -4,6 +4,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/home_shell.dart';
 import '../../app/providers.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
@@ -14,7 +15,9 @@ import '../../domain/catalog.dart';
 import '../../domain/format.dart';
 import '../../domain/program.dart';
 import '../../domain/session.dart';
+import '../nutrition/fuel_card.dart';
 import '../session/rest_timer.dart';
+import '../settings/settings_screen.dart';
 
 /// Home ("Hari Ini"): today's training card with the day-type picker, the
 /// week strip and a report of the last sessions.
@@ -46,7 +49,12 @@ class TodayScreen extends ConsumerWidget {
             }
             var i = 0;
             return ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+              padding: EdgeInsets.fromLTRB(
+                20,
+                12,
+                20,
+                HomeShell.bottomInset(context),
+              ),
               children: [
                 FadeSlideIn(
                   index: i++,
@@ -71,6 +79,8 @@ class TodayScreen extends ConsumerWidget {
                   index: i++,
                   child: _TodayCard(program: snapshot, catalog: catalog),
                 ),
+                const SizedBox(height: 12),
+                FadeSlideIn(index: i++, child: const FuelCard()),
                 const SizedBox(height: 24),
                 FadeSlideIn(
                   index: i++,
@@ -173,7 +183,7 @@ class _Header extends ConsumerWidget {
           icon: const Icon(Icons.more_vert, color: AppColors.onSurfaceVariant),
           onSelected: (value) => value == 'settings'
               ? context.push(Routes.settings)
-              : ref.read(authRepositoryProvider).signOut(),
+              : confirmSignOut(context, ref),
           itemBuilder: (context) => const [
             PopupMenuItem(value: 'settings', child: Text('Settings')),
             PopupMenuItem(value: 'logout', child: Text('Sign out')),
@@ -509,6 +519,11 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                       variant: variantOf(k),
                       selected: k == kind,
                       recommended: k == recommended,
+                      readiness: ref.watch(
+                        dayReadinessProvider(
+                          program.pick(k, variantOf(k))?.dayId ?? '',
+                        ),
+                      ),
                       available: program.ofKind(k).isNotEmpty,
                       onTap: () => _choose(k, variantOf(k)),
                     ),
@@ -786,6 +801,7 @@ class _DayTypeTile extends StatelessWidget {
     required this.variant,
     required this.selected,
     required this.recommended,
+    required this.readiness,
     required this.available,
     required this.onTap,
   });
@@ -794,6 +810,9 @@ class _DayTypeTile extends StatelessWidget {
   final String variant;
   final bool selected;
   final bool recommended;
+
+  /// 0..1, how rested the muscles of this day are.
+  final double readiness;
   final bool available;
   final VoidCallback onTap;
 
@@ -803,7 +822,11 @@ class _DayTypeTile extends StatelessWidget {
     final name = [kind.label, if (variant.isNotEmpty) variant].join(' ');
     return Pressable(
       onTap: available ? onTap : null,
-      semanticLabel: [name, if (recommended) 'suggested'].join(', '),
+      semanticLabel: [
+        name,
+        if (recommended) 'suggested',
+        '${(readiness * 100).round()}% rested',
+      ].join(', '),
       child: AnimatedContainer(
         duration: Motion.normal,
         curve: Motion.curve,
@@ -853,12 +876,63 @@ class _DayTypeTile extends StatelessWidget {
                   ),
                 ),
               ),
+              const SizedBox(height: 6),
+              _ReadinessBar(readiness),
             ],
           ),
         ),
       ),
     );
   }
+}
+
+/// How rested the muscles of a day are, as a small battery with its number.
+class _ReadinessBar extends StatelessWidget {
+  const _ReadinessBar(this.value);
+
+  final double value;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: value),
+    duration: Motion.reduced(context) ? Duration.zero : Motion.slow * 2,
+    curve: Motion.curve,
+    builder: (context, v, _) => Column(
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(3),
+          child: SizedBox(
+            height: 5,
+            child: Stack(
+              alignment: Alignment.centerLeft,
+              children: [
+                const Positioned.fill(
+                  child: ColoredBox(color: AppColors.surfaceMuted),
+                ),
+                FractionallySizedBox(
+                  alignment: Alignment.centerLeft,
+                  widthFactor: v,
+                  child: ColoredBox(
+                    color: RecoveryColors.of(value),
+                    child: const SizedBox.expand(),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        const SizedBox(height: 3),
+        FittedBox(
+          child: Text(
+            '${(v * 100).round()}% rested',
+            maxLines: 1,
+            style: Theme.of(context).textTheme.labelSmall
+                ?.copyWith(color: AppColors.onSurfaceVariant),
+          ),
+        ),
+      ],
+    ),
+  );
 }
 
 class _WeekStats extends StatelessWidget {

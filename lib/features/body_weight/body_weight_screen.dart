@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/home_shell.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/widgets/load_error.dart';
@@ -53,7 +54,12 @@ class _BodyWeightScreenState extends ConsumerState<BodyWeightScreen> {
             : async.isLoading && entries.isEmpty
             ? const Center(child: CircularProgressIndicator())
             : ListView(
-                padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  16,
+                  20,
+                  HomeShell.bottomInset(context),
+                ),
                 children: [
                   FadeSlideIn(
                     index: i++,

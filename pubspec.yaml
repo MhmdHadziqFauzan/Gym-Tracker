@@ -48,6 +48,9 @@ dependencies:
   freezed_annotation: ^3.1.0
   flutter_local_notifications: ^23.2.0
   timezone: ^0.11.2
+  share_plus: ^13.3.1
+  file_picker: ^13.6.3
+  path_provider: ^2.1.7
 
 dev_dependencies:
   flutter_test:
@@ -81,6 +84,13 @@ flutter:
     - assets/exercises/
     - assets/equipment_art/
     - assets/icons/
+    - assets/motion/
+    - assets/fonts/OFL.txt
+
+  fonts:
+    - family: Archivo
+      fonts:
+        - asset: assets/fonts/Archivo.ttf
 
   # To add assets to your application, add an assets section, like this:
   # assets:

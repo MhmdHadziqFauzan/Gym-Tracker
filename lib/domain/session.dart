@@ -1,6 +1,7 @@
 /// Training sessions and logged sets (spec 5.2).
 library;
 
+import '../src/rust/api/model.dart' as core;
 import 'program.dart';
 
 /// A set in `users/{uid}/sets`.
@@ -42,6 +43,15 @@ class LoggedSet {
 
   /// Weight x reps, 0 when either is missing.
   double get volumeKg => (weightKg ?? 0) * (reps ?? 0);
+
+  core.SetRecord get record => core.SetRecord(
+    sessionId: sessionId,
+    date: date,
+    exerciseCode: exerciseCode,
+    setNumber: setNumber,
+    weightKg: weightKg,
+    reps: reps,
+  );
 }
 
 /// A treadmill / cardio entry in `users/{uid}/cardio` (spec 5.2).
@@ -240,6 +250,12 @@ class UserSettings {
     this.incrementOverrides = const {},
     this.dumbbellWeightsKg = const [],
     this.restSeconds,
+    this.plateSizesKg = defaultPlates,
+    this.weeklyGoal = defaultWeeklyGoal,
+    this.proteinGoalG = 120,
+    this.waterGoalMl = 2500,
+    this.keepScreenOn = true,
+    this.reminder,
   });
 
   factory UserSettings.fromJson(Map<String, dynamic>? json) {
@@ -255,11 +271,23 @@ class UserSettings {
           (w as num).toDouble(),
       ],
       restSeconds: (json['restSeconds'] as num?)?.toInt(),
+      plateSizesKg: [
+        for (final w in (json['plateSizesKg'] as List?) ?? defaultPlates)
+          (w as num).toDouble(),
+      ],
+      weeklyGoal: (json['weeklyGoal'] as num?)?.toInt() ?? defaultWeeklyGoal,
+      proteinGoalG: (json['proteinGoalG'] as num?)?.toInt() ?? 120,
+      waterGoalMl: (json['waterGoalMl'] as num?)?.toInt() ?? 2500,
+      keepScreenOn: json['keepScreenOn'] as bool? ?? true,
+      reminder: GymReminder.fromJson(json['reminder'] as Map?),
     );
   }
 
   /// Choices in Pengaturan (owner, 2026-12-23).
   static const restChoices = [60, 90, 120, 180];
+
+  static const defaultPlates = [2.5, 5.0, 10.0, 15.0, 20.0, 25.0];
+  static const defaultWeeklyGoal = 4;
 
   final String? cycleStartDate;
 
@@ -271,8 +299,54 @@ class UserSettings {
   /// exercise.
   final int? restSeconds;
 
+  /// Plates in the gym, for the plates-per-side hint.
+  final List<double> plateSizesKg;
+
+  /// Workouts per week for the streak.
+  final int weeklyGoal;
+  final int proteinGoalG;
+  final int waterGoalMl;
+
+  /// Keep the display on during a workout.
+  final bool keepScreenOn;
+
+  /// Weekly gym reminder, `null` = off.
+  final GymReminder? reminder;
+
   /// Rest timer length for an exercise whose program rest is [programRest].
   int restFor(int programRest) => restSeconds ?? programRest;
+}
+
+/// Notification on fixed weekdays at one time (`settings.reminder`).
+class GymReminder {
+  const GymReminder({
+    required this.weekdays,
+    required this.hour,
+    required this.minute,
+  });
+
+  static GymReminder? fromJson(Map? json) {
+    if (json == null) return null;
+    return GymReminder(
+      weekdays: {
+        for (final d in (json['weekdays'] as List?) ?? const [])
+          (d as num).toInt(),
+      },
+      hour: (json['hour'] as num?)?.toInt() ?? 17,
+      minute: (json['minute'] as num?)?.toInt() ?? 0,
+    );
+  }
+
+  /// 1 = Monday .. 7 = Sunday.
+  final Set<int> weekdays;
+  final int hour;
+  final int minute;
+
+  Map<String, Object> toJson() => {
+    'weekdays': weekdays.toList()..sort(),
+    'hour': hour,
+    'minute': minute,
+  };
 }
 
 /// Weight and reps of one set being entered.

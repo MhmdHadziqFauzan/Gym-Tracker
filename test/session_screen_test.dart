@@ -172,7 +172,7 @@ void main() {
       expect(find.text('Go up to 45 kg'), findsOneWidget);
       expect(find.text('SET 1–2'), findsOneWidget);
       expect(find.text('LAST SET'), findsOneWidget);
-      expect(find.text('45'), findsNWidgets(2));
+      expect(findNumber('45'), findsNWidgets(2));
       expect(
         find.text('Last time December 18: 40 kg × 10, 10, 10'),
         findsOneWidget,
@@ -181,7 +181,7 @@ void main() {
       // Heavier last set, RIR 0 (to failure).
       await tester.tap(find.bySemanticsLabel('Increase last set weight'));
       await tester.pump();
-      expect(find.text('50'), findsOneWidget);
+      expect(findNumber('50'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(RegExp('^RIR 0')));
       await tester.pump();
 
@@ -427,7 +427,7 @@ void main() {
         sessions: [started('sat')],
       );
       expect(find.text('Slide to save treadmill'), findsOneWidget);
-      expect(find.text('30'), findsOneWidget);
+      expect(findNumber('30'), findsOneWidget);
 
       await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
       await tester.pumpAndSettle();

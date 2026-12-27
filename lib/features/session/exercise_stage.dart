@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../app/widgets/exercise_motion.dart';
 import '../../app/widgets/motion.dart';
 import '../../app/widgets/stepper.dart';
 import '../../app/widgets/swipe_to_confirm.dart';
@@ -12,9 +13,12 @@ import '../../domain/catalog.dart';
 import '../../domain/format.dart';
 import '../../domain/program.dart';
 import '../../domain/session.dart';
+import '../../src/rust/api/insights.dart' as insights;
 import '../../src/rust/api/model.dart' as core;
 import '../../src/rust/api/progression.dart' as progression;
 import 'equipment_intro.dart';
+import 'load_helper.dart';
+import 'record_burst.dart';
 import 'session_logic.dart';
 
 /// An exercise of today's plan on the current equipment.
@@ -109,6 +113,9 @@ class _Inputs {
 
   /// Set numbers ticked off (1-based).
   final done = <int>{};
+
+  /// The record animation was shown.
+  bool celebrated = false;
 
   double get lastSetKg => lastWeightKg ?? weightKg;
 
@@ -236,10 +243,40 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
     }
   }
 
+  /// Celebrates once per exercise when a set beats everything before today.
+  void _checkRecord(
+    StageExercise item,
+    _Inputs inputs,
+    Iterable<SetEntry> sets,
+  ) {
+    if (inputs.celebrated) return;
+    final best = ref.read(previousBestProvider(item.exercise.code)).value;
+    if (best == null) return;
+    for (final s in sets) {
+      final kind = insights.checkRecord(
+        bestWeightKg: best.bestWeightKg,
+        bestE1RmKg: best.bestE1RmKg,
+        weightKg: s.weightKg ?? 0,
+        reps: s.reps ?? 0,
+      );
+      if (kind == null) continue;
+      inputs.celebrated = true;
+      showRecordBurst(
+        context,
+        title: 'New record!',
+        subtitle:
+            '${item.exercise.name}: '
+            '${formatKg(s.weightKg!)} × ${s.reps}',
+      );
+      return;
+    }
+  }
+
   void _confirm() {
     final item = _current;
     final inputs = item == null ? null : _inputs[item.exercise.code];
     if (item == null || inputs == null) return;
+    _checkRecord(item, inputs, inputs.entries().reversed);
     widget.onLogged(item, inputs.entries());
   }
 
@@ -249,7 +286,8 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
       wasDone ? inputs.done.remove(number) : inputs.done.add(number);
     });
     if (!wasDone) {
-      HapticFeedback.selectionClick();
+      HapticFeedback.mediumImpact();
+      _checkRecord(item, inputs, [inputs.entries()[number - 1]]);
       widget.onSetDone(item, number, inputs.reps.length);
     }
   }
@@ -333,6 +371,8 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
 
   @override
   Widget build(BuildContext context) {
+    // Keeps the best values ready for the record check.
+    if (_selected case final code?) ref.watch(previousBestProvider(code));
     final count = widget.exercises.length;
     final remaining = widget.exercises.where((e) => e.selectable).length;
     return EquipmentIntro(
@@ -521,12 +561,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                   return Column(
                     children: [
                       const SizedBox(height: 4),
-                      Expanded(
-                        child: SvgPicture.asset(
-                          item.exercise.illustrationAsset,
-                          semanticsLabel: item.exercise.name,
-                        ),
-                      ),
+                      Expanded(child: ExerciseMotion(item.exercise)),
                       const SizedBox(height: 8),
                       info,
                     ],
@@ -598,9 +633,34 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
             height: 26,
             child: inputs == null
                 ? null
-                : Align(
-                    alignment: Alignment.centerLeft,
-                    child: _SuggestionChip(suggestion: inputs.suggestion),
+                : Row(
+                    children: [
+                      Expanded(
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: _SuggestionChip(suggestion: inputs.suggestion),
+                        ),
+                      ),
+                      const SizedBox(width: 8),
+                      Pressable(
+                        semanticLabel: 'Warm-up and plates',
+                        onTap: () => showLoadHelper(
+                          context,
+                          workingKg: inputs.weightKg,
+                          load: inputs.load,
+                          plates:
+                              (ref.read(userSettingsProvider).value ??
+                                      const UserSettings())
+                                  .plateSizesKg,
+                        ),
+                        child: Tag(
+                          inputs.load.loadType == core.LoadType.plateLoaded
+                              ? 'Plates & warm-up'
+                              : 'Warm-up',
+                          icon: Icons.local_fire_department_rounded,
+                        ),
+                      ),
+                    ],
                   ),
           ),
           const SizedBox(height: 4),

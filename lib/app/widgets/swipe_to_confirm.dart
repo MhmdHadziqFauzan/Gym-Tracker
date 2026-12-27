@@ -1,3 +1,4 @@
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -25,7 +26,19 @@ class SwipeToConfirm extends StatefulWidget {
 }
 
 class _SwipeToConfirmState extends State<SwipeToConfirm>
-    with SingleTickerProviderStateMixin {
+    with TickerProviderStateMixin {
+  /// Light that keeps running over the track, inviting the slide.
+  late final _shimmer = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2400),
+  );
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    Motion.loops(context) ? _shimmer.repeat() : _shimmer.stop();
+  }
+
   /// Thumb position, 0 (start) .. 1 (end).
   late final AnimationController _position = AnimationController(
     vsync: this,
@@ -38,6 +51,7 @@ class _SwipeToConfirmState extends State<SwipeToConfirm>
 
   @override
   void dispose() {
+    _shimmer.dispose();
     _position.dispose();
     super.dispose();
   }
@@ -58,7 +72,17 @@ class _SwipeToConfirmState extends State<SwipeToConfirm>
     if (_position.value >= _threshold || fling) {
       _confirm();
     } else {
-      _position.animateTo(0, curve: Motion.curve);
+      Motion.reduced(context)
+          ? _position.value = 0
+          : _position.animateWith(
+              SpringSimulation(
+                Motion.spring,
+                _position.value,
+                0,
+                0,
+                snapToEnd: true,
+              ),
+            );
     }
   }
 
@@ -139,26 +163,29 @@ class _SwipeToConfirmState extends State<SwipeToConfirm>
                             child: Center(
                               child: Opacity(
                                 opacity: (1 - p * 1.6).clamp(0, 1),
-                                child: Row(
-                                  mainAxisSize: MainAxisSize.min,
-                                  children: [
-                                    Flexible(
-                                      child: Text(
-                                        widget.label,
-                                        maxLines: 1,
-                                        overflow: TextOverflow.ellipsis,
-                                        style: text.titleMedium?.copyWith(
-                                          color: AppColors.onSurface,
+                                child: _Shimmer(
+                                  time: _shimmer,
+                                  child: Row(
+                                    mainAxisSize: MainAxisSize.min,
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          widget.label,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: text.titleMedium?.copyWith(
+                                            color: AppColors.onSurface,
+                                          ),
                                         ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    const Icon(
-                                      Icons.keyboard_double_arrow_right,
-                                      color: AppColors.onSurfaceVariant,
-                                      size: 20,
-                                    ),
-                                  ],
+                                      const SizedBox(width: 6),
+                                      const Icon(
+                                        Icons.keyboard_double_arrow_right,
+                                        color: AppColors.onSurfaceVariant,
+                                        size: 20,
+                                      ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             ),
@@ -212,4 +239,27 @@ class _SwipeToConfirmState extends State<SwipeToConfirm>
       ),
     );
   }
+}
+
+class _Shimmer extends StatelessWidget {
+  const _Shimmer({required this.time, required this.child});
+
+  final Animation<double> time;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Motion.loops(context)
+      ? AnimatedBuilder(
+          animation: time,
+          child: child,
+          builder: (context, child) => ShaderMask(
+            shaderCallback: (rect) => LinearGradient(
+              colors: const [Colors.white70, Colors.white, Colors.white70],
+              begin: Alignment(time.value * 5 - 3, 0),
+              end: Alignment(time.value * 5 - 1.6, 0),
+            ).createShader(rect),
+            child: child,
+          ),
+        )
+      : child;
 }

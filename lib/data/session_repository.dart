@@ -67,6 +67,21 @@ class SessionRepository {
                   ..sort(_byTime),
           );
 
+  /// Every set of one exercise, oldest first.
+  Stream<List<LoggedSet>> watchExerciseSets(String uid, String exerciseCode) =>
+      _sets(uid)
+          .where('exerciseCode', isEqualTo: exerciseCode)
+          .snapshots()
+          .map(
+            (q) =>
+                [
+                  for (final d in q.docs) LoggedSet.fromJson(_plain(d.data())),
+                ]..sort((a, b) {
+                  final date = a.date.compareTo(b.date);
+                  return date != 0 ? date : a.setNumber.compareTo(b.setNumber);
+                }),
+          );
+
   /// Cardio of one session.
   Stream<List<CardioEntry>> watchSessionCardio(String uid, String sessionId) =>
       _cardio(uid)

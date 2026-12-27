@@ -112,7 +112,8 @@ class UserRepository {
   }
 
   /// Program days a newer seed rewrites whole, for a user seeded with
-  /// [from]. Safe while the program cannot be edited in the app (M5).
+  /// [from]. Safe because nobody with a seed below 5 could edit the program;
+  /// a later reset has to skip days with `edited: true` ([saveDay]).
   ///
   /// v5 (2026-12-24, owner: app in English): every day, for the English
   /// titles and notes. It also covers v4 (Full Body with 7 exercises and the
@@ -146,6 +147,25 @@ class UserRepository {
               hasPendingWrites: q.metadata.hasPendingWrites,
             ),
           );
+
+  /// Writes a day edited by the user. Fire-and-forget.
+  void saveDay(String uid, ProgramDay day, {bool edited = true}) {
+    unawaited(
+      _userDoc(uid)
+          .collection('program_days')
+          .doc(day.dayId)
+          .set({...day.toFirestore(), 'edited': edited}),
+    );
+  }
+
+  /// Changes single settings, e.g. `{'weeklyGoal': 3}`. Fire-and-forget.
+  void saveSettings(String uid, Map<String, Object?> changes) {
+    unawaited(
+      _userDoc(
+        uid,
+      ).update({for (final e in changes.entries) 'settings.${e.key}': e.value}),
+    );
+  }
 
   /// `null` = follow the program's rest per exercise. Fire-and-forget.
   void saveRestSeconds(String uid, int? seconds) {

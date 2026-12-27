@@ -2,6 +2,8 @@
 /// assets in `assets/seed/`.
 library;
 
+import '../src/rust/api/model.dart' as core;
+
 enum LoadType {
   selectorized,
   plateLoaded,
@@ -84,6 +86,8 @@ class Exercise {
     required this.note,
     required this.kind,
     this.loadTypeOverride,
+    this.primary = const [],
+    this.secondary = const [],
   });
 
   factory Exercise.fromJson(Map<String, dynamic> json) => Exercise(
@@ -95,7 +99,14 @@ class Exercise {
     loadTypeOverride: json['loadTypeOverride'] == null
         ? null
         : LoadType.parse(json['loadTypeOverride'] as String),
+    primary: _muscles(json, 'primary'),
+    secondary: _muscles(json, 'secondary'),
   );
+
+  static List<core.Muscle> _muscles(Map<String, dynamic> json, String key) => [
+    for (final m in ((json['muscles'] as Map?)?[key] as List?) ?? const [])
+      core.Muscle.values.byName(m as String),
+  ];
 
   /// Fixed three-digit code, `001`..`069`. Never changes.
   final String code;
@@ -105,8 +116,21 @@ class Exercise {
   final ExerciseKind kind;
   final LoadType? loadTypeOverride;
 
+  /// Trained muscles (spec 4.3).
+  final List<core.Muscle> primary;
+  final List<core.Muscle> secondary;
+
+  core.ExerciseMuscles get muscles => core.ExerciseMuscles(
+    exerciseCode: code,
+    primary: primary,
+    secondary: secondary,
+  );
+
   /// Side view of a person doing the exercise.
   String get illustrationAsset => 'assets/exercises/$code.svg';
+
+  /// The same picture as keyframes (tools/illustrations/animate.mjs).
+  String get motionAsset => 'assets/motion/$code.json';
 }
 
 class Catalog {

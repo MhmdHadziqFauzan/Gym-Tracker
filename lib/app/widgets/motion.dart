@@ -84,11 +84,15 @@ class Pressable extends StatefulWidget {
     super.key,
     required this.child,
     this.onTap,
+    this.onHoldStart,
+    this.onHoldEnd,
     this.semanticLabel,
   });
 
   final Widget child;
   final VoidCallback? onTap;
+  final VoidCallback? onHoldStart;
+  final VoidCallback? onHoldEnd;
   final String? semanticLabel;
 
   @override
@@ -104,6 +108,13 @@ class _PressableState extends State<Pressable> {
   }
 
   @override
+  void didUpdateWidget(Pressable old) {
+    super.didUpdateWidget(old);
+    // Reached the end of a range while held down.
+    if (widget.onTap == null) _down = false;
+  }
+
+  @override
   Widget build(BuildContext context) => Semantics(
     button: widget.onTap != null,
     label: widget.semanticLabel,
@@ -112,6 +123,24 @@ class _PressableState extends State<Pressable> {
       onTapDown: (_) => _set(true),
       onTapUp: (_) => _set(false),
       onTapCancel: () => _set(false),
+      onLongPressStart: widget.onHoldStart == null
+          ? null
+          : (_) {
+              _set(true);
+              widget.onHoldStart!();
+            },
+      onLongPressEnd: widget.onHoldStart == null
+          ? null
+          : (_) {
+              _set(false);
+              widget.onHoldEnd?.call();
+            },
+      onLongPressCancel: widget.onHoldStart == null
+          ? null
+          : () {
+              _set(false);
+              widget.onHoldEnd?.call();
+            },
       onTap: widget.onTap == null
           ? null
           : () {
@@ -119,9 +148,10 @@ class _PressableState extends State<Pressable> {
               widget.onTap!();
             },
       child: AnimatedScale(
-        scale: _down ? 0.97 : 1,
-        duration: Motion.fast,
-        curve: Motion.curve,
+        scale: _down ? 0.96 : 1,
+        // Down at once, back with a small spring.
+        duration: _down ? Motion.fast : Motion.slow,
+        curve: _down ? Motion.curve : Curves.easeOutBack,
         child: AnimatedOpacity(
           opacity: _down ? 0.85 : 1,
           duration: Motion.fast,

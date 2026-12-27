@@ -1,7 +1,11 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../theme.dart';
 import 'motion.dart';
+import 'rolling_number.dart';
 
 /// Round − / + buttons around a big value. Tapping the value calls
 /// [onTapValue], e.g. to type a number.
@@ -46,16 +50,9 @@ class ValueStepper extends StatelessWidget {
             semanticLabel: semanticLabel,
             child: Column(
               children: [
-                AnimatedSwitcher(
-                  duration: Motion.fast,
-                  transitionBuilder: (child, a) => FadeTransition(
-                    opacity: a,
-                    child: ScaleTransition(
-                      scale: Tween(begin: 0.85, end: 1.0).animate(a),
-                      child: child,
-                    ),
-                  ),
-                  child: Text(value, key: ValueKey(value), style: style),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: RollingNumber(value, style: style),
                 ),
                 Text(
                   unit,
@@ -79,7 +76,8 @@ class ValueStepper extends StatelessWidget {
   }
 }
 
-class StepButton extends StatelessWidget {
+/// Tap for one step; hold to keep stepping, faster and faster.
+class StepButton extends StatefulWidget {
   const StepButton({
     super.key,
     required this.icon,
@@ -96,10 +94,41 @@ class StepButton extends StatelessWidget {
   final String? semanticLabel;
 
   @override
+  State<StepButton> createState() => _StepButtonState();
+}
+
+class _StepButtonState extends State<StepButton> {
+  Timer? _repeat;
+
+  void _hold([int step = 0]) {
+    if (widget.onTap == null) return _release();
+    widget.onTap!();
+    HapticFeedback.selectionClick();
+    _repeat = Timer(
+      Duration(milliseconds: step < 5 ? 160 : 70),
+      () => _hold(step + 1),
+    );
+  }
+
+  void _release() {
+    _repeat?.cancel();
+    _repeat = null;
+  }
+
+  @override
+  void dispose() {
+    _release();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final StepButton(:icon, :onTap, :size, :primary, :semanticLabel) = widget;
     final enabled = onTap != null;
     return Pressable(
       onTap: onTap,
+      onHoldStart: enabled ? _hold : null,
+      onHoldEnd: _release,
       semanticLabel: semanticLabel,
       child: AnimatedContainer(
         duration: Motion.fast,
