@@ -1,6 +1,8 @@
 //! Statistics API for the progress charts (spec sections 6 and 7.4).
 
-use super::model::{DateError, ExerciseStats, SessionRecord, SetRecord, WeekSummary};
+use super::model::{
+    DateError, ExerciseStats, SessionRecord, SetRecord, WeekSummary, WeightEntry, WeightTrend,
+};
 
 /// Estimated one-rep max (Epley).
 #[flutter_rust_bridge::frb(sync)]
@@ -19,4 +21,10 @@ pub fn weekly_summary(
     sets: Vec<SetRecord>,
 ) -> Result<Vec<WeekSummary>, DateError> {
     crate::stats::weekly_summary(&sessions, &sets)
+}
+
+/// Body-weight trend: points with a 7-day average, latest entry and changes.
+#[flutter_rust_bridge::frb(sync)]
+pub fn weight_trend(entries: Vec<WeightEntry>) -> Result<WeightTrend, DateError> {
+    crate::weight::weight_trend(&entries)
 }

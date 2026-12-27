@@ -45,7 +45,7 @@ pub struct Target {
     pub reps_max: u32,
 }
 
-/// What to do in the next session. `reason` is Indonesian UI text.
+/// What to do in the next session. `reason` is English UI text.
 #[derive(Debug, Clone, PartialEq)]
 pub enum Suggestion {
     /// The exercise has never been logged.
@@ -185,7 +185,7 @@ pub struct EquipmentChoice {
     pub exercises: Vec<ExerciseChoice>,
 }
 
-/// What the user may pick next in a session. `hint` is Indonesian UI text.
+/// What the user may pick next in a session. `hint` is English UI text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct SessionChoices {
     /// In order of first use in the program.
@@ -199,12 +199,14 @@ pub struct SessionChoices {
     pub start_equipment: Vec<String>,
 }
 
-/// Training day type, chosen by the user each session (2026-12-24).
+/// Training day type, chosen by the user each session (2026-12-24; Leg
+/// added the same day at the owner's review).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DayType {
     FullBody,
     Push,
     Pull,
+    Leg,
 }
 
 /// The day type and variant ("A"/"B", empty for full body) of a past
@@ -215,14 +217,49 @@ pub struct DayPick {
     pub variant: String,
 }
 
-/// Which day type to train next. `reason` is Indonesian UI text.
+/// Which day type to train next. `reason` is English UI text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct DaySuggestion {
     pub day_type: DayType,
-    /// Variant of the recommended type (empty for full body).
+    /// Variant of the recommended type (empty for leg and full body).
     pub variant: String,
     /// Next variant if the user picks Push or Pull instead.
     pub push_variant: String,
     pub pull_variant: String,
     pub reason: String,
+}
+
+/// One body-weight entry (spec 5.2 `body_weight/{date}`).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WeightEntry {
+    /// `YYYY-MM-DD`.
+    pub date: String,
+    pub weight_kg: f64,
+}
+
+/// One day of the body-weight chart.
+#[derive(Debug, Clone, PartialEq)]
+pub struct WeightPoint {
+    pub date: String,
+    pub weight_kg: f64,
+    /// Mean of the entries in the 7 days ending on this date.
+    pub average_kg: f64,
+}
+
+/// Body-weight summary for the Berat Badan screen and its chart (M4).
+#[derive(Debug, Clone, PartialEq)]
+pub struct WeightTrend {
+    /// Oldest first, one per date (a later entry for the same date wins).
+    pub points: Vec<WeightPoint>,
+    pub latest: Option<WeightEntry>,
+    /// Latest minus the entry before it.
+    pub change_from_previous_kg: Option<f64>,
+    /// Latest minus the last entry at least 7 days older.
+    pub change_7d_kg: Option<f64>,
+    /// Latest minus the first entry.
+    pub change_total_kg: Option<f64>,
+    /// Mean of the entries in the 7 days ending on the latest date.
+    pub average_7d_kg: Option<f64>,
+    pub min_kg: Option<f64>,
+    pub max_kg: Option<f64>,
 }

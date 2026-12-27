@@ -10,5 +10,5 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 /// Smoke-test function for the Dart <-> Rust bridge (milestone M0).
 ///
 /// Pure: no I/O, no clock, no network. The text is shown as-is in the UI,
-/// so it is written in Indonesian.
+/// so it is written in English.
 String hello() => RustLib.instance.api.crateApiSimpleHello();

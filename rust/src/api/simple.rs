@@ -1,10 +1,10 @@
 /// Smoke-test function for the Dart <-> Rust bridge (milestone M0).
 ///
 /// Pure: no I/O, no clock, no network. The text is shown as-is in the UI,
-/// so it is written in Indonesian.
+/// so it is written in English.
 #[flutter_rust_bridge::frb(sync)]
 pub fn hello() -> String {
-    format!("Halo dari Rust (gym_core {})", env!("CARGO_PKG_VERSION"))
+    format!("Hello from Rust (gym_core {})", env!("CARGO_PKG_VERSION"))
 }
 
 #[flutter_rust_bridge::frb(init)]
@@ -19,7 +19,7 @@ mod tests {
     #[test]
     fn hello_mentions_crate_and_version() {
         let text = hello();
-        assert!(text.starts_with("Halo dari Rust"));
+        assert!(text.starts_with("Hello from Rust"));
         assert!(text.contains(env!("CARGO_PKG_VERSION")));
     }
 }

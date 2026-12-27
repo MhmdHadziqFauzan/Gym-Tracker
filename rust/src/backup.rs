@@ -81,13 +81,13 @@ fn schema_version(root: &Map<String, Value>) -> Result<u32, BackupError> {
     root.get("schemaVersion")
         .and_then(Value::as_u64)
         .and_then(|v| u32::try_from(v).ok())
-        .ok_or_else(|| invalid("schemaVersion", "harus bilangan bulat positif"))
+        .ok_or_else(|| invalid("schemaVersion", "must be a positive integer"))
 }
 
 fn check_current(root: &Map<String, Value>) -> Result<BackupSummary, BackupError> {
     let exported_at = string(root, "exportedAt", "exportedAt")?.to_owned();
     if !root.get("settings").is_some_and(Value::is_object) {
-        return Err(invalid("settings", "harus objek"));
+        return Err(invalid("settings", "must be an object"));
     }
 
     let program_days = array(root, "programDays")?;
@@ -113,21 +113,21 @@ fn check_current(root: &Map<String, Value>) -> Result<BackupSummary, BackupError
         if !session_ids.contains(session_id) {
             return Err(invalid(
                 &format!("{path}.sessionId"),
-                "sesi tidak ada di file",
+                "session not in file",
             ));
         }
         date_field(s, "date", &format!("{path}.date"))?;
         exercise_code(s, &format!("{path}.exerciseCode"))?;
         let set_number = s.get("setNumber").and_then(Value::as_u64);
         if !set_number.is_some_and(|n| n >= 1) {
-            return Err(invalid(&format!("{path}.setNumber"), "harus >= 1"));
+            return Err(invalid(&format!("{path}.setNumber"), "must be >= 1"));
         }
         optional_non_negative(s, "weightKg", &format!("{path}.weightKg"))?;
         if let Some(reps) = s.get("reps").filter(|v| !v.is_null()) {
             if reps.as_u64().is_none() {
                 return Err(invalid(
                     &format!("{path}.reps"),
-                    "harus bilangan bulat >= 0 atau null",
+                    "must be an integer >= 0 or null",
                 ));
             }
         }
@@ -142,7 +142,7 @@ fn check_current(root: &Map<String, Value>) -> Result<BackupSummary, BackupError
         if c.get("minutes").and_then(Value::as_u64).is_none() {
             return Err(invalid(
                 &format!("{path}.minutes"),
-                "harus bilangan bulat >= 0",
+                "must be an integer >= 0",
             ));
         }
     }
@@ -157,7 +157,7 @@ fn check_current(root: &Map<String, Value>) -> Result<BackupSummary, BackupError
             .and_then(Value::as_f64)
             .is_some_and(|w| w > 0.0)
         {
-            return Err(invalid(&format!("{path}.weightKg"), "harus angka > 0"));
+            return Err(invalid(&format!("{path}.weightKg"), "must be a number > 0"));
         }
     }
 
@@ -183,27 +183,27 @@ fn invalid(path: &str, message: &str) -> BackupError {
 fn array<'a>(root: &'a Map<String, Value>, key: &str) -> Result<&'a Vec<Value>, BackupError> {
     root.get(key)
         .and_then(Value::as_array)
-        .ok_or_else(|| invalid(key, "harus array"))
+        .ok_or_else(|| invalid(key, "must be an array"))
 }
 
 fn object<'a>(value: &'a Value, path: &str) -> Result<&'a Map<String, Value>, BackupError> {
     value
         .as_object()
-        .ok_or_else(|| invalid(path, "harus objek"))
+        .ok_or_else(|| invalid(path, "must be an object"))
 }
 
 fn string<'a>(obj: &'a Map<String, Value>, key: &str, path: &str) -> Result<&'a str, BackupError> {
     obj.get(key)
         .and_then(Value::as_str)
         .filter(|s| !s.is_empty())
-        .ok_or_else(|| invalid(path, "harus teks yang tidak kosong"))
+        .ok_or_else(|| invalid(path, "must be non-empty text"))
 }
 
 fn date_field(obj: &Map<String, Value>, key: &str, path: &str) -> Result<(), BackupError> {
     let text = string(obj, key, path)?;
     date::parse(text)
         .map(|_| ())
-        .map_err(|_| invalid(path, "harus tanggal YYYY-MM-DD"))
+        .map_err(|_| invalid(path, "must be a YYYY-MM-DD date"))
 }
 
 fn exercise_code(obj: &Map<String, Value>, path: &str) -> Result<(), BackupError> {
@@ -214,7 +214,7 @@ fn exercise_code(obj: &Map<String, Value>, path: &str) -> Result<(), BackupError
     if code.len() == 3 && code.bytes().all(|b| b.is_ascii_digit()) {
         Ok(())
     } else {
-        Err(invalid(path, "harus kode 3 digit"))
+        Err(invalid(path, "must be a 3-digit code"))
     }
 }
 
@@ -226,7 +226,7 @@ fn optional_non_negative(
     match obj.get(key) {
         None | Some(Value::Null) => Ok(()),
         Some(v) if v.as_f64().is_some_and(|n| n >= 0.0) => Ok(()),
-        Some(_) => Err(invalid(path, "harus angka >= 0 atau null")),
+        Some(_) => Err(invalid(path, "must be a number >= 0 or null")),
     }
 }
 

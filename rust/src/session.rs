@@ -108,13 +108,19 @@ pub fn session_choices(
 
     let remaining = items.iter().filter(|p| is_open(p)).count();
     let hint = if remaining == 0 {
-        "Semua gerakan selesai".to_string()
+        "All exercises done".to_string()
     } else if opening_left > 0 && compounds_done == 0 {
-        format!("Mulai dengan {opening_left} gerakan compound selagi tenaga penuh")
+        format!(
+            "Start with {opening_left} compound {} while you are fresh",
+            if opening_left == 1 { "exercise" } else { "exercises" }
+        )
     } else if opening_left > 0 {
-        format!("{opening_left} gerakan compound lagi sebelum isolasi")
+        format!(
+            "{opening_left} more compound {} before isolation",
+            if opening_left == 1 { "exercise" } else { "exercises" }
+        )
     } else {
-        "Urutan bebas, pilih alat yang kosong".to_string()
+        "Any order now, pick a free machine".to_string()
     };
 
     SessionChoices {
@@ -232,7 +238,7 @@ mod tests {
         assert_eq!(equipment_of(&c, "E07"), ChoiceStatus::Locked);
         assert_eq!(
             c.hint,
-            "Mulai dengan 2 gerakan compound selagi tenaga penuh"
+            "Start with 2 compound exercises while you are fresh"
         );
     }
 
@@ -244,7 +250,7 @@ mod tests {
         assert_eq!(status_of(&c, "003"), ChoiceStatus::Recommended);
         assert_eq!(status_of(&c, "017"), ChoiceStatus::Locked);
         assert_eq!(equipment_of(&c, "E02"), ChoiceStatus::Locked);
-        assert_eq!(c.hint, "1 gerakan compound lagi sebelum isolasi");
+        assert_eq!(c.hint, "1 more compound exercise before isolation");
     }
 
     #[test]
@@ -255,7 +261,7 @@ mod tests {
         assert_eq!(status_of(&c, "035"), ChoiceStatus::Recommended);
         assert_eq!(status_of(&c, "017"), ChoiceStatus::Available);
         assert_eq!(equipment_of(&c, "E02"), ChoiceStatus::Available);
-        assert_eq!(c.hint, "Urutan bebas, pilih alat yang kosong");
+        assert_eq!(c.hint, "Any order now, pick a free machine");
     }
 
     #[test]
@@ -298,7 +304,7 @@ mod tests {
     fn all_done() {
         let c = session_choices(&pull_b(), &done(&["003", "007", "035", "017", "018"]), &[]);
         assert!(c.equipment.iter().all(|e| e.status == ChoiceStatus::Done));
-        assert_eq!(c.hint, "Semua gerakan selesai");
+        assert_eq!(c.hint, "All exercises done");
     }
 
     #[test]
@@ -306,7 +312,7 @@ mod tests {
         let c = session_choices(&[], &[], &[]);
         assert!(c.equipment.is_empty());
         assert_eq!(c.opening_left, 0);
-        assert_eq!(c.hint, "Semua gerakan selesai");
+        assert_eq!(c.hint, "All exercises done");
     }
 
     #[test]
@@ -348,7 +354,7 @@ mod tests {
             .equipment
             .iter()
             .all(|e| e.status == ChoiceStatus::Skipped));
-        assert_eq!(c.hint, "Semua gerakan selesai");
+        assert_eq!(c.hint, "All exercises done");
         assert!(c.start_equipment.is_empty());
     }
 

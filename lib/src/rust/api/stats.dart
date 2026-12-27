@@ -26,3 +26,7 @@ Future<List<WeekSummary>> weeklySummary({
   sessions: sessions,
   sets: sets,
 );
+
+/// Body-weight trend: points with a 7-day average, latest entry and changes.
+WeightTrend weightTrend({required List<WeightEntry> entries}) =>
+    RustLib.instance.api.crateApiStatsWeightTrend(entries: entries);

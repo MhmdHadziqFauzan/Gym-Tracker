@@ -54,8 +54,9 @@ pub fn suggest_next(
             to_kg,
             sets,
             reason: format!(
-                "Minggu deload: turunkan ke {} kg dan lakukan {sets} set supaya tubuh pulih.",
-                kg(to_kg)
+                "Deload week: drop to {} kg and do {} so your body can recover.",
+                kg(to_kg),
+                plural_sets(sets)
             ),
         };
     }
@@ -65,8 +66,9 @@ pub fn suggest_next(
         return Suggestion::Hold {
             weight_kg: heaviest,
             reason: format!(
-                "Selesaikan semua {} set dulu (terakhir {done} set) sebelum menaikkan beban.",
-                target.sets
+                "Finish all {} first (last time {}) before adding weight.",
+                plural_sets(target.sets),
+                plural_sets(done)
             ),
         };
     }
@@ -76,7 +78,7 @@ pub fn suggest_next(
         return Suggestion::Hold {
             weight_kg: heaviest,
             reason: format!(
-                "Pertahankan {} kg sampai semua set mencapai {} reps.",
+                "Stay at {} kg until every set reaches {} reps.",
                 kg(heaviest),
                 target.reps_max
             ),
@@ -88,7 +90,7 @@ pub fn suggest_next(
         return Suggestion::Hold {
             weight_kg: heaviest,
             reason: format!(
-                "Target reps tercapai, tapi tanpa sisa tenaga (RIR 0). Pertahankan {} kg dulu.",
+                "Rep target reached, but with nothing left in the tank (RIR 0). Stay at {} kg for now.",
                 kg(heaviest)
             ),
         };
@@ -98,7 +100,7 @@ pub fn suggest_next(
     if to_kg <= heaviest + EPS {
         return Suggestion::Hold {
             weight_kg: heaviest,
-            reason: "Beban sudah paling berat untuk alat ini. Tambah reps atau ganti variasi."
+            reason: "Already at the heaviest weight for this machine. Add reps or switch variation."
                 .to_owned(),
         };
     }
@@ -106,7 +108,7 @@ pub fn suggest_next(
         from_kg: heaviest,
         to_kg,
         reason: format!(
-            "Semua set mencapai {} reps. Naikkan dari {} ke {} kg.",
+            "Every set reached {} reps. Go up from {} to {} kg.",
             target.reps_max,
             kg(heaviest),
             kg(to_kg)
@@ -201,7 +203,7 @@ fn sorted(weights: &[f64]) -> Vec<f64> {
     v
 }
 
-/// Indonesian number format: `42,5`, `40`.
+/// Number for UI text: `42.5`, `40`.
 fn kg(value: f64) -> String {
     let rounded = (value * 100.0).round() / 100.0;
     let text = if rounded.fract().abs() < EPS {
@@ -209,7 +211,16 @@ fn kg(value: f64) -> String {
     } else {
         format!("{rounded}")
     };
-    text.replace('.', ",")
+    text
+}
+
+/// `1 set`, `3 sets`.
+fn plural_sets(n: u32) -> String {
+    if n == 1 {
+        "1 set".to_owned()
+    } else {
+        format!("{n} sets")
+    }
 }
 
 #[cfg(test)]
@@ -314,7 +325,7 @@ mod tests {
             panic!("expected hold, got {s:?}")
         };
         assert_eq!(weight_kg, 40.0);
-        assert!(reason.contains("Selesaikan semua 3 set"), "{reason}");
+        assert!(reason.contains("Finish all 3 sets"), "{reason}");
     }
 
     #[test]
@@ -334,7 +345,7 @@ mod tests {
             panic!("expected increase, got {s:?}")
         };
         assert_eq!((from_kg, to_kg), (40.0, 45.0));
-        assert!(reason.contains("dari 40 ke 45 kg"), "{reason}");
+        assert!(reason.contains("from 40 to 45 kg"), "{reason}");
     }
 
     #[test]
@@ -369,7 +380,7 @@ mod tests {
             panic!("expected hold, got {s:?}")
         };
         assert_eq!(weight_kg, 15.0);
-        assert!(reason.contains("paling berat"), "{reason}");
+        assert!(reason.contains("heaviest"), "{reason}");
     }
 
     #[test]
@@ -558,9 +569,9 @@ mod tests {
     }
 
     #[test]
-    fn kg_uses_indonesian_decimal_comma() {
+    fn kg_uses_a_decimal_point() {
         assert_eq!(kg(40.0), "40");
-        assert_eq!(kg(42.5), "42,5");
-        assert_eq!(kg(12.25), "12,25");
+        assert_eq!(kg(42.5), "42.5");
+        assert_eq!(kg(12.25), "12.25");
     }
 }

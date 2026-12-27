@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`
 
 @freezed
 sealed class BackupError with _$BackupError implements FrbException {
@@ -134,11 +134,11 @@ class DayPick {
           variant == other.variant;
 }
 
-/// Which day type to train next. `reason` is Indonesian UI text.
+/// Which day type to train next. `reason` is English UI text.
 class DaySuggestion {
   final DayType dayType;
 
-  /// Variant of the recommended type (empty for full body).
+  /// Variant of the recommended type (empty for leg and full body).
   final String variant;
 
   /// Next variant if the user picks Push or Pull instead.
@@ -174,8 +174,9 @@ class DaySuggestion {
           reason == other.reason;
 }
 
-/// Training day type, chosen by the user each session (2026-12-24).
-enum DayType { fullBody, push, pull }
+/// Training day type, chosen by the user each session (2026-12-24; Leg
+/// added the same day at the owner's review).
+enum DayType { fullBody, push, pull, leg }
 
 /// An equipment used today, with its exercises in program order.
 class EquipmentChoice {
@@ -311,7 +312,7 @@ class PlanItem {
           kind == other.kind;
 }
 
-/// What the user may pick next in a session. `hint` is Indonesian UI text.
+/// What the user may pick next in a session. `hint` is English UI text.
 class SessionChoices {
   /// In order of first use in the program.
   final List<EquipmentChoice> equipment;
@@ -544,4 +545,108 @@ class WeekSummary {
           weekStart == other.weekStart &&
           sessionCount == other.sessionCount &&
           volumeKg == other.volumeKg;
+}
+
+/// One body-weight entry (spec 5.2 `body_weight/{date}`).
+class WeightEntry {
+  /// `YYYY-MM-DD`.
+  final String date;
+  final double weightKg;
+
+  const WeightEntry({required this.date, required this.weightKg});
+
+  @override
+  int get hashCode => date.hashCode ^ weightKg.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WeightEntry &&
+          runtimeType == other.runtimeType &&
+          date == other.date &&
+          weightKg == other.weightKg;
+}
+
+/// One day of the body-weight chart.
+class WeightPoint {
+  final String date;
+  final double weightKg;
+
+  /// Mean of the entries in the 7 days ending on this date.
+  final double averageKg;
+
+  const WeightPoint({
+    required this.date,
+    required this.weightKg,
+    required this.averageKg,
+  });
+
+  @override
+  int get hashCode => date.hashCode ^ weightKg.hashCode ^ averageKg.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WeightPoint &&
+          runtimeType == other.runtimeType &&
+          date == other.date &&
+          weightKg == other.weightKg &&
+          averageKg == other.averageKg;
+}
+
+/// Body-weight summary for the Berat Badan screen and its chart (M4).
+class WeightTrend {
+  /// Oldest first, one per date (a later entry for the same date wins).
+  final List<WeightPoint> points;
+  final WeightEntry? latest;
+
+  /// Latest minus the entry before it.
+  final double? changeFromPreviousKg;
+
+  /// Latest minus the last entry at least 7 days older.
+  final double? change7DKg;
+
+  /// Latest minus the first entry.
+  final double? changeTotalKg;
+
+  /// Mean of the entries in the 7 days ending on the latest date.
+  final double? average7DKg;
+  final double? minKg;
+  final double? maxKg;
+
+  const WeightTrend({
+    required this.points,
+    this.latest,
+    this.changeFromPreviousKg,
+    this.change7DKg,
+    this.changeTotalKg,
+    this.average7DKg,
+    this.minKg,
+    this.maxKg,
+  });
+
+  @override
+  int get hashCode =>
+      points.hashCode ^
+      latest.hashCode ^
+      changeFromPreviousKg.hashCode ^
+      change7DKg.hashCode ^
+      changeTotalKg.hashCode ^
+      average7DKg.hashCode ^
+      minKg.hashCode ^
+      maxKg.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is WeightTrend &&
+          runtimeType == other.runtimeType &&
+          points == other.points &&
+          latest == other.latest &&
+          changeFromPreviousKg == other.changeFromPreviousKg &&
+          change7DKg == other.change7DKg &&
+          changeTotalKg == other.changeTotalKg &&
+          average7DKg == other.average7DKg &&
+          minKg == other.minKg &&
+          maxKg == other.maxKg;
 }

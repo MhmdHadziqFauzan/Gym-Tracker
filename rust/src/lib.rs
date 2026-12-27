@@ -9,3 +9,4 @@ mod frb_generated;
 mod progression;
 mod session;
 mod stats;
+mod weight;

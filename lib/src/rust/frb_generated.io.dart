@@ -51,6 +51,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_u_8(dynamic raw);
 
   @protected
+  WeightEntry dco_decode_box_autoadd_weight_entry(dynamic raw);
+
+  @protected
   ChoiceStatus dco_decode_choice_status(dynamic raw);
 
   @protected
@@ -120,6 +123,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WeekSummary> dco_decode_list_week_summary(dynamic raw);
 
   @protected
+  List<WeightEntry> dco_decode_list_weight_entry(dynamic raw);
+
+  @protected
+  List<WeightPoint> dco_decode_list_weight_point(dynamic raw);
+
+  @protected
   LoadConfig dco_decode_load_config(dynamic raw);
 
   @protected
@@ -133,6 +142,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw);
+
+  @protected
+  WeightEntry? dco_decode_opt_box_autoadd_weight_entry(dynamic raw);
 
   @protected
   PlanItem dco_decode_plan_item(dynamic raw);
@@ -171,6 +183,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeekSummary dco_decode_week_summary(dynamic raw);
 
   @protected
+  WeightEntry dco_decode_weight_entry(dynamic raw);
+
+  @protected
+  WeightPoint dco_decode_weight_point(dynamic raw);
+
+  @protected
+  WeightTrend dco_decode_weight_trend(dynamic raw);
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer);
 
   @protected
@@ -193,6 +214,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  WeightEntry sse_decode_box_autoadd_weight_entry(SseDeserializer deserializer);
 
   @protected
   ChoiceStatus sse_decode_choice_status(SseDeserializer deserializer);
@@ -270,6 +294,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<WeekSummary> sse_decode_list_week_summary(SseDeserializer deserializer);
 
   @protected
+  List<WeightEntry> sse_decode_list_weight_entry(SseDeserializer deserializer);
+
+  @protected
+  List<WeightPoint> sse_decode_list_weight_point(SseDeserializer deserializer);
+
+  @protected
   LoadConfig sse_decode_load_config(SseDeserializer deserializer);
 
   @protected
@@ -283,6 +313,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int? sse_decode_opt_box_autoadd_u_8(SseDeserializer deserializer);
+
+  @protected
+  WeightEntry? sse_decode_opt_box_autoadd_weight_entry(
+    SseDeserializer deserializer,
+  );
 
   @protected
   PlanItem sse_decode_plan_item(SseDeserializer deserializer);
@@ -321,6 +356,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeekSummary sse_decode_week_summary(SseDeserializer deserializer);
 
   @protected
+  WeightEntry sse_decode_weight_entry(SseDeserializer deserializer);
+
+  @protected
+  WeightPoint sse_decode_weight_point(SseDeserializer deserializer);
+
+  @protected
+  WeightTrend sse_decode_weight_trend(SseDeserializer deserializer);
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
@@ -349,6 +393,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_box_autoadd_weight_entry(
+    WeightEntry self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_choice_status(ChoiceStatus self, SseSerializer serializer);
@@ -453,6 +503,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_weight_entry(
+    List<WeightEntry> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_weight_point(
+    List<WeightPoint> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_load_config(LoadConfig self, SseSerializer serializer);
 
   @protected
@@ -466,6 +528,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_opt_box_autoadd_u_8(int? self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_opt_box_autoadd_weight_entry(
+    WeightEntry? self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_plan_item(PlanItem self, SseSerializer serializer);
@@ -505,6 +573,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_week_summary(WeekSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_weight_entry(WeightEntry self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_weight_point(WeightPoint self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_weight_trend(WeightTrend self, SseSerializer serializer);
 
   @protected
   void sse_encode_bool(bool self, SseSerializer serializer);

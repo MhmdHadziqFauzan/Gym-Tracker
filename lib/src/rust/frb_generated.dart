@@ -74,7 +74,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -365576628;
+  int get rustContentHash => 1280745698;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -134,6 +134,8 @@ abstract class RustLibApi extends BaseApi {
     required List<SessionRecord> sessions,
     required List<SetRecord> sets,
   });
+
+  WeightTrend crateApiStatsWeightTrend({required List<WeightEntry> entries});
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -517,6 +519,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     argNames: ["sessions", "sets"],
   );
 
+  @override
+  WeightTrend crateApiStatsWeightTrend({required List<WeightEntry> entries}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          final serializer = SseSerializer(generalizedFrbRustBinding);
+          sse_encode_list_weight_entry(entries, serializer);
+          return pdeCallFfi(generalizedFrbRustBinding, serializer, funcId: 14)!;
+        },
+        codec: SseCodec(
+          decodeSuccessData: sse_decode_weight_trend,
+          decodeErrorData: sse_decode_date_error,
+        ),
+        constMeta: kCrateApiStatsWeightTrendConstMeta,
+        argValues: [entries],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStatsWeightTrendConstMeta =>
+      const TaskConstMeta(debugName: "weight_trend", argNames: ["entries"]);
+
   @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -588,6 +613,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int dco_decode_box_autoadd_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  WeightEntry dco_decode_box_autoadd_weight_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_weight_entry(raw);
   }
 
   @protected
@@ -767,6 +798,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<WeightEntry> dco_decode_list_weight_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_weight_entry).toList();
+  }
+
+  @protected
+  List<WeightPoint> dco_decode_list_weight_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_weight_point).toList();
+  }
+
+  @protected
   LoadConfig dco_decode_load_config(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -801,6 +844,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int? dco_decode_opt_box_autoadd_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw == null ? null : dco_decode_box_autoadd_u_8(raw);
+  }
+
+  @protected
+  WeightEntry? dco_decode_opt_box_autoadd_weight_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_weight_entry(raw);
   }
 
   @protected
@@ -957,6 +1006,49 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WeightEntry dco_decode_weight_entry(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return WeightEntry(
+      date: dco_decode_String(arr[0]),
+      weightKg: dco_decode_f_64(arr[1]),
+    );
+  }
+
+  @protected
+  WeightPoint dco_decode_weight_point(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return WeightPoint(
+      date: dco_decode_String(arr[0]),
+      weightKg: dco_decode_f_64(arr[1]),
+      averageKg: dco_decode_f_64(arr[2]),
+    );
+  }
+
+  @protected
+  WeightTrend dco_decode_weight_trend(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 8)
+      throw Exception('unexpected arr length: expect 8 but see ${arr.length}');
+    return WeightTrend(
+      points: dco_decode_list_weight_point(arr[0]),
+      latest: dco_decode_opt_box_autoadd_weight_entry(arr[1]),
+      changeFromPreviousKg: dco_decode_opt_box_autoadd_f_64(arr[2]),
+      change7DKg: dco_decode_opt_box_autoadd_f_64(arr[3]),
+      changeTotalKg: dco_decode_opt_box_autoadd_f_64(arr[4]),
+      average7DKg: dco_decode_opt_box_autoadd_f_64(arr[5]),
+      minKg: dco_decode_opt_box_autoadd_f_64(arr[6]),
+      maxKg: dco_decode_opt_box_autoadd_f_64(arr[7]),
+    );
+  }
+
+  @protected
   String sse_decode_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_list_prim_u_8_strict(deserializer);
@@ -1035,6 +1127,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   int sse_decode_box_autoadd_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_8(deserializer));
+  }
+
+  @protected
+  WeightEntry sse_decode_box_autoadd_weight_entry(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_weight_entry(deserializer));
   }
 
   @protected
@@ -1277,6 +1377,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<WeightEntry> sse_decode_list_weight_entry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <WeightEntry>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_weight_entry(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<WeightPoint> sse_decode_list_weight_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <WeightPoint>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_weight_point(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   LoadConfig sse_decode_load_config(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_loadType = sse_decode_load_type(deserializer);
@@ -1324,6 +1448,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
     if (sse_decode_bool(deserializer)) {
       return (sse_decode_box_autoadd_u_8(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  WeightEntry? sse_decode_opt_box_autoadd_weight_entry(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_weight_entry(deserializer));
     } else {
       return null;
     }
@@ -1481,6 +1618,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  WeightEntry sse_decode_weight_entry(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_date = sse_decode_String(deserializer);
+    var var_weightKg = sse_decode_f_64(deserializer);
+    return WeightEntry(date: var_date, weightKg: var_weightKg);
+  }
+
+  @protected
+  WeightPoint sse_decode_weight_point(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_date = sse_decode_String(deserializer);
+    var var_weightKg = sse_decode_f_64(deserializer);
+    var var_averageKg = sse_decode_f_64(deserializer);
+    return WeightPoint(
+      date: var_date,
+      weightKg: var_weightKg,
+      averageKg: var_averageKg,
+    );
+  }
+
+  @protected
+  WeightTrend sse_decode_weight_trend(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_points = sse_decode_list_weight_point(deserializer);
+    var var_latest = sse_decode_opt_box_autoadd_weight_entry(deserializer);
+    var var_changeFromPreviousKg = sse_decode_opt_box_autoadd_f_64(
+      deserializer,
+    );
+    var var_change7DKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_changeTotalKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_average7DKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_minKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    var var_maxKg = sse_decode_opt_box_autoadd_f_64(deserializer);
+    return WeightTrend(
+      points: var_points,
+      latest: var_latest,
+      changeFromPreviousKg: var_changeFromPreviousKg,
+      change7DKg: var_change7DKg,
+      changeTotalKg: var_changeTotalKg,
+      average7DKg: var_average7DKg,
+      minKg: var_minKg,
+      maxKg: var_maxKg,
+    );
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
@@ -1554,6 +1737,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_8(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_weight_entry(
+    WeightEntry self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_weight_entry(self, serializer);
   }
 
   @protected
@@ -1773,6 +1965,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_weight_entry(
+    List<WeightEntry> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_weight_entry(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_weight_point(
+    List<WeightPoint> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_weight_point(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_load_config(LoadConfig self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_load_type(self.loadType, serializer);
@@ -1813,6 +2029,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_bool(self != null, serializer);
     if (self != null) {
       sse_encode_box_autoadd_u_8(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_weight_entry(
+    WeightEntry? self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_weight_entry(self, serializer);
     }
   }
 
@@ -1932,6 +2161,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.weekStart, serializer);
     sse_encode_u_32(self.sessionCount, serializer);
     sse_encode_f_64(self.volumeKg, serializer);
+  }
+
+  @protected
+  void sse_encode_weight_entry(WeightEntry self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.date, serializer);
+    sse_encode_f_64(self.weightKg, serializer);
+  }
+
+  @protected
+  void sse_encode_weight_point(WeightPoint self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.date, serializer);
+    sse_encode_f_64(self.weightKg, serializer);
+    sse_encode_f_64(self.averageKg, serializer);
+  }
+
+  @protected
+  void sse_encode_weight_trend(WeightTrend self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_weight_point(self.points, serializer);
+    sse_encode_opt_box_autoadd_weight_entry(self.latest, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.changeFromPreviousKg, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.change7DKg, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.changeTotalKg, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.average7DKg, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.minKg, serializer);
+    sse_encode_opt_box_autoadd_f_64(self.maxKg, serializer);
   }
 
   @protected
