@@ -180,6 +180,11 @@ void main() {
     await tester.tapAt(const Offset(200, 40));
     await tester.pumpAndSettle();
 
+    // The best values come from the Rust core, outside the fake clock.
+    await tester.runAsync(
+      () => Future<void>.delayed(const Duration(milliseconds: 100)),
+    );
+    await tester.pumpAndSettle();
     // Heavier than ever: saving celebrates and still logs the sets.
     await tester.tap(find.bySemanticsLabel(RegExp('^Increase')).first);
     await tester.pumpAndSettle();

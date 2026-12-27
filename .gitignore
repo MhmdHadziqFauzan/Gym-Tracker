@@ -58,3 +58,4 @@ tools/*/node_modules/
 _Source.Data/foto_alat/
 # Internal working notes for Claude Code sessions (kept local, owner's choice 2026-12-23)
 _Source.Data/Memory/
+tools/firestore-rules/out.log

@@ -63,4 +63,12 @@ jobs:
           distribution: temurin
           java-version: 21
       - run: npm ci
-      - run: npx --yes firebase-tools@16 emulators:exec --only firestore --project demo-gym-tracker --config ../../firebase.json "node --test"
+      - run: npm install --global firebase-tools@16
+      - name: npm test
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee out.log || {
+            # Shown on the run page, so the reason is visible without the log.
+            echo "::error::$(grep -v 'GrpcConnection\|^false for' out.log | tail -25 | sed ':a;N;$!ba;s/\n/%0A/g')"
+            exit 1
+          }

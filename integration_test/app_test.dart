@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymtracker/app/widgets/swipe_to_confirm.dart';
+import 'package:gymtracker/data/backup_repository.dart';
 import 'package:gymtracker/main.dart' as app;
 import 'package:integration_test/integration_test.dart';
 import 'package:material_ui/material_ui.dart';
@@ -54,5 +55,21 @@ void main() {
     await until(find.text('History'));
     await tester.tap(find.text('History'));
     await until(find.text('kg volume'));
+
+    // A backup brings the sets back after they are gone.
+    final db = FirebaseFirestore.instance;
+    final backup = BackupRepository(db);
+    final json = await backup.export(uid, DateTime.now());
+    for (final d in sets.docs) {
+      await d.reference.delete();
+    }
+    final (_, checked) = await backup.check(json);
+    backup.import(uid, checked);
+    await db.waitForPendingWrites();
+    final restored = await db.collection('users/$uid/sets').get();
+    expect(
+      {for (final d in restored.docs) d.id: d.data()},
+      {for (final d in sets.docs) d.id: d.data()},
+    );
   });
 }

@@ -108,16 +108,19 @@ class _Section extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            children: [
-              Expanded(
-                child: Text(
-                  title,
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-              ?trailing,
-            ],
+          SizedBox(
+            width: double.infinity,
+            // The control moves below the title when text is large.
+            child: Wrap(
+              alignment: WrapAlignment.spaceBetween,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                Text(title, style: Theme.of(context).textTheme.titleLarge),
+                ?trailing,
+              ],
+            ),
           ),
           const SizedBox(height: 14),
           child,
