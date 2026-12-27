@@ -114,7 +114,7 @@ pub fn compare_sessions(current: &[SetRecord], previous: &[SetRecord]) -> Sessio
         .collect();
     let previous_volume = volume(previous);
     let change_percent =
-        (previous_volume > 0.0).then(|| (volume_kg / previous_volume - 1.0) * 100.0);
+        (previous_volume > 0.0).then_some((volume_kg / previous_volume - 1.0) * 100.0);
     let message = match (heavier_codes.len(), change_percent) {
         (0, Some(c)) if c >= 1.0 => "More total work than last time.".to_owned(),
         (0, Some(c)) if c <= -1.0 => "Lighter than last time. Showing up still counts.".to_owned(),
