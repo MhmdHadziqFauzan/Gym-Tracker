@@ -36,6 +36,78 @@ void main() {
 
   ProgramDay day(String id) => seed.days.firstWhere((d) => d.dayId == id);
 
+  group('added exercises ("Add exercise", 2026-12-24)', () {
+    test('session extras keep the order they were added in', () {
+      final s = SessionInfo.fromJson('2026-12-25', {
+        'date': '2026-12-25',
+        'extras': {
+          '048': {
+            'sets': 3,
+            'repsMin': 10,
+            'repsMax': 15,
+            'restSeconds': 60,
+            'addedAt': 2000,
+          },
+          '037': {
+            'sets': 3,
+            'repsMin': 10,
+            'repsMax': 12,
+            'restSeconds': 60,
+            'addedAt': 1000,
+          },
+        },
+      });
+      expect(s.extras.map((e) => e.exerciseCode), ['037', '048']);
+      expect(s.extras.last.targetLabel, '3 x 10-15');
+      expect(SessionInfo.fromJson('x', {'date': '2026-12-25'}).extras, isEmpty);
+    });
+
+    test('the plan runs the program first, then the extras', () {
+      const extra = ProgramExercise(
+        exerciseCode: '048',
+        sets: 3,
+        repsMin: 10,
+        repsMax: 15,
+        restSeconds: 60,
+      );
+      const twice = ProgramExercise(
+        exerciseCode: '003',
+        sets: 3,
+        repsMin: 8,
+        repsMax: 12,
+        restSeconds: 120,
+      );
+      final plan = effectivePlan(day('fri'), const {}, const [extra, twice]);
+      expect(plan.map((p) => p.code), [
+        '003',
+        '007',
+        '035',
+        '017',
+        '018',
+        '048',
+      ]);
+      expect(plan.last.isExtra, isTrue);
+      expect(plan.first.isExtra, isFalse);
+      // The added exercise and the program's are no longer offered.
+      final offered = [
+        for (final (_, list) in addableExercises(catalog, plan))
+          for (final x in list) x.code,
+      ];
+      expect(offered, isNot(contains('048')));
+      expect(offered, isNot(contains('003')));
+      expect(offered, isNot(contains('061'))); // cardio
+      expect(offered, contains('070'));
+    });
+
+    test('an added exercise takes its program target, else a default', () {
+      final ex = catalog.exerciseByCode;
+      expect(extraTarget(ex('070')!, seed.days).targetLabel, '3 x 12');
+      expect(extraTarget(ex('048')!, seed.days).targetLabel, '3 x 10-15');
+      expect(extraTarget(ex('057')!, seed.days).restSeconds, 120); // compound
+      expect(extraTarget(ex('021')!, seed.days).sets, 3);
+    });
+  });
+
   group('day types (owner, 2026-12-24)', () {
     test('program days map to Full Body / Push / Pull with variants', () {
       final kinds = {for (final d in seed.days) d.dayId: (d.kind, d.variant)};
@@ -44,6 +116,7 @@ void main() {
       expect(kinds['wed'], (DayKind.pull, 'A'));
       expect(kinds['thu'], (DayKind.push, 'B'));
       expect(kinds['fri'], (DayKind.pull, 'B'));
+      expect(kinds['leg'], (DayKind.leg, ''));
       // Optional cardio and rest are not offered in the day picker.
       expect(kinds['sat']!.$1, isNull);
       expect(kinds['sun']!.$1, isNull);
@@ -54,6 +127,7 @@ void main() {
       expect(program.pick(DayKind.push, 'B')!.dayId, 'thu');
       expect(program.pick(DayKind.pull, 'A')!.dayId, 'wed');
       expect(program.pick(DayKind.fullBody, '')!.dayId, 'mon');
+      expect(program.pick(DayKind.leg, '')!.dayId, 'leg');
       // Unknown variant: the first day of that type.
       expect(program.pick(DayKind.push, 'C')!.dayId, 'tue');
     });
@@ -70,7 +144,7 @@ void main() {
     });
   });
 
-  group('Ganti Variasi', () {
+  group('Switch variation', () {
     test('a swap replaces the code and keeps the program target', () {
       final fri = day('fri');
       final plan = effectivePlan(fri, {'003': '002'});

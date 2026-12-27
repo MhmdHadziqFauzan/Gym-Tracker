@@ -6,8 +6,11 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/login_screen.dart';
+import '../features/body_weight/body_weight_screen.dart';
 import '../features/catalog/catalog_screen.dart';
 import '../features/catalog/equipment_detail_screen.dart';
+import '../features/history/history_screen.dart';
+import '../features/history/session_detail_screen.dart';
 import '../features/session/session_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/today/today_screen.dart';
@@ -20,6 +23,9 @@ abstract final class Routes {
   static const catalog = '/catalog';
   static const session = '/session';
   static const settings = '/settings';
+  static const history = '/history';
+  static const bodyWeight = '/weight';
+  static String historyDetail(String sessionId) => '$history/$sessionId';
   static String equipment(String id) => '/catalog/$id';
 }
 
@@ -38,7 +44,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       final private =
           location.startsWith(Routes.today) ||
           location.startsWith(Routes.session) ||
-          location.startsWith(Routes.settings);
+          location.startsWith(Routes.settings) ||
+          location.startsWith(Routes.history) ||
+          location.startsWith(Routes.bodyWeight);
       if (!signedIn && private) return Routes.login;
       if (signedIn && location == Routes.login) return Routes.today;
       return null;
@@ -57,6 +65,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: Routes.settings,
         builder: (context, state) => const SettingsScreen(),
       ),
+      GoRoute(
+        path: '${Routes.history}/:sessionId',
+        builder: (context, state) =>
+            SessionDetailScreen(sessionId: state.pathParameters['sessionId']!),
+      ),
       ShellRoute(
         builder: (context, state, child) =>
             HomeShell(location: state.matchedLocation, child: child),
@@ -64,6 +77,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: Routes.today,
             builder: (context, state) => const TodayScreen(),
+          ),
+          GoRoute(
+            path: Routes.history,
+            builder: (context, state) => const HistoryScreen(),
+          ),
+          GoRoute(
+            path: Routes.bodyWeight,
+            builder: (context, state) => const BodyWeightScreen(),
           ),
           GoRoute(
             path: Routes.catalog,

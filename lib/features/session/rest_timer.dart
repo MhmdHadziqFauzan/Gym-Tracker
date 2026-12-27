@@ -175,7 +175,7 @@ class _Banner extends StatelessWidget {
 
     return Semantics(
       liveRegion: done,
-      label: done ? 'Istirahat selesai' : 'Istirahat, sisa $clock',
+      label: done ? 'Rest over' : 'Resting, $clock left',
       child: Container(
         margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
         padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
@@ -206,7 +206,7 @@ class _Banner extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    done ? 'Istirahat selesai!' : 'Istirahat $clock',
+                    done ? 'Rest over!' : 'Rest $clock',
                     style: text.titleMedium?.copyWith(
                       color: done ? AppColors.onPrimary : null,
                       fontWeight: FontWeight.w800,
@@ -214,7 +214,7 @@ class _Banner extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    'Berikutnya: ${state.next}',
+                    'Next: ${state.next}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(
@@ -226,11 +226,10 @@ class _Banner extends StatelessWidget {
                 ],
               ),
             ),
-            if (!done)
-              TextButton(onPressed: onAdd, child: const Text('+30 dtk')),
+            if (!done) TextButton(onPressed: onAdd, child: const Text('+30 s')),
             IconButton(
               onPressed: onStop,
-              tooltip: done ? 'Tutup' : 'Lewati istirahat',
+              tooltip: done ? 'Close' : 'Skip rest',
               icon: Icon(
                 done ? Icons.close_rounded : Icons.skip_next_rounded,
                 color: done ? AppColors.onPrimary : AppColors.onSurfaceVariant,

@@ -1,4 +1,9 @@
+import 'dart:async';
+
+import 'package:gymtracker/data/body_weight_repository.dart';
 import 'package:gymtracker/data/session_repository.dart';
+import 'package:gymtracker/domain/body_weight.dart';
+import 'package:gymtracker/domain/program.dart';
 import 'package:gymtracker/domain/session.dart';
 
 /// Records writes instead of sending them to Firestore.
@@ -73,6 +78,21 @@ class FakeSessionRepository implements SessionRepository {
   void setSwap(String uid, String sessionId, String from, String? to) =>
       to == null ? swaps.remove(from) : swaps[from] = to;
 
+  /// Added exercises in the order they were added ("Tambah latihan").
+  final extras = <String, ProgramExercise>{};
+
+  @override
+  void addExtra(
+    String uid,
+    String sessionId,
+    ProgramExercise target,
+    DateTime now,
+  ) => extras[target.exerciseCode] = target;
+
+  @override
+  void removeExtra(String uid, String sessionId, String code) =>
+      extras.remove(code);
+
   @override
   void deleteExercise(
     String uid, {
@@ -83,6 +103,36 @@ class FakeSessionRepository implements SessionRepository {
     deleted.add(exerciseCode);
     logged.remove(exerciseCode);
   }
+
+  /// Sessions, sets and cardio the history screens read.
+  List<SessionInfo> sessions = const [];
+  List<LoggedSet> sets = const [];
+  List<CardioEntry> cardioEntries = const [];
+
+  @override
+  Stream<SessionInfo?> watchSession(String uid, String sessionId) =>
+      Stream.value(sessions.where((s) => s.id == sessionId).firstOrNull);
+
+  @override
+  Stream<List<LoggedSet>> watchSessionSets(String uid, String sessionId) =>
+      Stream.value([
+        for (final s in sets)
+          if (s.sessionId == sessionId) s,
+      ]);
+
+  @override
+  Stream<List<CardioEntry>> watchSessionCardio(String uid, String sessionId) =>
+      Stream.value([
+        for (final c in cardioEntries)
+          if (c.sessionId == sessionId) c,
+      ]);
+
+  @override
+  Stream<List<CardioEntry>> watchCardioSince(String uid, String date) =>
+      Stream.value([
+        for (final c in cardioEntries)
+          if (c.date.compareTo(date) >= 0) c,
+      ]);
 
   @override
   Stream<Set<String>> watchCardioCodes(String uid, String sessionId) =>
@@ -113,9 +163,50 @@ class FakeSessionRepository implements SessionRepository {
 
   @override
   Stream<List<SessionInfo>> watchRecentSessions(String uid, {int limit = 14}) =>
-      Stream.value(const []);
+      Stream.value(sessions.take(limit).toList());
 
   @override
   Stream<List<LoggedSet>> watchSetsSince(String uid, String date) =>
-      Stream.value(const []);
+      Stream.value([
+        for (final s in sets)
+          if (s.date.compareTo(date) >= 0) s,
+      ]);
+}
+
+/// Keeps body-weight entries in memory, newest first.
+class FakeBodyWeightRepository implements BodyWeightRepository {
+  FakeBodyWeightRepository([List<BodyWeightEntry> entries = const []])
+    : entries = [...entries];
+
+  final List<BodyWeightEntry> entries;
+
+  /// Makes [watch] fail, like a missing index or a rules error.
+  bool failWatch = false;
+  final _changes = StreamController<List<BodyWeightEntry>>.broadcast();
+
+  List<BodyWeightEntry> get _sorted =>
+      [...entries]..sort((a, b) => b.date.compareTo(a.date));
+
+  @override
+  Stream<List<BodyWeightEntry>> watch(String uid, {int limit = 180}) async* {
+    if (failWatch) throw StateError('failed-precondition');
+    yield _sorted;
+    yield* _changes.stream;
+  }
+
+  @override
+  void save(String uid, String date, double weightKg) {
+    entries
+      ..removeWhere((e) => e.date == date)
+      ..add(
+        BodyWeightEntry(date: date, weightKg: BodyWeightEntry.round(weightKg)),
+      );
+    _changes.add(_sorted);
+  }
+
+  @override
+  void delete(String uid, String date) {
+    entries.removeWhere((e) => e.date == date);
+    _changes.add(_sorted);
+  }
 }

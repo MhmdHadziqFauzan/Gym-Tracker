@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../domain/program.dart';
 import '../domain/session.dart';
 
 /// Sessions, sets and cardio under `users/{uid}` (spec 5.2). Every write is
@@ -20,6 +21,9 @@ class SessionRepository {
 
   CollectionReference<Map<String, dynamic>> _sets(String uid) =>
       _user(uid).collection('sets');
+
+  CollectionReference<Map<String, dynamic>> _cardio(String uid) =>
+      _user(uid).collection('cardio');
 
   /// Newest first.
   Stream<List<SessionInfo>> watchRecentSessions(String uid, {int limit = 14}) =>
@@ -41,6 +45,48 @@ class SessionRepository {
       .map(
         (q) => [for (final d in q.docs) LoggedSet.fromJson(_plain(d.data()))],
       );
+
+  /// One session document, `null` once it is gone (reset).
+  Stream<SessionInfo?> watchSession(String uid, String sessionId) =>
+      _sessions(uid)
+          .doc(sessionId)
+          .snapshots()
+          .map(
+            (d) =>
+                d.exists ? SessionInfo.fromJson(d.id, _plain(d.data()!)) : null,
+          );
+
+  /// Sets of one session, in the order they were done.
+  Stream<List<LoggedSet>> watchSessionSets(String uid, String sessionId) =>
+      _sets(uid)
+          .where('sessionId', isEqualTo: sessionId)
+          .snapshots()
+          .map(
+            (q) =>
+                [for (final d in q.docs) LoggedSet.fromJson(_plain(d.data()))]
+                  ..sort(_byTime),
+          );
+
+  /// Cardio of one session.
+  Stream<List<CardioEntry>> watchSessionCardio(String uid, String sessionId) =>
+      _cardio(uid)
+          .where('sessionId', isEqualTo: sessionId)
+          .snapshots()
+          .map((q) => [for (final d in q.docs) CardioEntry.fromJson(d.data())]);
+
+  /// Every cardio entry on or after [date] (`YYYY-MM-DD`).
+  Stream<List<CardioEntry>> watchCardioSince(String uid, String date) =>
+      _cardio(uid)
+          .where('date', isGreaterThanOrEqualTo: date)
+          .snapshots()
+          .map((q) => [for (final d in q.docs) CardioEntry.fromJson(d.data())]);
+
+  static int _byTime(LoggedSet a, LoggedSet b) {
+    final at = a.performedAt, bt = b.performedAt;
+    if (at != null && bt != null && at != bt) return at.compareTo(bt);
+    final code = a.exerciseCode.compareTo(b.exerciseCode);
+    return code != 0 ? code : a.setNumber.compareTo(b.setNumber);
+  }
 
   /// Treadmill / cardio codes logged in [sessionId].
   Stream<Set<String>> watchCardioCodes(String uid, String sessionId) =>
@@ -100,6 +146,7 @@ class SessionRepository {
         'finishedAt': null,
         'skipped': <String>[],
         'swaps': <String, String>{},
+        'extras': <String, Object?>{},
         'note': null,
       }),
     );
@@ -149,6 +196,33 @@ class SessionRepository {
       _sessions(uid)
           .doc(sessionId)
           .update({'swaps.$from': to ?? FieldValue.delete()}),
+    );
+  }
+
+  /// Adds an exercise to this session only ("Tambah latihan", owner
+  /// 2026-12-24). [now] keeps the order in which exercises were added.
+  void addExtra(
+    String uid,
+    String sessionId,
+    ProgramExercise target,
+    DateTime now,
+  ) {
+    unawaited(
+      _sessions(uid).doc(sessionId).update({
+        'extras.${target.exerciseCode}': {
+          ...target.toJson()..remove('exerciseCode'),
+          'addedAt': now.millisecondsSinceEpoch,
+        },
+      }),
+    );
+  }
+
+  /// Takes an added exercise out of the session again.
+  void removeExtra(String uid, String sessionId, String code) {
+    unawaited(
+      _sessions(uid)
+          .doc(sessionId)
+          .update({'extras.$code': FieldValue.delete()}),
     );
   }
 

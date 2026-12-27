@@ -56,13 +56,11 @@ class UserRepository {
       final changes = seedMigration(snapshot.data()!, seeded, seed);
       if (changes.isEmpty) return;
       final batch = _db.batch()..update(userDoc, changes);
-      for (final MapEntry(key: dayId, value: added) in programAdditions(
-        seeded,
-        seed,
-      ).entries) {
-        batch.update(userDoc.collection('program_days').doc(dayId), {
-          'exercises': FieldValue.arrayUnion(added),
-        });
+      for (final day in programResets(seeded, seed)) {
+        batch.set(
+          userDoc.collection('program_days').doc(day.dayId),
+          day.toFirestore(),
+        );
       }
       unawaited(batch.commit());
       return;
@@ -113,28 +111,16 @@ class UserRepository {
     return changes;
   }
 
-  /// Exercises a newer seed added to a program day, per day id, for a user
-  /// seeded with [from]. They are appended to the day (arrayUnion).
+  /// Program days a newer seed rewrites whole, for a user seeded with
+  /// [from]. Safe while the program cannot be edited in the app (M5).
+  ///
+  /// v5 (2026-12-24, owner: app in English): every day, for the English
+  /// titles and notes. It also covers v4 (Full Body with 7 exercises and the
+  /// new Leg Day) and v3 (Leg Curl, now on Leg Day).
   @visibleForTesting
-  static Map<String, List<Map<String, dynamic>>> programAdditions(
-    int from,
-    ProgramSeed seed,
-  ) {
-    final added = <String, List<Map<String, dynamic>>>{};
-    // v3 (2026-12-24): Seated Leg Curl in Full Body (owner).
-    if (from < 3) {
-      for (final day in seed.days) {
-        for (final e in day.exercises) {
-          if (_addedInV3.contains(e.exerciseCode)) {
-            (added[day.dayId] ??= []).add(e.toJson());
-          }
-        }
-      }
-    }
-    return added;
-  }
-
-  static const _addedInV3 = {'070'};
+  static List<ProgramDay> programResets(int from, ProgramSeed seed) => [
+    if (from < 5) ...seed.days,
+  ];
 
   static const _dumbbellsV1 = [
     2.0, 4.0, 6.0, 8.0, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5, 25.0, //

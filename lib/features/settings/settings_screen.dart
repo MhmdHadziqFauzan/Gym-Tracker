@@ -25,15 +25,15 @@ class SettingsScreen extends ConsumerWidget {
     }
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Pengaturan')),
+      appBar: AppBar(title: const Text('Settings')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 32),
         children: [
-          Text('Waktu istirahat', style: text.titleLarge),
+          Text('Rest time', style: text.titleLarge),
           const SizedBox(height: 4),
           Text(
-            'Lama timer istirahat setelah tiap set. Timer tetap berjalan saat '
-            'layar mati dan memberi notifikasi saat habis.',
+            'How long the rest timer runs after each set. It keeps running when '
+            'the screen is off and notifies you when time is up.',
             style: text.bodyMedium?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 14),
@@ -43,12 +43,12 @@ class SettingsScreen extends ConsumerWidget {
             children: [
               for (final s in UserSettings.restChoices)
                 ChoiceChip(
-                  label: Text('$s dtk'),
+                  label: Text('$s s'),
                   selected: rest == s,
                   onSelected: settings == null ? null : (_) => save(s),
                 ),
               ChoiceChip(
-                label: const Text('Ikuti program'),
+                label: const Text('Follow program'),
                 selected: settings != null && rest == null,
                 onSelected: settings == null ? null : (_) => save(null),
               ),
@@ -57,8 +57,8 @@ class SettingsScreen extends ConsumerWidget {
           const SizedBox(height: 8),
           Text(
             rest == null
-                ? 'Ikuti program: compound 120 dtk, isolasi 60 dtk, core 45 dtk.'
-                : 'Semua gerakan memakai $rest detik.',
+                ? 'Follow program: compound 120 s, isolation 60 s, core 45 s.'
+                : 'Every exercise uses $rest seconds.',
             style: text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 32),
@@ -66,13 +66,13 @@ class SettingsScreen extends ConsumerWidget {
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.person_outline_rounded),
-            title: Text(name == null || name.isEmpty ? 'Akun' : name),
-            subtitle: const Text('Program lengkap & backup menyusul (M5)'),
+            title: Text(name == null || name.isEmpty ? 'Account' : name),
+            subtitle: const Text('Full program & backup coming in M5'),
           ),
           ListTile(
             contentPadding: EdgeInsets.zero,
             leading: const Icon(Icons.logout_rounded, color: AppColors.error),
-            title: const Text('Keluar'),
+            title: const Text('Sign out'),
             onTap: () => ref.read(authRepositoryProvider).signOut(),
           ),
         ],

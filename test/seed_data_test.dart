@@ -67,7 +67,7 @@ void main() {
     late ProgramSeed seed;
     setUpAll(() async => seed = await repo.loadProgram());
 
-    test('has every weekday in order', () {
+    test('has every weekday in order, then Leg Day', () {
       expect(seed.days.map((d) => d.dayId), [
         'mon',
         'tue',
@@ -76,23 +76,41 @@ void main() {
         'fri',
         'sat',
         'sun',
+        'leg',
       ]);
-      expect(seed.days.map((d) => d.weekday), [1, 2, 3, 4, 5, 6, 7]);
+      expect(seed.days.map((d) => d.weekday), [1, 2, 3, 4, 5, 6, 7, 8]);
     });
 
-    test('Monday is Full Body starting with leg press', () {
+    test('Full Body works the whole body in 7 light exercises', () {
       final mon = seed.days.first;
       expect(mon.title, 'Full Body');
+      expect(mon.kind, DayKind.fullBody);
       expect(mon.exercises.first.exerciseCode, '064');
-      expect(mon.exercises.first.targetLabel, '3 x 12');
+      expect(mon.exercises.first.targetLabel, '2 x 12');
       expect(mon.exercises.first.restSeconds, 120); // upper bound of 90-120
       expect(mon.treadmill!.exerciseCode, '062');
       expect(mon.treadmill!.minutes, 20);
-      // Whole body; the leg curl only on this leg-focused day (owner).
+      // Legs, chest, back, shoulders, biceps, triceps, abs (owner).
       expect(mon.exercises.map((e) => e.exerciseCode), [
-        '064', '022', '001', '011', '021', '070', //
+        '064', '022', '001', '011', '017', '013', '021', //
       ]);
-      for (final day in seed.days.skip(1)) {
+    });
+
+    test('Leg Day is light and the only day with the leg curl', () {
+      final leg = seed.days.last;
+      expect(leg.dayId, 'leg');
+      expect(leg.title, 'Leg Day');
+      expect(leg.kind, DayKind.leg);
+      expect(leg.variant, '');
+      expect(leg.exercises.map((e) => e.targetLabel), [
+        '3 x 12', '2 x 10', '3 x 12', '2 x 15', //
+      ]);
+      expect(leg.exercises.map((e) => e.exerciseCode), [
+        '064', '058', '070', '068', //
+      ]);
+      expect(leg.treadmill!.exerciseCode, '062');
+      expect(leg.treadmill!.minutes, 15);
+      for (final day in seed.days.where((d) => d.dayId != 'leg')) {
         expect(
           day.exercises.map((e) => e.exerciseCode),
           isNot(contains('070')),
@@ -105,13 +123,13 @@ void main() {
       final oneArmRow = fri.exercises.firstWhere(
         (e) => e.exerciseCode == '007',
       );
-      expect(oneArmRow.targetLabel, '3 x 10 per sisi');
+      expect(oneArmRow.targetLabel, '3 x 10 per side');
       final wed = seed.days.firstWhere((d) => d.dayId == 'wed');
       expect(wed.exercises.first.targetLabel, '3 x 10-12');
     });
 
     test('Sunday is a rest day', () {
-      expect(seed.days.last.isRestDay, isTrue);
+      expect(seed.days[6].isRestDay, isTrue);
       expect(seed.days[5].isRestDay, isFalse); // Saturday: optional walk
     });
 
@@ -132,8 +150,8 @@ void main() {
 
     const v1Dumbbells = [2, 4, 6, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25];
 
-    test('v2 dumbbell rack is 2,5-30 kg (owner, 2026-12-23)', () {
-      expect(seed.seedVersion, 3);
+    test('v2 dumbbell rack is 2.5-30 kg (owner, 2026-12-23)', () {
+      expect(seed.seedVersion, 5);
       expect(seed.defaultSettings['dumbbellWeightsKg'], [
         2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, //
       ]);
@@ -148,7 +166,7 @@ void main() {
         1,
         seed,
       );
-      expect(changes['seedVersion'], 3);
+      expect(changes['seedVersion'], 5);
       expect(
         changes['settings.dumbbellWeightsKg'],
         seed.defaultSettings['dumbbellWeightsKg'],
@@ -165,20 +183,32 @@ void main() {
         1,
         seed,
       );
-      expect(changes, {'seedVersion': 3});
+      expect(changes, {'seedVersion': 5});
     });
 
     test('an up-to-date user needs nothing', () {
-      expect(UserRepository.seedMigration({}, 3, seed), isEmpty);
-      expect(UserRepository.programAdditions(3, seed), isEmpty);
+      expect(UserRepository.seedMigration({}, 5, seed), isEmpty);
+      expect(UserRepository.programResets(5, seed), isEmpty);
     });
 
-    test('v3 appends the leg curl to Full Body only', () {
-      final added = UserRepository.programAdditions(2, seed);
-      expect(added.keys, ['mon']);
-      expect(added['mon']!.single['exerciseCode'], '070');
-      expect(added['mon']!.single['sets'], 2);
-      expect(UserRepository.seedMigration({}, 2, seed), {'seedVersion': 3});
-    });
+    test(
+      'v5 rewrites every day (English titles, Leg Day, 7-exercise Full Body)',
+      () {
+        for (final from in [1, 2, 3, 4]) {
+          final days = UserRepository.programResets(from, seed);
+          expect(days.map((d) => d.dayId), seed.days.map((d) => d.dayId));
+          expect(days.map((d) => d.dayId), containsAll(['mon', 'leg', 'sat']));
+          expect(
+            days.firstWhere((d) => d.dayId == 'mon').exercises,
+            hasLength(7),
+          );
+          expect(
+            days.firstWhere((d) => d.dayId == 'sat').title,
+            'Cardio (optional)',
+          );
+        }
+        expect(UserRepository.seedMigration({}, 4, seed), {'seedVersion': 5});
+      },
+    );
   });
 }

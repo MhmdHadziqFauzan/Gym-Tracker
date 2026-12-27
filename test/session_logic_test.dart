@@ -96,12 +96,12 @@ void main() {
   });
 
   group('format', () {
-    test('Indonesian numbers', () {
-      expect(formatNumber(42.5), '42,5');
+    test('English numbers', () {
+      expect(formatNumber(42.5), '42.5');
       expect(formatNumber(40), '40');
-      expect(formatNumber(4250), '4.250');
-      expect(formatNumber(1234567.25), '1.234.567,25');
-      expect(formatKg(12.5), '12,5 kg');
+      expect(formatNumber(4250), '4,250');
+      expect(formatNumber(1234567.25), '1,234,567.25');
+      expect(formatKg(12.5), '12.5 kg');
       expect(parseNumber('42,5'), 42.5);
       expect(parseNumber('42.5'), 42.5);
       expect(parseNumber('x'), isNull);
@@ -111,8 +111,16 @@ void main() {
       expect(formatIsoDate(DateTime(2026, 1, 5)), '2026-01-05');
       expect(parseIsoDate('2026-12-25'), DateTime(2026, 12, 25));
       expect(mondayOf(DateTime(2026, 12, 27, 18)), DateTime(2026, 12, 21));
-      expect(formatDayMonth(DateTime(2026, 12, 23)), '23 Desember');
-      expect(weekdayShort(1), 'Sen');
+      expect(formatDayMonth(DateTime(2026, 12, 23)), 'December 23');
+      expect(weekdayShort(1), 'Mon');
+      expect(formatShortDate(DateTime(2026, 12, 24)), 'Thu, Dec 24');
+      expect(
+        formatLongDate(DateTime(2026, 12, 24)),
+        'Thursday, December 24, 2026',
+      );
+      expect(formatTime(DateTime(2026, 12, 24, 8, 5)), '08:05');
+      expect(plural(1, 'set'), '1 set');
+      expect(plural(3, 'set'), '3 sets');
     });
   });
 

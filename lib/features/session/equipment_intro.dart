@@ -126,7 +126,7 @@ class _EquipmentIntroState extends State<EquipmentIntro>
                   child: Center(
                     child: IconButton(
                       onPressed: widget.onBack,
-                      tooltip: 'Kembali ke daftar alat',
+                      tooltip: 'Back to machine list',
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                   ),

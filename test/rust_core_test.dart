@@ -107,6 +107,22 @@ void main() {
     });
   });
 
+  test('weight trend crosses the bridge', () {
+    final trend = weightTrend(
+      entries: const [
+        WeightEntry(date: '2026-12-24', weightKg: 73),
+        WeightEntry(date: '2026-12-17', weightKg: 74),
+      ],
+    );
+    expect(trend.latest?.date, '2026-12-24');
+    expect(trend.change7DKg, closeTo(-1, 1e-9));
+    expect(trend.points.map((p) => p.date), ['2026-12-17', '2026-12-24']);
+    expect(
+      () => weightTrend(entries: const [WeightEntry(date: 'x', weightKg: 1)]),
+      throwsA(isA<DateError>()),
+    );
+  });
+
   group('backup', () {
     Map<String, Object?> backup() => {
       'format': 'gym-tracker-backup',

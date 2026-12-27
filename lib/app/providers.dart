@@ -5,15 +5,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 
 import '../data/auth_repository.dart';
+import '../data/body_weight_repository.dart';
 import '../data/seed_repository.dart';
 import '../data/session_repository.dart';
 import '../data/user_repository.dart';
+import '../domain/body_weight.dart';
 import '../domain/catalog.dart';
 import '../domain/format.dart';
 import '../domain/program.dart';
 import '../domain/session.dart';
 import '../src/rust/api/model.dart' as core;
 import '../src/rust/api/session.dart' as picker;
+import '../src/rust/api/stats.dart' as stats;
 
 final seedRepositoryProvider = Provider<SeedRepository>(
   (ref) => SeedRepository(rootBundle),
@@ -147,6 +150,103 @@ final daySuggestionProvider = Provider<core.DaySuggestion>((ref) {
         if (s.date.compareTo(today) < 0)
           if (s.kind case final kind?)
             core.DayPick(dayType: kind.coreType, variant: s.variant),
+    ],
+  );
+});
+
+// ------------------------------------------------------------ history (M4)
+
+/// How many sessions the history list shows; "Muat lebih banyak" adds a page.
+class HistoryLimit extends Notifier<int> {
+  static const page = 30;
+
+  @override
+  int build() => page;
+
+  void more() => state += page;
+}
+
+final historyLimitProvider = NotifierProvider<HistoryLimit, int>(
+  HistoryLimit.new,
+);
+
+/// Sessions for the history list, newest first.
+final historySessionsProvider = StreamProvider<List<SessionInfo>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref
+      .watch(sessionRepositoryProvider)
+      .watchRecentSessions(uid, limit: ref.watch(historyLimitProvider));
+});
+
+/// Oldest date in the history list: sets and cardio are loaded from there.
+final _historySinceProvider = Provider<String?>((ref) {
+  final sessions = ref.watch(historySessionsProvider).value ?? const [];
+  return sessions.isEmpty ? null : sessions.last.date;
+});
+
+final historySetsProvider = StreamProvider<List<LoggedSet>>((ref) {
+  final uid = ref.watch(uidProvider);
+  final since = ref.watch(_historySinceProvider);
+  if (uid == null || since == null) return Stream.value(const []);
+  return ref.watch(sessionRepositoryProvider).watchSetsSince(uid, since);
+});
+
+final historyCardioProvider = StreamProvider<List<CardioEntry>>((ref) {
+  final uid = ref.watch(uidProvider);
+  final since = ref.watch(_historySinceProvider);
+  if (uid == null || since == null) return Stream.value(const []);
+  return ref.watch(sessionRepositoryProvider).watchCardioSince(uid, since);
+});
+
+/// One session for the detail screen; `null` when it does not exist.
+final sessionByIdProvider = StreamProvider.family<SessionInfo?, String>((
+  ref,
+  id,
+) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(null);
+  return ref.watch(sessionRepositoryProvider).watchSession(uid, id);
+});
+
+final sessionSetsProvider = StreamProvider.family<List<LoggedSet>, String>((
+  ref,
+  id,
+) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(sessionRepositoryProvider).watchSessionSets(uid, id);
+});
+
+final sessionCardioProvider = StreamProvider.family<List<CardioEntry>, String>((
+  ref,
+  id,
+) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(sessionRepositoryProvider).watchSessionCardio(uid, id);
+});
+
+// -------------------------------------------------------- body weight (M4)
+
+final bodyWeightRepositoryProvider = Provider<BodyWeightRepository>(
+  (ref) => BodyWeightRepository(FirebaseFirestore.instance),
+);
+
+/// Body-weight entries, newest first.
+final bodyWeightProvider = StreamProvider<List<BodyWeightEntry>>((ref) {
+  final uid = ref.watch(uidProvider);
+  if (uid == null) return Stream.value(const []);
+  return ref.watch(bodyWeightRepositoryProvider).watch(uid);
+});
+
+/// Trend of [bodyWeightProvider], computed in Rust (spec 6).
+final weightTrendProvider = Provider<core.WeightTrend>((ref) {
+  final entries = ref.watch(bodyWeightProvider).value ?? const [];
+  return stats.weightTrend(
+    entries: [
+      for (final e in entries)
+        core.WeightEntry(date: e.date, weightKg: e.weightKg),
     ],
   );
 });

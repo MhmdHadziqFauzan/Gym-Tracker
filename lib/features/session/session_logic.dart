@@ -14,30 +14,101 @@ import '../../src/rust/api/progression.dart' as progression;
 /// One exercise of the day after "Ganti Variasi": [code] is done instead of
 /// the program's [programCode], with the program's target.
 class PlanEntry {
-  const PlanEntry({required this.programCode, required this.target})
-    : code = programCode;
+  const PlanEntry({
+    required this.programCode,
+    required this.target,
+    this.isExtra = false,
+  }) : code = programCode;
 
   const PlanEntry.swapped({
     required this.programCode,
     required this.code,
     required this.target,
+    this.isExtra = false,
   });
 
   final String programCode;
   final String code;
   final ProgramExercise target;
 
+  /// Added during the session ("Tambah latihan"), not in the program.
+  final bool isExtra;
+
   bool get isSwapped => code != programCode;
 }
 
-/// The day's lifting exercises in program order, with this session's swaps.
-List<PlanEntry> effectivePlan(ProgramDay day, Map<String, String> swaps) => [
-  for (final e in day.exercises)
-    if (swaps[e.exerciseCode] case final to? when to != e.exerciseCode)
-      PlanEntry.swapped(programCode: e.exerciseCode, code: to, target: e)
-    else
-      PlanEntry(programCode: e.exerciseCode, target: e),
-];
+/// The day's lifting exercises in program order, then the exercises added
+/// during the session, with this session's swaps.
+List<PlanEntry> effectivePlan(
+  ProgramDay day,
+  Map<String, String> swaps, [
+  List<ProgramExercise> extras = const [],
+]) {
+  final inProgram = {for (final e in day.exercises) e.exerciseCode};
+  PlanEntry entry(ProgramExercise e, {required bool isExtra}) =>
+      switch (swaps[e.exerciseCode]) {
+        final to? when to != e.exerciseCode => PlanEntry.swapped(
+          programCode: e.exerciseCode,
+          code: to,
+          target: e,
+          isExtra: isExtra,
+        ),
+        _ => PlanEntry(
+          programCode: e.exerciseCode,
+          target: e,
+          isExtra: isExtra,
+        ),
+      };
+  return [
+    for (final e in day.exercises) entry(e, isExtra: false),
+    for (final e in extras)
+      if (!inProgram.contains(e.exerciseCode)) entry(e, isExtra: true),
+  ];
+}
+
+/// Target for an exercise added during the session: its target in the
+/// program when another day has it (e.g. 037 from Pull A), otherwise a
+/// default per kind (rest as spec 3: compound 120, isolation 60, core 45).
+ProgramExercise extraTarget(Exercise exercise, Iterable<ProgramDay> days) {
+  for (final day in days) {
+    for (final e in day.exercises) {
+      if (e.exerciseCode == exercise.code) return e;
+    }
+  }
+  final (repsMin, repsMax, rest) = switch (exercise.kind) {
+    ExerciseKind.compound => (8, 12, 120),
+    ExerciseKind.isolation => (10, 15, 60),
+    ExerciseKind.core || ExerciseKind.cardio => (12, 15, 45),
+  };
+  return ProgramExercise(
+    exerciseCode: exercise.code,
+    sets: 3,
+    repsMin: repsMin,
+    repsMax: repsMax,
+    restSeconds: rest,
+  );
+}
+
+/// Exercises that can be added to the session: everything in the catalog
+/// that is not cardio and not in the plan yet, grouped per equipment in
+/// catalog order.
+List<(Equipment, List<Exercise>)> addableExercises(
+  Catalog catalog,
+  List<PlanEntry> plan,
+) {
+  final taken = {
+    for (final p in plan) ...[p.code, p.programCode],
+  };
+  return [
+    for (final eq in catalog.equipment)
+      if ([
+            for (final x in catalog.exercisesOf(eq.id))
+              if (x.kind != ExerciseKind.cardio && !taken.contains(x.code)) x,
+          ]
+          case final list when list.isNotEmpty)
+        (eq, list),
+  ];
+}
 
 /// Other variations on the same equipment for "Ganti Variasi": the
 /// equipment's exercises that are not cardio and not already in the plan.
@@ -150,9 +221,9 @@ Prefill prefill({
 
 /// Short text for the suggestion chip.
 String suggestionTitle(core.Suggestion suggestion) => switch (suggestion) {
-  core.Suggestion_NoData() => 'Gerakan baru: mulai ringan',
-  core.Suggestion_Hold(:final weightKg) => 'Tahan di ${formatKg(weightKg)}',
-  core.Suggestion_Increase(:final toKg) => 'Naik ke ${formatKg(toKg)}',
+  core.Suggestion_NoData() => 'New exercise: start light',
+  core.Suggestion_Hold(:final weightKg) => 'Stay at ${formatKg(weightKg)}',
+  core.Suggestion_Increase(:final toKg) => 'Go up to ${formatKg(toKg)}',
   core.Suggestion_Deload(:final toKg) => 'Deload: ${formatKg(toKg)}',
 };
 

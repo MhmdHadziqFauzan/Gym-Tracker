@@ -10,11 +10,16 @@ class HomeShell extends StatelessWidget {
   final String location;
   final Widget child;
 
-  static const _tabs = [Routes.today, Routes.catalog];
+  static const _tabs = [
+    Routes.today,
+    Routes.history,
+    Routes.bodyWeight,
+    Routes.catalog,
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final index = location.startsWith(Routes.catalog) ? 1 : 0;
+    final index = _tabs.lastIndexWhere(location.startsWith).clamp(0, 3);
     return Scaffold(
       body: child,
       bottomNavigationBar: NavigationBar(
@@ -24,12 +29,22 @@ class HomeShell extends StatelessWidget {
           NavigationDestination(
             icon: Icon(Icons.today_outlined),
             selectedIcon: Icon(Icons.today),
-            label: 'Hari Ini',
+            label: 'Today',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.history_rounded),
+            selectedIcon: Icon(Icons.history_rounded),
+            label: 'History',
+          ),
+          NavigationDestination(
+            icon: Icon(Icons.monitor_weight_outlined),
+            selectedIcon: Icon(Icons.monitor_weight),
+            label: 'Weight',
           ),
           NavigationDestination(
             icon: Icon(Icons.fitness_center_outlined),
             selectedIcon: Icon(Icons.fitness_center),
-            label: 'Katalog',
+            label: 'Catalog',
           ),
         ],
       ),

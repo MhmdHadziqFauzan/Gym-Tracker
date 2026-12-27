@@ -44,6 +44,43 @@ class LoggedSet {
   double get volumeKg => (weightKg ?? 0) * (reps ?? 0);
 }
 
+/// A treadmill / cardio entry in `users/{uid}/cardio` (spec 5.2).
+class CardioEntry {
+  const CardioEntry({
+    required this.date,
+    required this.exerciseCode,
+    required this.minutes,
+    this.sessionId,
+    this.incline,
+    this.speedKmh,
+    this.distanceKm,
+  });
+
+  factory CardioEntry.fromJson(Map<String, dynamic> json) => CardioEntry(
+    sessionId: json['sessionId'] as String?,
+    date: json['date'] as String,
+    exerciseCode: json['exerciseCode'] as String,
+    minutes: (json['minutes'] as num).toInt(),
+    incline: (json['incline'] as num?)?.toDouble(),
+    speedKmh: (json['speedKmh'] as num?)?.toDouble(),
+    distanceKm: (json['distanceKm'] as num?)?.toDouble(),
+  );
+
+  final String? sessionId;
+
+  /// `YYYY-MM-DD`.
+  final String date;
+  final String exerciseCode;
+  final int minutes;
+  final double? incline;
+  final double? speedKmh;
+  final double? distanceKm;
+
+  /// The distance typed in, or speed x time when only the speed is known.
+  double? get distanceOrEstimateKm =>
+      distanceKm ?? (speedKmh == null ? null : speedKmh! * minutes / 60);
+}
+
 /// A document in `users/{uid}/sessions`. The ID is the date (one session per
 /// day), so a session can be resumed after closing the app.
 class SessionInfo {
@@ -57,6 +94,7 @@ class SessionInfo {
     this.finishedAt,
     this.skipped = const {},
     this.swaps = const {},
+    this.extras = const [],
   });
 
   factory SessionInfo.fromJson(String id, Map<String, dynamic> json) =>
@@ -75,7 +113,23 @@ class SessionInfo {
           for (final e in ((json['swaps'] as Map?) ?? const {}).entries)
             e.key as String: e.value as String,
         },
+        extras: _extrasFromJson(json['extras'] as Map?),
       );
+
+  /// `extras.{code}` = target + `addedAt` (ms), in the order they were added.
+  static List<ProgramExercise> _extrasFromJson(Map? json) {
+    final entries = [
+      for (final e in (json ?? const {}).entries)
+        (
+          ((e.value as Map)['addedAt'] as num?) ?? 0,
+          ProgramExercise.fromJson({
+            ...Map<String, dynamic>.from(e.value as Map),
+            'exerciseCode': e.key as String,
+          }),
+        ),
+    ]..sort((a, b) => a.$1.compareTo(b.$1));
+    return [for (final (_, x) in entries) x];
+  }
 
   final String id;
   final String date;
@@ -96,6 +150,10 @@ class SessionInfo {
   /// Variation swaps for this session only: program code → done instead.
   final Map<String, String> swaps;
 
+  /// Exercises added during this session ("Tambah latihan", owner
+  /// 2026-12-24), done after the program's, in the order they were added.
+  final List<ProgramExercise> extras;
+
   bool get isFinished => finishedAt != null;
 
   DayKind? get kind => DayKind.ofId(dayType) ?? DayKind.ofTitle(title);
@@ -104,9 +162,7 @@ class SessionInfo {
   String get variant {
     final k = kind;
     final parts = title.trim().split(RegExp(r'\s+'));
-    return k == null || k == DayKind.fullBody || parts.length < 2
-        ? ''
-        : parts.last;
+    return k == null || !k.hasVariants || parts.length < 2 ? '' : parts.last;
   }
 }
 
@@ -135,6 +191,45 @@ class SessionReport {
       for (final session in sessions)
         SessionReport(session, bySession[session.id] ?? const []),
     ];
+  }
+}
+
+/// One session of the history list: its sets report and its treadmill.
+class HistoryEntry {
+  HistoryEntry(this.report, this.cardio);
+
+  final SessionReport report;
+  final List<CardioEntry> cardio;
+
+  SessionInfo get session => report.session;
+
+  int get cardioMinutes => cardio.fold(0, (sum, c) => sum + c.minutes);
+
+  /// From start to finish, `null` while unfinished.
+  int? get durationMinutes {
+    final start = session.startedAt, end = session.finishedAt;
+    if (start == null || end == null) return null;
+    return end.difference(start).inMinutes;
+  }
+
+  /// Sessions with nothing logged (opened and closed, or reset) stay out.
+  bool get hasContent =>
+      report.setCount > 0 || cardio.isNotEmpty || session.isFinished;
+
+  /// Entries for [sessions] (newest first) with content.
+  static List<HistoryEntry> build(
+    List<SessionInfo> sessions,
+    List<LoggedSet> sets,
+    List<CardioEntry> cardio,
+  ) {
+    final cardioBySession = <String, List<CardioEntry>>{};
+    for (final c in cardio) {
+      if (c.sessionId case final id?) (cardioBySession[id] ??= []).add(c);
+    }
+    return [
+      for (final report in SessionReport.build(sessions, sets))
+        HistoryEntry(report, cardioBySession[report.session.id] ?? const []),
+    ].where((e) => e.hasContent).toList();
   }
 }
 

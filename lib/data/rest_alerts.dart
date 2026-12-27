@@ -33,8 +33,8 @@ class LocalRestAlerts implements RestAlerts {
 
   static const _done = AndroidNotificationDetails(
     'rest_done',
-    'Istirahat selesai',
-    channelDescription: 'Pemberitahuan saat waktu istirahat habis',
+    'Rest over',
+    channelDescription: 'Alerts when your rest time is up',
     importance: Importance.high,
     priority: Priority.high,
     category: AndroidNotificationCategory.alarm,
@@ -71,14 +71,14 @@ class LocalRestAlerts implements RestAlerts {
       final remaining = endsAt.difference(DateTime.now());
       await _plugin.show(
         id: _countdownId,
-        title: 'Istirahat',
-        body: 'Berikutnya: $next',
+        title: 'Rest',
+        body: 'Next: $next',
         notificationDetails: NotificationDetails(
           // Silent countdown in the shade, gone when the rest is over.
           android: AndroidNotificationDetails(
             'rest_countdown',
-            'Timer istirahat',
-            channelDescription: 'Hitung mundur istirahat antar set',
+            'Rest timer',
+            channelDescription: 'Rest countdown between sets',
             importance: Importance.low,
             priority: Priority.low,
             playSound: false,
@@ -99,8 +99,8 @@ class LocalRestAlerts implements RestAlerts {
       final exact = await android?.canScheduleExactNotifications() ?? false;
       await _plugin.zonedSchedule(
         id: _doneId,
-        title: 'Istirahat selesai',
-        body: 'Waktunya lanjut: $next',
+        title: 'Rest over',
+        body: 'Time to go: $next',
         scheduledDate: tz.TZDateTime.from(endsAt, tz.UTC),
         notificationDetails: const NotificationDetails(android: _done),
         androidScheduleMode: exact

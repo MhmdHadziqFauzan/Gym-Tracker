@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../domain/catalog.dart';
+import '../../domain/format.dart';
 
 /// Equipment detail: front view of the machine in the header (shared-element
 /// transition from the grid), then every exercise with its illustration.
@@ -22,7 +23,7 @@ class EquipmentDetailScreen extends ConsumerWidget {
         appBar: AppBar(),
         body: Center(
           child: Text(
-            catalog == null ? 'Memuat...' : 'Alat $equipmentId tidak ada.',
+            catalog == null ? 'Loading...' : 'Machine $equipmentId not found.',
           ),
         ),
       );
@@ -55,7 +56,7 @@ class EquipmentDetailScreen extends ConsumerWidget {
         children: [
           Text(
             '${equipment.id} · ${equipment.loadType.label} · '
-            '${exercises.length} gerakan',
+            '${plural(exercises.length, 'exercise')}',
             style: text.bodyMedium?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 12),

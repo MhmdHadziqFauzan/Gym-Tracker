@@ -20,6 +20,7 @@ import '../../domain/program.dart';
 import '../../domain/session.dart';
 import '../../src/rust/api/model.dart' as core;
 import '../../src/rust/api/session.dart' as picker;
+import 'add_exercise_sheet.dart';
 import 'equipment_intro.dart';
 import 'exercise_stage.dart';
 import 'rest_timer.dart';
@@ -56,6 +57,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   final _skipLocal = <String, bool>{};
   final _swapLocal = <String, String?>{};
 
+  /// Added exercises; `null` = taken out again.
+  final _extrasLocal = <String, ProgramExercise?>{};
+
   String? get _uid => ref.read(uidProvider);
   String get _sessionId => ref.read(todaySessionIdProvider);
 
@@ -69,6 +73,19 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     }
     return swaps;
   }
+
+  List<ProgramExercise> _extras(SessionInfo? session) => [
+    for (final e in session?.extras ?? const <ProgramExercise>[])
+      if (!_extrasLocal.containsKey(e.exerciseCode) ||
+          _extrasLocal[e.exerciseCode] != null)
+        e,
+    for (final e in _extrasLocal.values)
+      if (e != null &&
+          !(session?.extras ?? const <ProgramExercise>[]).any(
+            (x) => x.exerciseCode == e.exerciseCode,
+          ))
+        e,
+  ];
 
   Set<String> _skipped(SessionInfo? session) {
     final skipped = {...?session?.skipped};
@@ -112,12 +129,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     if (openAfter > 0) {
       ref
           .read(restTimerProvider.notifier)
-          .start(_restFor(item.target), next: 'alat berikutnya');
+          .start(_restFor(item.target), next: 'next machine');
     }
     _snack(
-      '${item.exercise.name} tersimpan (${sets.length} set)',
+      '${item.exercise.name} saved (${plural(sets.length, 'set')})',
       action: SnackBarAction(
-        label: 'BATALKAN',
+        label: 'UNDO',
         onPressed: () =>
             _undo(item, [for (var i = 1; i <= sets.length; i++) i]),
       ),
@@ -153,11 +170,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         if (s.exerciseCode == code) s.setNumber,
     ];
     final ok = await _ask(
-      title: 'Batalkan ${item.exercise.name}?',
+      title: 'Undo ${item.exercise.name}?',
       body:
-          '${logged.isEmpty ? item.target.sets : logged.length} set yang '
-          'tercatat hari ini dihapus, lalu gerakan ini bisa diulang.',
-      yes: 'Batalkan catatan',
+          'The ${plural(logged.isEmpty ? item.target.sets : logged.length, 'set')} '
+          'logged today are deleted, so you can do this exercise again.',
+      yes: 'Undo log',
     );
     if (!ok) return;
     // Every possible set number, so nothing is left behind.
@@ -178,11 +195,66 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     });
   }
 
+  /// "Tambah latihan" (owner, 2026-12-24): any lifting exercise from the
+  /// catalog, for this session only. Its equipment opens right away.
+  Future<void> _addExercise(Catalog catalog, List<PlanEntry> plan) async {
+    final exercise = await showAddExerciseSheet(
+      context,
+      groups: addableExercises(catalog, plan),
+    );
+    final uid = _uid;
+    if (exercise == null || uid == null || !mounted) return;
+    final target = extraTarget(
+      exercise,
+      ref.read(programProvider).value?.days ?? const [],
+    );
+    ref
+        .read(sessionRepositoryProvider)
+        .addExtra(uid, _sessionId, target, ref.read(clockProvider)());
+    HapticFeedback.selectionClick();
+    setState(() {
+      _extrasLocal[exercise.code] = target;
+      _equipmentId = exercise.equipmentId;
+    });
+    _snack('${exercise.name} added (${target.targetLabel})');
+  }
+
+  /// "Lewati" on an added exercise takes it out of the session instead of
+  /// counting it as skipped.
+  void _removeExtra(StageExercise item) {
+    final uid = _uid;
+    if (uid == null) return;
+    final target = item.entry.target;
+    ref
+        .read(sessionRepositoryProvider)
+        .removeExtra(uid, _sessionId, target.exerciseCode);
+    setState(() {
+      _extrasLocal[target.exerciseCode] = null;
+      _equipmentId = null;
+    });
+    _snack(
+      '${item.exercise.name} removed from session',
+      action: SnackBarAction(
+        label: 'UNDO',
+        onPressed: () {
+          ref
+              .read(sessionRepositoryProvider)
+              .addExtra(uid, _sessionId, target, ref.read(clockProvider)());
+          setState(() {
+            _extrasLocal[target.exerciseCode] = target;
+            _equipmentId = item.exercise.equipmentId;
+          });
+        },
+      ),
+    );
+  }
+
   void _skip(StageExercise item) {
+    if (item.entry.isExtra) return _removeExtra(item);
     _setSkipped([item.exercise.code], skipped: true);
     _snack(
-      '${item.exercise.name} dilewati',
-      action: SnackBarAction(label: 'BATALKAN', onPressed: () => _unskip(item)),
+      '${item.exercise.name} skipped',
+      action: SnackBarAction(label: 'UNDO', onPressed: () => _unskip(item)),
     );
   }
 
@@ -213,11 +285,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   /// Skips every open exercise (owner, 2026-12-24: "lompat ke treadmill").
   Future<void> _jumpToCardio(List<String> open) async {
     final ok = await _ask(
-      title: 'Langsung ke treadmill?',
+      title: 'Go straight to the treadmill?',
       body:
-          '${open.length} gerakan yang belum dikerjakan ditandai dilewati. '
-          'Set yang sudah dicatat tetap tersimpan.',
-      yes: 'Ke treadmill',
+          '${plural(open.length, 'exercise')} not done yet will be marked skipped. '
+          'Sets you already logged stay saved.',
+      yes: 'To treadmill',
     );
     if (!ok) return;
     _setSkipped(open, skipped: true);
@@ -227,12 +299,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   Future<void> _confirmFinish(List<String> open) async {
     final ok = await _ask(
-      title: 'Selesaikan sesi?',
+      title: 'Finish session?',
       body: open.isEmpty
-          ? 'Sesi hari ini ditandai selesai.'
-          : '${open.length} gerakan yang belum dicatat ditandai dilewati. '
-                'Set yang sudah dicatat tetap tersimpan.',
-      yes: 'Selesaikan',
+          ? 'Today\'s session will be marked done.'
+          : '${plural(open.length, 'exercise')} not logged yet will be marked skipped. '
+                'Sets you already logged stay saved.',
+      yes: 'Finish',
     );
     if (!ok) return;
     _setSkipped(open, skipped: true);
@@ -273,7 +345,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Kembali'),
+            child: const Text('Back'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -313,7 +385,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
-    final plan = effectivePlan(day, _swaps(session));
+    final plan = effectivePlan(day, _swaps(session), _extras(session));
     final done = _done();
     final skipped = _skipped(session);
     final choices = picker.sessionChoices(
@@ -398,6 +470,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         onClose: _close,
         onFinish: () => _confirmFinish(open),
         onCardio: day.treadmill == null ? null : () => _jumpToCardio(open),
+        onAdd: () => _addExercise(catalog, plan),
       ),
       _Stage.equipment => ExerciseStage(
         key: ValueKey('equipment-${current!.equipmentId}'),
@@ -420,7 +493,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         key: const ValueKey('cardio'),
         plan: day.treadmill!,
         catalog: catalog,
-        onDone: (minutes, incline, speed) {
+        // After the last exercise: room for one more (owner, 2026-12-24).
+        onAddExercise: plan.isEmpty ? null : () => _addExercise(catalog, plan),
+        onDone: (code, minutes, incline, speed) {
           final uid = _uid;
           if (uid != null) {
             ref
@@ -429,7 +504,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   uid,
                   sessionId: _sessionId,
                   date: _sessionId,
-                  exerciseCode: day.treadmill!.exerciseCode,
+                  exerciseCode: code,
                   minutes: minutes,
                   incline: incline,
                   speedKmh: speed,
@@ -520,10 +595,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   contentPadding: EdgeInsets.zero,
                   title: Text('${item.exercise.code} · ${item.exercise.name}'),
                   subtitle: Text(switch (item.status) {
-                    core.ChoiceStatus.done => 'Selesai',
-                    core.ChoiceStatus.skipped => 'Dilewati',
-                    core.ChoiceStatus.locked => 'Nanti',
-                    _ => 'Belum dikerjakan',
+                    core.ChoiceStatus.done => 'Done',
+                    core.ChoiceStatus.skipped => 'Skipped',
+                    core.ChoiceStatus.locked => 'Later',
+                    _ => 'Not done yet',
                   }),
                   trailing: switch (item.status) {
                     core.ChoiceStatus.done => TextButton(
@@ -531,14 +606,14 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                         Navigator.pop(context);
                         _reopen(item);
                       },
-                      child: const Text('Batalkan'),
+                      child: const Text('Undo'),
                     ),
                     core.ChoiceStatus.skipped => TextButton(
                       onPressed: () {
                         Navigator.pop(context);
                         _unskip(item);
                       },
-                      child: const Text('Kerjakan lagi'),
+                      child: const Text('Do it again'),
                     ),
                     _ => null,
                   },
@@ -583,7 +658,7 @@ class _SessionHeader extends StatelessWidget {
         children: [
           IconButton(
             onPressed: onClose,
-            tooltip: 'Tutup',
+            tooltip: 'Close',
             icon: const Icon(Icons.close_rounded),
           ),
           if (kind != null) ...[
@@ -597,8 +672,8 @@ class _SessionHeader extends StatelessWidget {
                 Text(day.title, style: text.titleLarge),
                 Text(
                   day.treadmill != null
-                      ? '$doneCount dari $total langkah'
-                      : '$doneCount dari $total gerakan',
+                      ? '$doneCount of $total steps'
+                      : '$doneCount of $total exercises',
                   style: text.bodySmall?.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -736,12 +811,12 @@ class _StartSliderState extends State<_StartSlider> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 2),
-          child: Text('Mulai dari alat mana?', style: text.headlineSmall),
+          child: Text('Which machine first?', style: text.headlineSmall),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Geser kartu. Alat dipakai orang? Pilih opsi lain.',
+            'Swipe the cards. Machine taken? Pick another one.',
             style: text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant),
           ),
         ),
@@ -800,7 +875,7 @@ class _StartSliderState extends State<_StartSlider> {
                   : () => _pick(current),
               icon: const Icon(Icons.play_arrow_rounded, size: 26),
               label: Text(
-                locked ? 'Kerjakan nanti' : 'Mulai di $currentName',
+                locked ? 'Do it later' : 'Start at $currentName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -812,7 +887,7 @@ class _StartSliderState extends State<_StartSlider> {
           child: Center(
             child: TextButton(
               onPressed: widget.onShowAll,
-              child: const Text('Lihat semua alat'),
+              child: const Text('See all machines'),
             ),
           ),
         ),
@@ -875,14 +950,14 @@ class _StartCard extends StatelessWidget {
             children: [
               switch (choice.status) {
                 core.ChoiceStatus.recommended => const Tag.primary(
-                  'MULAI DI SINI',
+                  'START HERE',
                   icon: Icons.star_rounded,
                 ),
                 core.ChoiceStatus.locked => const Tag(
-                  'NANTI',
+                  'LATER',
                   icon: Icons.lock_rounded,
                 ),
-                _ => const Tag('BISA JUGA', icon: Icons.check_rounded),
+                _ => const Tag('ALSO OK', icon: Icons.check_rounded),
               },
               Expanded(
                 child: Padding(
@@ -909,7 +984,7 @@ class _StartCard extends StatelessWidget {
                 ),
               if (locked)
                 Text(
-                  'Isolasi: setelah gerakan compound',
+                  'Isolation: after compound exercises',
                   style: text.labelSmall?.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -923,11 +998,11 @@ class _StartCard extends StatelessWidget {
 }
 
 String _statusLabel(core.ChoiceStatus status) => switch (status) {
-  core.ChoiceStatus.recommended => 'direkomendasikan',
-  core.ChoiceStatus.available => 'tersedia',
-  core.ChoiceStatus.locked => 'terkunci',
-  core.ChoiceStatus.done => 'selesai',
-  core.ChoiceStatus.skipped => 'dilewati',
+  core.ChoiceStatus.recommended => 'recommended',
+  core.ChoiceStatus.available => 'available',
+  core.ChoiceStatus.locked => 'locked',
+  core.ChoiceStatus.done => 'done',
+  core.ChoiceStatus.skipped => 'skipped',
 };
 
 /// Choose the next equipment. The Rust core decides what is allowed.
@@ -942,6 +1017,7 @@ class _Picker extends StatelessWidget {
     required this.onClose,
     required this.onFinish,
     required this.onCardio,
+    required this.onAdd,
   });
 
   final ProgramDay day;
@@ -956,6 +1032,9 @@ class _Picker extends StatelessWidget {
 
   /// Jump straight to the treadmill; `null` without a treadmill step.
   final VoidCallback? onCardio;
+
+  /// "Tambah gerakan": an exercise outside today's program.
+  final VoidCallback onAdd;
 
   @override
   Widget build(BuildContext context) {
@@ -975,11 +1054,11 @@ class _Picker extends StatelessWidget {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('Pilih alat', style: text.headlineSmall),
+              Text('Pick a machine', style: text.headlineSmall),
               const SizedBox(width: 10),
               Expanded(
                 child: Text(
-                  'Alat dipakai orang? Pilih yang lain.',
+                  'Machine taken? Pick another one.',
                   style: text.bodySmall?.copyWith(
                     color: AppColors.onSurfaceVariant,
                   ),
@@ -997,8 +1076,14 @@ class _Picker extends StatelessWidget {
               crossAxisSpacing: 12,
               childAspectRatio: 0.82,
             ),
-            itemCount: choices.equipment.length,
+            itemCount: choices.equipment.length + 1,
             itemBuilder: (context, i) {
+              if (i == choices.equipment.length) {
+                return FadeSlideIn(
+                  index: i,
+                  child: _AddCard(onTap: onAdd),
+                );
+              }
               final choice = choices.equipment[i];
               return FadeSlideIn(
                 index: i,
@@ -1023,7 +1108,7 @@ class _Picker extends StatelessWidget {
               Expanded(
                 child: OutlinedButton(
                   onPressed: onFinish,
-                  child: const Text('Selesaikan'),
+                  child: const Text('Finish'),
                 ),
               ),
               if (onCardio != null) ...[
@@ -1032,7 +1117,7 @@ class _Picker extends StatelessWidget {
                   child: FilledButton.tonalIcon(
                     onPressed: onCardio,
                     icon: const Icon(Icons.directions_walk_rounded),
-                    label: const Text('Ke treadmill'),
+                    label: const Text('To treadmill'),
                   ),
                 ),
               ],
@@ -1131,23 +1216,28 @@ class _EquipmentCard extends StatelessWidget {
               top: 0,
               child: switch (status) {
                 core.ChoiceStatus.recommended => const Tag.primary(
-                  'MULAI DI SINI',
+                  'START HERE',
                   icon: Icons.star_rounded,
                 ),
                 core.ChoiceStatus.locked => const Tag(
-                  'NANTI',
+                  'LATER',
                   icon: Icons.lock_rounded,
                 ),
                 core.ChoiceStatus.done => const Tag(
-                  'SELESAI',
+                  'DONE',
                   icon: Icons.check_rounded,
                 ),
                 core.ChoiceStatus.skipped => const Tag(
-                  'DILEWATI',
+                  'SKIPPED',
                   icon: Icons.redo_rounded,
                 ),
                 core.ChoiceStatus.available => Tag(
-                  '${choice.exercises.where((x) => !_finishedStatus(x.status)).length} GERAKAN',
+                  plural(
+                    choice.exercises
+                        .where((x) => !_finishedStatus(x.status))
+                        .length,
+                    'EXERCISE',
+                  ),
                 ),
               },
             ),
@@ -1159,6 +1249,106 @@ class _EquipmentCard extends StatelessWidget {
 }
 
 /// Treadmill after the weights (spec 3), prefilled from the plan.
+/// Last card of the equipment grid: add an exercise outside the program.
+class _AddCard extends StatelessWidget {
+  const _AddCard({required this.onTap});
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: 'Add exercise',
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
+          color: AppColors.primary.withValues(alpha: 0.05),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(14),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Container(
+                width: 52,
+                height: 52,
+                decoration: const BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: AppColors.primary,
+                ),
+                child: const Icon(
+                  Icons.add_rounded,
+                  size: 30,
+                  color: AppColors.onPrimary,
+                ),
+              ),
+              const SizedBox(height: 12),
+              Text(
+                'Add exercise',
+                textAlign: TextAlign.center,
+                style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 4),
+              Text(
+                'Outside your program, just for today',
+                textAlign: TextAlign.center,
+                style: text.bodySmall?.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Shown before the treadmill once every exercise is handled.
+class _MoreBanner extends StatelessWidget {
+  const _MoreBanner({required this.onAdd});
+
+  final VoidCallback onAdd;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Container(
+      margin: const EdgeInsets.only(top: 4, bottom: 4),
+      padding: const EdgeInsets.fromLTRB(14, 8, 6, 8),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceAlt,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          const Icon(
+            Icons.check_circle_rounded,
+            size: 20,
+            color: AppColors.primary,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'All exercises done. Still got energy?',
+              style: text.bodyMedium,
+            ),
+          ),
+          TextButton.icon(
+            onPressed: onAdd,
+            icon: const Icon(Icons.add_rounded),
+            label: const Text('Add'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CardioStage extends StatefulWidget {
   const _CardioStage({
     super.key,
@@ -1167,19 +1357,26 @@ class _CardioStage extends StatefulWidget {
     required this.onDone,
     required this.onSkip,
     required this.onBack,
+    this.onAddExercise,
   });
 
   final TreadmillPlan plan;
   final Catalog catalog;
-  final void Function(int minutes, double? incline, double? speed) onDone;
+  final void Function(String code, int minutes, double? incline, double? speed)
+  onDone;
   final VoidCallback onSkip;
   final VoidCallback onBack;
+
+  /// "Tambah gerakan" before the treadmill; `null` on a treadmill-only day.
+  final VoidCallback? onAddExercise;
 
   @override
   State<_CardioStage> createState() => _CardioStageState();
 }
 
 class _CardioStageState extends State<_CardioStage> {
+  /// Treadmill variation (M4): Incline / Easy / Interval walk.
+  late String _code = widget.plan.exerciseCode;
   late int _minutes = widget.plan.minutes;
   late double _incline = widget.plan.incline ?? 0;
   late double _speed = widget.plan.speedKmh ?? 3.5;
@@ -1187,13 +1384,19 @@ class _CardioStageState extends State<_CardioStage> {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final exercise = widget.catalog.exerciseByCode(widget.plan.exerciseCode)!;
+    final exercise = widget.catalog.exerciseByCode(_code)!;
     final equipment = widget.catalog.equipmentById(exercise.equipmentId)!;
+    final variations = [
+      for (final e in widget.catalog.exercises)
+        if (e.equipmentId == exercise.equipmentId &&
+            e.kind == ExerciseKind.cardio)
+          e,
+    ];
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     return EquipmentIntro(
       equipment: equipment,
-      subtitle: 'Penutup: kardio',
+      subtitle: 'Finisher: cardio',
       onBack: widget.onBack,
       body: Column(
         children: [
@@ -1202,7 +1405,17 @@ class _CardioStageState extends State<_CardioStage> {
               padding: const EdgeInsets.symmetric(horizontal: 24),
               child: Column(
                 children: [
-                  Expanded(child: SvgPicture.asset(exercise.illustrationAsset)),
+                  if (widget.onAddExercise case final onAdd?)
+                    _MoreBanner(onAdd: onAdd),
+                  Expanded(
+                    child: AnimatedSwitcher(
+                      duration: Motion.normal,
+                      child: SvgPicture.asset(
+                        exercise.illustrationAsset,
+                        key: ValueKey(exercise.code),
+                      ),
+                    ),
+                  ),
                   Tag.primary(exercise.code),
                   const SizedBox(height: 6),
                   Text(exercise.name, style: text.headlineSmall),
@@ -1212,6 +1425,25 @@ class _CardioStageState extends State<_CardioStage> {
                       color: AppColors.onSurfaceVariant,
                     ),
                   ),
+                  if (variations.length > 1) ...[
+                    const SizedBox(height: 10),
+                    Wrap(
+                      spacing: 8,
+                      alignment: WrapAlignment.center,
+                      children: [
+                        for (final v in variations)
+                          ChoiceChip(
+                            label: Text(v.name.split(' / ').first),
+                            selected: v.code == _code,
+                            onSelected: (_) {
+                              HapticFeedback.selectionClick();
+                              setState(() => _code = v.code);
+                            },
+                            visualDensity: VisualDensity.compact,
+                          ),
+                      ],
+                    ),
+                  ],
                   const SizedBox(height: 10),
                 ],
               ),
@@ -1229,8 +1461,8 @@ class _CardioStageState extends State<_CardioStage> {
               children: [
                 ValueStepper(
                   value: '$_minutes',
-                  unit: 'menit',
-                  semanticLabel: 'durasi',
+                  unit: 'min',
+                  semanticLabel: 'duration',
                   onMinus: _minutes > 5
                       ? () => setState(() => _minutes -= 5)
                       : null,
@@ -1256,8 +1488,8 @@ class _CardioStageState extends State<_CardioStage> {
                       child: ValueStepper(
                         large: false,
                         value: formatNumber(_speed),
-                        unit: 'km/jam',
-                        semanticLabel: 'kecepatan',
+                        unit: 'km/h',
+                        semanticLabel: 'speed',
                         onMinus: _speed > 0.5
                             ? () => setState(
                                 () =>
@@ -1271,14 +1503,23 @@ class _CardioStageState extends State<_CardioStage> {
                     ),
                   ],
                 ),
-                const SizedBox(height: 16),
+                const SizedBox(height: 8),
+                Text(
+                  '≈ ${formatNumber(_speed * _minutes / 60, maxDecimals: 1)} km'
+                  ' at this speed',
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+                const SizedBox(height: 12),
                 SwipeToConfirm(
-                  label: 'Geser untuk simpan treadmill',
-                  onConfirmed: () => widget.onDone(_minutes, _incline, _speed),
+                  label: 'Slide to save treadmill',
+                  onConfirmed: () =>
+                      widget.onDone(_code, _minutes, _incline, _speed),
                 ),
                 TextButton(
                   onPressed: widget.onSkip,
-                  child: const Text('Lewati treadmill hari ini'),
+                  child: const Text('Skip treadmill today'),
                 ),
               ],
             ),
@@ -1327,7 +1568,7 @@ class _Summary extends ConsumerWidget {
           const SizedBox(height: 4),
           FadeSlideIn(
             index: 2,
-            child: Text('Latihan selesai!', style: text.displaySmall),
+            child: Text('Workout complete!', style: text.displaySmall),
           ),
           const SizedBox(height: 6),
           FadeSlideIn(
@@ -1346,15 +1587,15 @@ class _Summary extends ConsumerWidget {
               children: [
                 _SummaryStat(
                   value: '${report.exerciseCount}',
-                  label: 'gerakan',
+                  label: 'exercises',
                 ),
-                _SummaryStat(value: '${report.setCount}', label: 'set'),
+                _SummaryStat(value: '${report.setCount}', label: 'sets'),
                 _SummaryStat(
                   value: formatNumber(report.volumeKg.round()),
                   label: 'kg volume',
                 ),
                 if (minutes != null)
-                  _SummaryStat(value: '$minutes', label: 'menit'),
+                  _SummaryStat(value: '$minutes', label: 'minutes'),
               ],
             ),
           ),
@@ -1363,7 +1604,7 @@ class _Summary extends ConsumerWidget {
             FadeSlideIn(
               index: 5,
               child: Text(
-                '$skipped gerakan dilewati',
+                '${plural(skipped, 'exercise')} skipped',
                 style: text.bodyMedium?.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -1377,7 +1618,7 @@ class _Summary extends ConsumerWidget {
               width: double.infinity,
               child: FilledButton(
                 onPressed: onClose,
-                child: const Text('Kembali ke beranda'),
+                child: const Text('Back to home'),
               ),
             ),
           ),

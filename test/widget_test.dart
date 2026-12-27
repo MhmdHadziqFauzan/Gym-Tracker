@@ -28,7 +28,7 @@ void main() {
 
   testWidgets('catalog shows equipment grid', (tester) async {
     await pumpCatalog(tester);
-    expect(find.text('Katalog'), findsOneWidget);
+    expect(find.text('Catalog'), findsOneWidget);
     expect(find.text('Lat Pulldown'), findsOneWidget);
     expect(find.text('E01 · 001-005'), findsOneWidget);
   });
@@ -45,6 +45,6 @@ void main() {
     await pumpCatalog(tester);
     await tester.enterText(find.byType(TextField), 'xyz');
     await tester.pump();
-    expect(find.text('Tidak ada gerakan yang cocok.'), findsOneWidget);
+    expect(find.text('No matching exercises.'), findsOneWidget);
   });
 }

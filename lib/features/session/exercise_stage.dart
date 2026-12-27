@@ -260,26 +260,26 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surfaceAlt,
-        title: const Text('Beban (kg)'),
+        title: const Text('Weight (kg)'),
         content: TextField(
           controller: controller,
           autofocus: true,
           keyboardType: const TextInputType.numberWithOptions(decimal: true),
           decoration: const InputDecoration(
             suffixText: 'kg',
-            helperText: 'Plat boleh dikombinasi, misal 5 + 2,5 = 7,5',
+            helperText: 'Plates can be combined, e.g. 5 + 2.5 = 7.5',
           ),
           onSubmitted: (t) => Navigator.pop(context, parseNumber(t)),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Batal'),
+            child: const Text('Cancel'),
           ),
           TextButton(
             onPressed: () =>
                 Navigator.pop(context, parseNumber(controller.text)),
-            child: const Text('Simpan'),
+            child: const Text('Save'),
           ),
         ],
       ),
@@ -302,10 +302,10 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
             shrinkWrap: true,
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
             children: [
-              Text('Ganti variasi', style: text.titleLarge),
+              Text('Switch variation', style: text.titleLarge),
               const SizedBox(height: 4),
               Text(
-                'Hanya untuk sesi ini. Target set dan reps tetap.',
+                'Only for this session. Target sets and reps stay the same.',
                 style: text.bodySmall?.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -314,7 +314,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
               if (item.entry.isSwapped && program != null)
                 _SwapTile(
                   exercise: program,
-                  label: 'Kembali ke program',
+                  label: 'Back to program',
                   onTap: () => Navigator.pop(context, ''),
                 ),
               for (final x in item.swapOptions)
@@ -338,8 +338,8 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
     return EquipmentIntro(
       equipment: widget.equipment,
       subtitle: count == 1
-          ? '1 gerakan hari ini'
-          : '$count gerakan hari ini · $remaining tersisa',
+          ? '1 exercise today'
+          : '$count exercises today · $remaining left',
       onBack: widget.onBack,
       body: Column(
         children: [
@@ -361,7 +361,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
           Padding(
             padding: const EdgeInsets.only(left: 4, bottom: 8),
             child: Text(
-              'Pilih gerakan',
+              'Pick an exercise',
               style: text.labelLarge?.copyWith(
                 color: AppColors.onSurfaceVariant,
               ),
@@ -481,7 +481,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                           Tag(item.exercise.kind.label.toUpperCase()),
                           if (item.entry.isSwapped) ...[
                             const SizedBox(width: 6),
-                            const Tag('VARIASI', icon: Icons.swap_horiz),
+                            const Tag('VARIATION', icon: Icons.swap_horiz),
                           ],
                         ],
                       ),
@@ -504,7 +504,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                         TextButton.icon(
                           onPressed: () => _chooseSwap(item),
                           icon: const Icon(Icons.swap_horiz, size: 18),
-                          label: const Text('Ganti variasi'),
+                          label: const Text('Switch variation'),
                           style: TextButton.styleFrom(
                             visualDensity: VisualDensity.compact,
                           ),
@@ -585,7 +585,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                 TextButton.icon(
                   onPressed: () => widget.onSkip(item),
                   icon: const Icon(Icons.redo_rounded, size: 18),
-                  label: const Text('Lewati'),
+                  label: const Text('Skip'),
                   style: TextButton.styleFrom(
                     foregroundColor: AppColors.onSurfaceVariant,
                     visualDensity: VisualDensity.compact,
@@ -605,9 +605,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
           ),
           const SizedBox(height: 4),
           Text(
-            inputs == null
-                ? 'Memuat catatan terakhir...'
-                : _lastText(inputs.last),
+            inputs == null ? 'Loading last session...' : _lastText(inputs.last),
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant),
@@ -617,7 +615,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
             ValueStepper(
               value: inputs == null ? '–' : formatNumber(inputs.weightKg),
               unit: 'kg',
-              semanticLabel: 'beban',
+              semanticLabel: 'weight',
               onMinus: inputs == null || inputs.weightKg <= 0
                   ? null
                   : () => setState(
@@ -670,7 +668,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
           ],
           const SizedBox(height: 12),
           SwipeToConfirm(
-            label: 'Geser untuk simpan',
+            label: 'Slide to save',
             enabled: inputs != null && (item?.selectable ?? false),
             onConfirmed: _confirm,
           ),
@@ -690,7 +688,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
           child: _WeightBox(
             label: sets == 2 ? 'SET 1' : 'SET 1–${sets - 1}',
             value: inputs.weightKg,
-            semanticLabel: 'beban set kerja',
+            semanticLabel: 'working set weight',
             onMinus: inputs.weightKg <= 0
                 ? null
                 : () => setState(
@@ -714,10 +712,10 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
         const SizedBox(width: 10),
         Expanded(
           child: _WeightBox(
-            label: 'SET TERAKHIR',
+            label: 'LAST SET',
             value: inputs.lastSetKg,
             highlight: heavier,
-            semanticLabel: 'beban set terakhir',
+            semanticLabel: 'last set weight',
             onMinus: inputs.lastSetKg <= 0
                 ? null
                 : () => setState(
@@ -756,18 +754,18 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
     final reps = target.repsMin == target.repsMax
         ? '${target.repsMin}'
         : '${target.repsMin}–${target.repsMax}';
-    return ['$sets set × $reps reps', ?target.note].join(' ');
+    return ['${plural(sets, 'set')} × $reps reps', ?target.note].join(' ');
   }
 
   String _lastText(List<LoggedSet> last) {
-    if (last.isEmpty) return 'Belum ada catatan. Mulai dari beban ringan.';
+    if (last.isEmpty) return 'No history yet. Start light.';
     final weights = {for (final s in last) s.weightKg ?? 0};
     final weight = weights.length == 1
         ? formatKg(weights.first)
         : '${weights.map(formatNumber).join('/')} kg';
     final reps = last.map((s) => s.reps?.toString() ?? '–').join(', ');
     final date = parseIsoDate(last.first.date);
-    return 'Terakhir ${formatDayMonth(date)}: $weight × $reps';
+    return 'Last time ${formatDayMonth(date)}: $weight × $reps';
   }
 }
 
@@ -845,14 +843,14 @@ class _RirPicker extends StatelessWidget {
         Expanded(
           child: Tooltip(
             message:
-                'Reps in reserve: berapa reps lagi yang sebenarnya masih kuat '
-                'di set terakhir. 0 = sampai gagal. Boleh dikosongkan.',
+                'Reps in reserve: how many more reps you could still have done '
+                'on the last set. 0 = to failure. Optional.',
             triggerMode: TooltipTriggerMode.tap,
             child: Row(
               children: [
                 Flexible(
                   child: Text(
-                    'Sisa tenaga (RIR)',
+                    'Reps in reserve (RIR)',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.labelMedium?.copyWith(
@@ -991,8 +989,8 @@ class _RepsTile extends StatelessWidget {
           Pressable(
             onTap: onToggleDone,
             semanticLabel: done
-                ? 'Set $setNumber selesai'
-                : 'Tandai set $setNumber selesai',
+                ? 'Set $setNumber done'
+                : 'Mark set $setNumber done',
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               child: FittedBox(
@@ -1038,7 +1036,7 @@ class _RepsTile extends StatelessWidget {
                   icon: Icons.remove_rounded,
                   size: 30,
                   onTap: reps > 0 ? () => onChanged(reps - 1) : null,
-                  semanticLabel: 'Kurangi reps set $setNumber',
+                  semanticLabel: 'Decrease reps for set $setNumber',
                 ),
                 AnimatedSwitcher(
                   duration: Motion.fast,
@@ -1055,7 +1053,7 @@ class _RepsTile extends StatelessWidget {
                   icon: Icons.add_rounded,
                   size: 30,
                   onTap: () => onChanged(reps + 1),
-                  semanticLabel: 'Tambah reps set $setNumber',
+                  semanticLabel: 'Increase reps for set $setNumber',
                 ),
               ],
             ),

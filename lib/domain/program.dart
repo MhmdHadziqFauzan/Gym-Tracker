@@ -100,10 +100,13 @@ class ProgramDay {
     ],
   );
 
-  /// `mon`..`sun`.
+  /// `mon`..`sun`, and `leg` for Leg Day.
   final String dayId;
 
-  /// 1 = Senin ... 7 = Minggu (same as [DateTime.weekday]).
+  /// Sort order. 1 = Senin ... 7 = Minggu (same as [DateTime.weekday]) for
+  /// the days of the original weekly plan; 8 for Leg Day, which has no
+  /// weekday (2026-12-24). Since M3 the user picks the day type, so this
+  /// only orders the days.
   final int weekday;
 
   /// Empty for a rest day.
@@ -113,16 +116,15 @@ class ProgramDay {
 
   bool get isRestDay => title.isEmpty && exercises.isEmpty && treadmill == null;
 
-  /// Full Body / Push / Pull, read from the title ("Push A"); `null` for the
-  /// rest and cardio days, which are not offered in the day picker.
+  /// Push / Pull / Leg Day / Full Body, read from the title ("Push A");
+  /// `null` for the rest and cardio days, which are not in the day picker.
   DayKind? get kind => DayKind.ofTitle(title);
 
   /// "A" or "B" for Push and Pull, empty otherwise.
   String get variant {
+    final k = kind;
     final parts = title.trim().split(RegExp(r'\s+'));
-    return kind == null || kind == DayKind.fullBody || parts.length < 2
-        ? ''
-        : parts.last;
+    return k == null || !k.hasVariants || parts.length < 2 ? '' : parts.last;
   }
 
   /// Firestore document body (the document ID is [dayId]).
@@ -137,21 +139,23 @@ class ProgramDay {
       const ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'][weekday - 1];
 
   static String weekdayName(int weekday) => const [
-    'Senin',
-    'Selasa',
-    'Rabu',
-    'Kamis',
-    'Jumat',
-    'Sabtu',
-    'Minggu',
+    'Monday',
+    'Tuesday',
+    'Wednesday',
+    'Thursday',
+    'Friday',
+    'Saturday',
+    'Sunday',
   ][weekday - 1];
 }
 
-/// Training day type, picked by the user each session (owner, 2026-12-24).
+/// Training day type, picked by the user each session (owner, 2026-12-24;
+/// Leg added at the owner's review the same day).
 enum DayKind {
   fullBody('full_body', 'Full Body', 'assets/icons/day_full_body.svg'),
   push('push', 'Push', 'assets/icons/day_push.svg'),
-  pull('pull', 'Pull', 'assets/icons/day_pull.svg');
+  pull('pull', 'Pull', 'assets/icons/day_pull.svg'),
+  leg('leg', 'Leg Day', 'assets/icons/day_leg.svg');
 
   const DayKind(this.id, this.label, this.iconAsset);
 
@@ -160,27 +164,34 @@ enum DayKind {
   final String label;
   final String iconAsset;
 
+  /// Push and Pull come as A and B; Leg Day and Full Body have one day.
+  bool get hasVariants => this == push || this == pull;
+
   core.DayType get coreType => switch (this) {
     fullBody => core.DayType.fullBody,
     push => core.DayType.push,
     pull => core.DayType.pull,
+    leg => core.DayType.leg,
   };
 
   static DayKind ofCore(core.DayType type) => switch (type) {
     core.DayType.fullBody => fullBody,
     core.DayType.push => push,
     core.DayType.pull => pull,
+    core.DayType.leg => leg,
   };
 
   static DayKind? ofId(String? id) =>
       values.where((k) => k.id == id).firstOrNull;
 
-  /// "Full Body", "Push A", "Pull B" → kind; anything else → `null`.
+  /// "Full Body", "Push A", "Pull B", "Leg Day" → kind; anything else →
+  /// `null`.
   static DayKind? ofTitle(String title) {
     final t = title.trim().toLowerCase();
     if (t.startsWith('full body')) return fullBody;
     if (t.startsWith('push')) return push;
     if (t.startsWith('pull')) return pull;
+    if (t.startsWith('leg')) return leg;
     return null;
   }
 }

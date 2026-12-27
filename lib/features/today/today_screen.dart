@@ -39,10 +39,10 @@ class TodayScreen extends ConsumerWidget {
         bottom: false,
         child: program.when(
           loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => _Message('Gagal memuat program.\n$e'),
+          error: (e, _) => _Message('Could not load your program.\n$e'),
           data: (snapshot) {
             if (snapshot == null || snapshot.days.isEmpty || catalog == null) {
-              return const _Message('Menyiapkan program latihan...');
+              return const _Message('Setting up your program...');
             }
             var i = 0;
             return ListView(
@@ -75,7 +75,7 @@ class TodayScreen extends ConsumerWidget {
                 FadeSlideIn(
                   index: i++,
                   child: Text(
-                    'Minggu ini',
+                    'This week',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
@@ -88,7 +88,7 @@ class TodayScreen extends ConsumerWidget {
                 FadeSlideIn(
                   index: i++,
                   child: Text(
-                    'Laporan terakhir',
+                    'Recent workouts',
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                 ),
@@ -101,9 +101,15 @@ class TodayScreen extends ConsumerWidget {
                       padding: const EdgeInsets.only(bottom: 10),
                       child: FadeSlideIn(
                         index: i++,
-                        child: _ReportTile(
-                          report: report,
-                          isToday: report.session.date == formatIsoDate(today),
+                        child: Pressable(
+                          onTap: () => context.push(
+                            Routes.historyDetail(report.session.id),
+                          ),
+                          child: _ReportTile(
+                            report: report,
+                            isToday:
+                                report.session.date == formatIsoDate(today),
+                          ),
                         ),
                       ),
                     ),
@@ -130,7 +136,7 @@ class _Header extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final text = Theme.of(context).textTheme;
-    final shown = (name == null || name!.isEmpty) ? 'Atlet' : name!;
+    final shown = (name == null || name!.isEmpty) ? 'Athlete' : name!;
     return Row(
       children: [
         Container(
@@ -158,7 +164,7 @@ class _Header extends ConsumerWidget {
                   color: AppColors.onSurfaceVariant,
                 ),
               ),
-              Text('Halo, $shown', style: text.headlineSmall),
+              Text('Hi, $shown', style: text.headlineSmall),
             ],
           ),
         ),
@@ -169,8 +175,8 @@ class _Header extends ConsumerWidget {
               ? context.push(Routes.settings)
               : ref.read(authRepositoryProvider).signOut(),
           itemBuilder: (context) => const [
-            PopupMenuItem(value: 'settings', child: Text('Pengaturan')),
-            PopupMenuItem(value: 'logout', child: Text('Keluar')),
+            PopupMenuItem(value: 'settings', child: Text('Settings')),
+            PopupMenuItem(value: 'logout', child: Text('Sign out')),
           ],
         ),
       ],
@@ -293,7 +299,13 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
   DayKind? _kind;
   final _variants = <DayKind, String>{};
 
-  static const _order = [DayKind.push, DayKind.pull, DayKind.fullBody];
+  /// Same order as the suggested rotation (owner, 2026-12-24).
+  static const _order = [
+    DayKind.push,
+    DayKind.pull,
+    DayKind.leg,
+    DayKind.fullBody,
+  ];
 
   @override
   Widget build(BuildContext context) {
@@ -307,12 +319,21 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
     final started = program.byId(session?.dayId ?? '');
     final finished = session?.isFinished ?? false;
     // The day type is fixed once something was logged.
-    final fixed = finished || (session != null && done.isNotEmpty);
+    // A treadmill-only session (M4) has no day type to pick.
+    final cardioOnly =
+        started != null &&
+        started.exercises.isEmpty &&
+        started.treadmill != null;
+    final fixed =
+        finished || (session != null && (done.isNotEmpty || cardioOnly));
+    final cardioDay = program.days
+        .where((d) => d.exercises.isEmpty && d.treadmill != null)
+        .firstOrNull;
 
     String suggestedVariant(DayKind kind) => switch (kind) {
       DayKind.push => suggestion.pushVariant,
       DayKind.pull => suggestion.pullVariant,
-      DayKind.fullBody => '',
+      DayKind.leg || DayKind.fullBody => '',
     };
     String variantOf(DayKind kind) =>
         _variants[kind] ??
@@ -325,7 +346,19 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
         ? null
         : program.pick(kind, variantOf(kind));
 
-    final codes = {for (final e in day?.exercises ?? const []) e.exerciseCode};
+    // The program's exercises plus those added during today's session
+    // ("Tambah latihan").
+    final inProgram = {
+      for (final e in day?.exercises ?? const <ProgramExercise>[])
+        e.exerciseCode,
+    };
+    final exercises = [
+      ...?day?.exercises,
+      if (session != null && session.dayId == day?.dayId)
+        for (final e in session.extras)
+          if (!inProgram.contains(e.exerciseCode)) e,
+    ];
+    final codes = {for (final e in exercises) e.exerciseCode};
     final skipped = session?.skipped ?? const <String>{};
     final treadmill = day?.treadmill;
     // The treadmill is one step of the day too: 5 exercises + 1 treadmill
@@ -344,14 +377,11 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
     final progress = finished
         ? 1.0
         : (total == 0 ? 0.0 : (doneCount + skippedCount) / total);
-    final setCount = (day?.exercises ?? const []).fold(
-      0,
-      (sum, e) => sum + e.sets,
-    );
+    final setCount = exercises.fold(0, (sum, e) => sum + e.sets);
 
     final equipment = <Equipment>[
       for (final id in {
-        for (final e in day?.exercises ?? const <ProgramExercise>[])
+        for (final e in exercises)
           widget.catalog.exerciseByCode(e.exerciseCode)?.equipmentId,
         if (treadmill != null)
           widget.catalog.exerciseByCode(treadmill.exerciseCode)?.equipmentId,
@@ -360,10 +390,10 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
     ];
 
     final label = finished
-        ? 'Lihat ringkasan'
+        ? 'View summary'
         : session != null
-        ? 'Lanjutkan latihan'
-        : 'Mulai latihan';
+        ? 'Continue workout'
+        : 'Start workout';
 
     return Container(
       decoration: BoxDecoration(
@@ -390,9 +420,9 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                       children: [
                         Flexible(
                           child: finished
-                              ? const Tag.primary('SELESAI', icon: Icons.check)
+                              ? const Tag.primary('DONE', icon: Icons.check)
                               : Tag(
-                                  fixed ? 'LATIHAN HARI INI' : 'PILIH LATIHAN',
+                                  fixed ? 'TODAY\'S WORKOUT' : 'PICK A WORKOUT',
                                 ),
                         ),
                         if (session != null) ...[
@@ -411,16 +441,28 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                       child: Row(
                         key: ValueKey(day?.dayId),
                         children: [
-                          if (kind != null) ...[
+                          if (cardioOnly && fixed) ...[
+                            const Icon(
+                              Icons.directions_walk_rounded,
+                              size: 34,
+                              color: AppColors.primary,
+                            ),
+                            const SizedBox(width: 10),
+                          ] else if (kind != null) ...[
                             DayIcon(kind: kind, size: 34),
                             const SizedBox(width: 10),
                           ],
+                          // Long titles ("Cardio (opsional)") shrink to
+                          // fit next to the ring instead of being cut.
                           Flexible(
-                            child: Text(
-                              day?.title ?? '–',
-                              style: text.displaySmall,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              alignment: Alignment.centerLeft,
+                              child: Text(
+                                day?.title ?? '–',
+                                style: text.displaySmall,
+                                maxLines: 1,
+                              ),
                             ),
                           ),
                         ],
@@ -430,10 +472,10 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
                     Text(
                       [
                         if (codes.isNotEmpty)
-                          '${codes.length} gerakan · $setCount set',
-                        if (skippedCount > 0) '$skippedCount dilewati',
+                          '${plural(codes.length, 'exercise')} · ${plural(setCount, 'set')}',
+                        if (skippedCount > 0) '$skippedCount skipped',
                         if (treadmill != null)
-                          'treadmill ${treadmill.minutes} mnt',
+                          'treadmill ${treadmill.minutes} min',
                       ].join(' · '),
                       style: text.bodyMedium?.copyWith(
                         color: AppColors.onSurfaceVariant,
@@ -460,7 +502,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
             Row(
               children: [
                 for (final (i, k) in _order.indexed) ...[
-                  if (i > 0) const SizedBox(width: 8),
+                  if (i > 0) const SizedBox(width: 6),
                   Expanded(
                     child: _DayTypeTile(
                       kind: k,
@@ -479,7 +521,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
               Row(
                 children: [
                   Text(
-                    'Varian',
+                    'Variant',
                     style: text.labelMedium?.copyWith(
                       color: AppColors.onSurfaceVariant,
                     ),
@@ -548,7 +590,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
           SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: day == null || kind == null
+              onPressed: day == null || (kind == null && !cardioOnly)
                   ? null
                   : () => _open(session, day, kind),
               icon: Icon(
@@ -558,6 +600,16 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
               label: Text(label),
             ),
           ),
+          if (!fixed && cardioDay != null) ...[
+            const SizedBox(height: 4),
+            Center(
+              child: TextButton.icon(
+                onPressed: () => _openCardio(session, cardioDay),
+                icon: const Icon(Icons.directions_walk_rounded),
+                label: const Text('Just treadmill today'),
+              ),
+            ),
+          ],
         ],
       ),
     );
@@ -570,15 +622,15 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
       context: context,
       builder: (context) => AlertDialog(
         backgroundColor: AppColors.surfaceAlt,
-        title: const Text('Reset latihan hari ini?'),
+        title: const Text('Reset today\'s workout?'),
         content: const Text(
-          'Semua set, treadmill dan status sesi hari ini dihapus. '
-          'Anda bisa memilih latihan dan mulai lagi dari awal.',
+          'All of today\'s sets, treadmill and session status are deleted. '
+          'You can pick a workout and start over.',
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Kembali'),
+            child: const Text('Back'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
@@ -609,7 +661,9 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
     });
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Latihan hari ini direset')));
+      ..showSnackBar(
+        const SnackBar(content: Text('Today\'s workout was reset')),
+      );
   }
 
   /// Picks a day type. A started session without sets switches with it.
@@ -635,7 +689,36 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
         );
   }
 
-  void _open(SessionInfo? session, ProgramDay day, DayKind kind) {
+  /// Treadmill only (the optional cardio day, M4). A started session
+  /// without sets switches to it.
+  void _openCardio(SessionInfo? session, ProgramDay day) {
+    final uid = ref.read(uidProvider);
+    if (uid == null) return;
+    final repo = ref.read(sessionRepositoryProvider);
+    if (session == null) {
+      final now = ref.read(clockProvider)();
+      repo.startSession(
+        uid,
+        sessionId: ref.read(todaySessionIdProvider),
+        date: formatIsoDate(now),
+        dayId: day.dayId,
+        title: day.title,
+        dayType: null,
+        now: now,
+      );
+    } else if (session.dayId != day.dayId) {
+      repo.changeDay(
+        uid,
+        sessionId: session.id,
+        dayId: day.dayId,
+        title: day.title,
+        dayType: null,
+      );
+    }
+    context.push(Routes.session);
+  }
+
+  void _open(SessionInfo? session, ProgramDay day, DayKind? kind) {
     final uid = ref.read(uidProvider);
     if (uid == null) return;
     if (session == null) {
@@ -648,7 +731,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
             date: formatIsoDate(now),
             dayId: day.dayId,
             title: day.title,
-            dayType: kind.id,
+            dayType: kind?.id,
             now: now,
           );
     }
@@ -664,7 +747,7 @@ class _ResetButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Tooltip(
-    message: 'Reset latihan hari ini',
+    message: 'Reset today\'s workout',
     child: Material(
       color: AppColors.surfaceMuted,
       shape: const StadiumBorder(),
@@ -720,11 +803,11 @@ class _DayTypeTile extends StatelessWidget {
     final name = [kind.label, if (variant.isNotEmpty) variant].join(' ');
     return Pressable(
       onTap: available ? onTap : null,
-      semanticLabel: [name, if (recommended) 'disarankan'].join(', '),
+      semanticLabel: [name, if (recommended) 'suggested'].join(', '),
       child: AnimatedContainer(
         duration: Motion.normal,
         curve: Motion.curve,
-        padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+        padding: const EdgeInsets.fromLTRB(6, 10, 6, 10),
         decoration: BoxDecoration(
           color: selected
               ? AppColors.primary.withValues(alpha: 0.14)
@@ -745,7 +828,7 @@ class _DayTypeTile extends StatelessWidget {
                 child: recommended
                     ? FittedBox(
                         child: Tag.primary(
-                          'DISARANKAN',
+                          'SUGGESTED',
                           icon: Icons.star_rounded,
                         ),
                       )
@@ -754,17 +837,20 @@ class _DayTypeTile extends StatelessWidget {
               const SizedBox(height: 6),
               DayIcon(
                 kind: kind,
-                size: 34,
+                size: 44,
                 color: selected ? AppColors.primary : AppColors.onSurface,
               ),
               const SizedBox(height: 6),
-              Text(
-                name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.labelLarge?.copyWith(
-                  fontWeight: FontWeight.w800,
-                  color: selected ? AppColors.primary : null,
+              // Four tiles share the row: long names shrink, never cut.
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  name,
+                  maxLines: 1,
+                  style: text.labelLarge?.copyWith(
+                    fontWeight: FontWeight.w800,
+                    color: selected ? AppColors.primary : null,
+                  ),
                 ),
               ),
             ],
@@ -791,11 +877,11 @@ class _WeekStats extends StatelessWidget {
     return Row(
       children: [
         Expanded(
-          child: _Stat(label: 'Sesi', value: sessions),
+          child: _Stat(label: 'Sessions', value: sessions),
         ),
         const SizedBox(width: 10),
         Expanded(
-          child: _Stat(label: 'Set', value: sets),
+          child: _Stat(label: 'Sets', value: sets),
         ),
         const SizedBox(width: 10),
         Expanded(
@@ -860,7 +946,7 @@ class _ReportTile extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final date = parseIsoDate(report.session.date);
     final title = report.session.title.isEmpty
-        ? 'Latihan'
+        ? 'Workout'
         : report.session.title;
     return Card(
       child: Padding(
@@ -912,13 +998,13 @@ class _ReportTile extends StatelessWidget {
                       ),
                       if (isToday) ...[
                         const SizedBox(width: 8),
-                        const Tag('HARI INI'),
+                        const Tag('TODAY'),
                       ],
                     ],
                   ),
                   const SizedBox(height: 2),
                   Text(
-                    '${report.exerciseCount} gerakan · ${report.setCount} set',
+                    '${plural(report.exerciseCount, 'exercise')} · ${plural(report.setCount, 'set')}',
                     style: text.bodySmall?.copyWith(
                       color: AppColors.onSurfaceVariant,
                     ),
@@ -966,7 +1052,7 @@ class _EmptyReport extends StatelessWidget {
             const SizedBox(width: 14),
             Expanded(
               child: Text(
-                'Belum ada latihan tercatat. Laporan muncul di sini setelah sesi pertama anda.',
+                'No workouts logged yet. They show up here after your first session.',
                 style: text.bodyMedium?.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -988,7 +1074,7 @@ class _SyncBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Tooltip(
-      message: pending ? 'Tersimpan di HP' : 'Tersinkron',
+      message: pending ? 'Saved on phone' : 'Synced',
       child: AnimatedSwitcher(
         duration: Motion.normal,
         child: Icon(

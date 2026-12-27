@@ -24,10 +24,10 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
   Widget build(BuildContext context) {
     final catalog = ref.watch(catalogProvider);
     return Scaffold(
-      appBar: AppBar(title: const Text('Katalog')),
+      appBar: AppBar(title: const Text('Catalog')),
       body: catalog.when(
         loading: () => const Center(child: CircularProgressIndicator()),
-        error: (e, _) => Center(child: Text('Gagal memuat katalog.\n$e')),
+        error: (e, _) => Center(child: Text('Could not load the catalog.\n$e')),
         data: (catalog) => Column(
           children: [
             Padding(
@@ -36,7 +36,7 @@ class _CatalogScreenState extends ConsumerState<CatalogScreen> {
                 onChanged: (value) => setState(() => _query = value),
                 decoration: const InputDecoration(
                   prefixIcon: Icon(Icons.search),
-                  hintText: 'Cari kode atau nama (mis. 022, row)',
+                  hintText: 'Search code or name (e.g. 022, row)',
                   border: OutlineInputBorder(),
                 ),
               ),
@@ -128,7 +128,7 @@ class _SearchResults extends StatelessWidget {
   Widget build(BuildContext context) {
     final results = catalog.search(query);
     if (results.isEmpty) {
-      return const Center(child: Text('Tidak ada gerakan yang cocok.'));
+      return const Center(child: Text('No matching exercises.'));
     }
     return ListView.builder(
       padding: const EdgeInsets.only(bottom: 24),

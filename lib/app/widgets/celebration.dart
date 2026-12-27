@@ -51,7 +51,7 @@ class _CelebrationCheckState extends State<CelebrationCheck>
   Widget build(BuildContext context) {
     final side = widget.diameter * 2.2;
     return Semantics(
-      label: 'Latihan selesai',
+      label: 'Workout complete',
       image: true,
       child: RepaintBoundary(
         child: CustomPaint(

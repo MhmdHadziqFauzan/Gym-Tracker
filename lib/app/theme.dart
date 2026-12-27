@@ -168,7 +168,16 @@ ThemeData buildDarkTheme() {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(AppRadii.chip)),
       ),
-      labelStyle: text.labelMedium?.copyWith(color: AppColors.onSurface),
+      selectedColor: AppColors.primary,
+      checkmarkColor: AppColors.onPrimary,
+      // Dark text on the lime selected chip, light text otherwise.
+      labelStyle: text.labelMedium?.copyWith(
+        color: WidgetStateColor.resolveWith(
+          (states) => states.contains(WidgetState.selected)
+              ? AppColors.onPrimary
+              : AppColors.onSurface,
+        ),
+      ),
     ),
     navigationBarTheme: NavigationBarThemeData(
       backgroundColor: AppColors.surfaceAlt,

@@ -133,13 +133,13 @@ void main() {
     ) async {
       await pump(tester, const SessionScreen(), sessions: [started('fri')]);
       expect(find.text('Pull B'), findsOneWidget);
-      expect(find.text('Mulai dari alat mana?'), findsOneWidget);
+      expect(find.text('Which machine first?'), findsOneWidget);
       expect(
-        find.text('Mulai dengan 2 gerakan compound selagi tenaga penuh'),
+        find.text('Start with 2 compound exercises while you are fresh'),
         findsOneWidget,
       );
-      expect(find.text('MULAI DI SINI'), findsOneWidget);
-      expect(find.text('Mulai di Lat Pulldown'), findsOneWidget);
+      expect(find.text('START HERE'), findsOneWidget);
+      expect(find.text('Start at Lat Pulldown'), findsOneWidget);
 
       // Third card: the isolation-only machine, locked.
       await tester.drag(find.byType(PageView), const Offset(-300, 0));
@@ -147,13 +147,13 @@ void main() {
       await tester.drag(find.byType(PageView), const Offset(-300, 0));
       await tester.pumpAndSettle();
       expect(find.text('Rear Delt / Pec Fly Machine'), findsOneWidget);
-      expect(find.text('NANTI'), findsOneWidget);
-      expect(find.text('Kerjakan nanti'), findsOneWidget);
+      expect(find.text('LATER'), findsOneWidget);
+      expect(find.text('Do it later'), findsOneWidget);
 
-      await tester.tap(find.text('Lihat semua alat'));
+      await tester.tap(find.text('See all machines'));
       await tester.pumpAndSettle();
-      expect(find.text('Pilih alat'), findsOneWidget);
-      expect(find.text('Ke treadmill'), findsOneWidget);
+      expect(find.text('Pick a machine'), findsOneWidget);
+      expect(find.text('To treadmill'), findsOneWidget);
     });
 
     testWidgets('two weight columns, RIR, swipe, then undo', (tester) async {
@@ -163,23 +163,23 @@ void main() {
         sessions: [started('fri')],
         history: history003,
       );
-      await tester.tap(find.text('Mulai di Lat Pulldown'));
+      await tester.tap(find.text('Start at Lat Pulldown'));
       await tester.pumpAndSettle();
 
       expect(find.text('Close-Grip Lat Pulldown'), findsOneWidget);
-      expect(find.text('3 set × 10 reps'), findsOneWidget);
+      expect(find.text('3 sets × 10 reps'), findsOneWidget);
       // Every set hit 10 (the top of 3 x 10): Rust suggests the next plate.
-      expect(find.text('Naik ke 45 kg'), findsOneWidget);
+      expect(find.text('Go up to 45 kg'), findsOneWidget);
       expect(find.text('SET 1–2'), findsOneWidget);
-      expect(find.text('SET TERAKHIR'), findsOneWidget);
+      expect(find.text('LAST SET'), findsOneWidget);
       expect(find.text('45'), findsNWidgets(2));
       expect(
-        find.text('Terakhir 18 Desember: 40 kg × 10, 10, 10'),
+        find.text('Last time December 18: 40 kg × 10, 10, 10'),
         findsOneWidget,
       );
 
       // Heavier last set, RIR 0 (to failure).
-      await tester.tap(find.bySemanticsLabel('Tambah beban set terakhir'));
+      await tester.tap(find.bySemanticsLabel('Increase last set weight'));
       await tester.pump();
       expect(find.text('50'), findsOneWidget);
       await tester.tap(find.bySemanticsLabel(RegExp('^RIR 0')));
@@ -191,42 +191,39 @@ void main() {
       expect(repo.logged['003']!.map((s) => s.rir), [null, null, 0]);
       // Back on the picker; the rest timer runs before the next equipment.
       expect(
-        find.text('1 gerakan compound lagi sebelum isolasi'),
+        find.text('1 more compound exercise before isolation'),
         findsOneWidget,
       );
-      expect(find.text('Istirahat 2:00'), findsOneWidget);
-      expect(find.text('Close-Grip Lat Pulldown tersimpan (3 set)'), findsOne);
+      expect(find.text('Rest 2:00'), findsOneWidget);
+      expect(find.text('Close-Grip Lat Pulldown saved (3 sets)'), findsOne);
 
-      await tester.tap(find.text('BATALKAN'));
+      await tester.tap(find.text('UNDO'));
       await tester.pumpAndSettle();
       expect(repo.deleted, ['003']);
-      expect(find.text('Istirahat 2:00'), findsNothing);
+      expect(find.text('Rest 2:00'), findsNothing);
       // Back on the lat pulldown to log it again.
-      expect(find.text('Geser untuk simpan'), findsOneWidget);
+      expect(find.text('Slide to save'), findsOneWidget);
       await settleSnackBars(tester);
     });
 
     testWidgets('ticking a set off starts the rest timer', (tester) async {
       await pump(tester, const SessionScreen(), sessions: [started('fri')]);
-      await tester.tap(find.text('Mulai di Lat Pulldown'));
+      await tester.tap(find.text('Start at Lat Pulldown'));
       await tester.pumpAndSettle();
 
-      await tester.tap(find.bySemanticsLabel(RegExp('^Tandai set 1 selesai')));
+      await tester.tap(find.bySemanticsLabel(RegExp('^Mark set 1 done')));
       await tester.pumpAndSettle();
-      expect(find.text('Istirahat 2:00'), findsOneWidget);
-      expect(
-        find.text('Berikutnya: set 2 Close-Grip Lat Pulldown'),
-        findsOneWidget,
-      );
-      expect(find.bySemanticsLabel(RegExp('^Set 1 selesai')), findsOneWidget);
+      expect(find.text('Rest 2:00'), findsOneWidget);
+      expect(find.text('Next: set 2 Close-Grip Lat Pulldown'), findsOneWidget);
+      expect(find.bySemanticsLabel(RegExp('^Set 1 done')), findsOneWidget);
 
-      await tester.tap(find.text('+30 dtk'));
+      await tester.tap(find.text('+30 s'));
       await tester.pump();
-      expect(find.text('Istirahat 2:30'), findsOneWidget);
+      expect(find.text('Rest 2:30'), findsOneWidget);
 
-      await tester.tap(find.byTooltip('Lewati istirahat'));
+      await tester.tap(find.byTooltip('Skip rest'));
       await tester.pumpAndSettle();
-      expect(find.textContaining('Istirahat'), findsNothing);
+      expect(find.textContaining('Rest '), findsNothing);
     });
 
     testWidgets('skip an exercise, then bring it back', (tester) async {
@@ -235,22 +232,22 @@ void main() {
         const SessionScreen(),
         sessions: [started('fri')],
       );
-      await tester.tap(find.text('Mulai di Lat Pulldown'));
+      await tester.tap(find.text('Start at Lat Pulldown'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Lewati'));
+      await tester.tap(find.text('Skip'));
       await tester.pumpAndSettle();
 
       expect(repo.skipped, {'003'});
-      expect(find.text('DILEWATI'), findsOneWidget);
+      expect(find.text('SKIPPED'), findsOneWidget);
       // One compound skipped: the opening shrinks to the other one.
       expect(
-        find.text('Mulai dengan 1 gerakan compound selagi tenaga penuh'),
+        find.text('Start with 1 compound exercise while you are fresh'),
         findsOneWidget,
       );
 
       await tester.tap(find.text('Lat Pulldown'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Kerjakan lagi'));
+      await tester.tap(find.text('Do it again'));
       await tester.pumpAndSettle();
       expect(repo.skipped, isEmpty);
       expect(find.text('Close-Grip Lat Pulldown'), findsOneWidget);
@@ -263,16 +260,101 @@ void main() {
         const SessionScreen(),
         sessions: [started('fri')],
       );
-      await tester.tap(find.text('Lihat semua alat'));
+      await tester.tap(find.text('See all machines'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ke treadmill'));
+      await tester.tap(find.text('To treadmill'));
       await tester.pumpAndSettle();
-      expect(find.text('Langsung ke treadmill?'), findsOneWidget);
-      await tester.tap(find.widgetWithText(TextButton, 'Ke treadmill'));
+      expect(find.text('Go straight to the treadmill?'), findsOneWidget);
+      await tester.tap(find.widgetWithText(TextButton, 'To treadmill'));
       await tester.pumpAndSettle();
 
       expect(repo.skipped, {'003', '007', '035', '017', '018'});
-      expect(find.text('Geser untuk simpan treadmill'), findsOneWidget);
+      expect(find.text('Slide to save treadmill'), findsOneWidget);
+    });
+
+    testWidgets('add an exercise from the equipment grid', (tester) async {
+      final repo = await pump(
+        tester,
+        const SessionScreen(),
+        sessions: [started('fri')],
+      );
+      await tester.tap(find.text('See all machines'));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('Add exercise'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.tap(find.text('Add exercise'));
+      await tester.pumpAndSettle();
+      expect(
+        find.text('Only for today\'s session. Your program stays the same.'),
+        findsOneWidget,
+      );
+      // Already in Pull B: not offered again. Cardio is never offered.
+      expect(find.text('003 · Close-Grip Lat Pulldown'), findsNothing);
+
+      await tester.enterText(find.byType(TextField).last, 'preacher');
+      await tester.pumpAndSettle();
+      expect(find.text('061 · Incline Walk'), findsNothing);
+      await tester.tap(find.text('037 · EZ Bar Preacher Curl'));
+      await tester.pumpAndSettle();
+
+      // Its Pull A target, not a default.
+      expect(repo.extras['037']!.targetLabel, '3 x 10-12');
+      expect(
+        find.text('EZ Bar Preacher Curl added (3 x 10-12)'),
+        findsOneWidget,
+      );
+      // Compounds first, so the new isolation waits on the grid.
+      expect(find.text('Preacher Curl Bench + EZ Bar'), findsOneWidget);
+      await settleSnackBars(tester);
+    });
+
+    testWidgets('after the last exercise: add one more, or take it out', (
+      tester,
+    ) async {
+      final repo = await pump(
+        tester,
+        const SessionScreen(),
+        sessions: [
+          started('fri', skipped: {'003', '007', '035', '017', '018'}),
+        ],
+      );
+      expect(find.text('Slide to save treadmill'), findsOneWidget);
+      expect(
+        find.text('All exercises done. Still got energy?'),
+        findsOneWidget,
+      );
+
+      await tester.tap(find.widgetWithText(TextButton, 'Add'));
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField).last, '048');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('048 · Dumbbell Curl'));
+      await tester.pumpAndSettle();
+
+      // Not in any program day: default isolation target.
+      expect(repo.extras['048']!.targetLabel, '3 x 10-15');
+      expect(find.text('Dumbbell Curl'), findsWidgets);
+      expect(find.text('Slide to save treadmill'), findsNothing);
+
+      // "Lewati" on an added exercise takes it out again.
+      await tester.tap(find.text('Skip'));
+      await tester.pumpAndSettle();
+      expect(repo.extras, isEmpty);
+      expect(repo.skipped, isNot(contains('048')));
+      expect(find.text('Dumbbell Curl removed from session'), findsOneWidget);
+      expect(find.text('Slide to save treadmill'), findsOneWidget);
+      await settleSnackBars(tester);
+    });
+
+    testWidgets('a treadmill-only day offers no extra exercises', (
+      tester,
+    ) async {
+      await pump(tester, const SessionScreen(), sessions: [started('sat')]);
+      expect(find.text('Slide to save treadmill'), findsOneWidget);
+      expect(find.text('All exercises done. Still got energy?'), findsNothing);
     });
 
     testWidgets('swap to another variation on the same machine', (
@@ -283,23 +365,23 @@ void main() {
         const SessionScreen(),
         sessions: [started('fri')],
       );
-      await tester.tap(find.text('Mulai di Lat Pulldown'));
+      await tester.tap(find.text('Start at Lat Pulldown'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Ganti variasi'));
+      await tester.tap(find.text('Switch variation'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('002 · Seated Lat Pulldown'));
       await tester.pumpAndSettle();
 
       expect(repo.swaps, {'003': '002'});
       expect(find.text('Seated Lat Pulldown'), findsOneWidget);
-      expect(find.text('VARIASI'), findsOneWidget);
+      expect(find.text('VARIATION'), findsOneWidget);
       // The program target stays.
-      expect(find.text('3 set × 10 reps'), findsOneWidget);
+      expect(find.text('3 sets × 10 reps'), findsOneWidget);
 
       await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
       await tester.pumpAndSettle();
       expect(repo.logged.keys, ['002']);
-      await tester.tap(find.byTooltip('Lewati istirahat'));
+      await tester.tap(find.byTooltip('Skip rest'));
       await settleSnackBars(tester);
     });
 
@@ -307,17 +389,17 @@ void main() {
       tester,
     ) async {
       await pump(tester, const SessionScreen(), sessions: [started('fri')]);
-      await tester.tap(find.text('Lihat semua alat'));
+      await tester.tap(find.text('See all machines'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Cable Station'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Pilih gerakan'), findsOneWidget);
-      expect(find.text('3 gerakan hari ini · 1 tersisa'), findsOneWidget);
+      expect(find.text('Pick an exercise'), findsOneWidget);
+      expect(find.text('3 exercises today · 1 left'), findsOneWidget);
       // The compound row is chosen; the curls wait for the opening.
       expect(find.text('One-Arm Cable Row'), findsNWidgets(2));
-      expect(find.text('3 set × 10 reps per sisi'), findsOneWidget);
-      expect(find.text('Gerakan baru: mulai ringan'), findsOneWidget);
+      expect(find.text('3 sets × 10 reps per side'), findsOneWidget);
+      expect(find.text('New exercise: start light'), findsOneWidget);
 
       await tester.tap(find.text('Cable Curl (Straight Bar)'));
       await tester.pump();
@@ -332,10 +414,10 @@ void main() {
         sessions: [started('fri')],
         size: const Size(360 * 2.625, 640 * 2.625),
       );
-      await tester.tap(find.text('Mulai di Lat Pulldown'));
+      await tester.tap(find.text('Start at Lat Pulldown'));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.text('SET TERAKHIR'), findsOneWidget);
+      expect(find.text('LAST SET'), findsOneWidget);
     });
 
     testWidgets('cardio day goes straight to the treadmill', (tester) async {
@@ -344,14 +426,31 @@ void main() {
         const SessionScreen(),
         sessions: [started('sat')],
       );
-      expect(find.text('Geser untuk simpan treadmill'), findsOneWidget);
+      expect(find.text('Slide to save treadmill'), findsOneWidget);
       expect(find.text('30'), findsOneWidget);
 
       await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
       await tester.pumpAndSettle();
       expect(repo.cardio['061'], 30);
       expect(repo.finished, [today]);
-      expect(find.text('Latihan selesai!'), findsOneWidget);
+      expect(find.text('Workout complete!'), findsOneWidget);
+    });
+
+    testWidgets('the treadmill variation can be changed', (tester) async {
+      final repo = await pump(
+        tester,
+        const SessionScreen(),
+        sessions: [started('sat')],
+      );
+      // 30 min at 3,5 km/h.
+      expect(find.textContaining('≈ 1.8 km'), findsOneWidget);
+      await tester.tap(find.text('Interval Walk'));
+      await tester.pumpAndSettle();
+      expect(find.text('063'), findsOneWidget);
+
+      await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
+      await tester.pumpAndSettle();
+      expect(repo.cardio, {'063': 30});
     });
   });
 
@@ -380,30 +479,45 @@ void main() {
         sessions: const [pullA],
         sets: const [pullASet],
       );
-      // After Pull comes Full Body.
-      expect(find.text('PILIH LATIHAN'), findsOneWidget);
-      expect(find.text('DISARANKAN'), findsOneWidget);
+      // After Pull comes Leg Day (Push → Pull → Leg → Full Body).
+      expect(find.text('PICK A WORKOUT'), findsOneWidget);
+      expect(find.text('SUGGESTED'), findsOneWidget);
       expect(
-        find.text('Latihan terakhir Pull A, jadi giliran Full Body.'),
+        find.text('Last workout was Pull A, so Leg Day is up next.'),
         findsOneWidget,
       );
-      expect(find.text('Full Body'), findsNWidgets(2)); // title + tile
-      // 6 exercises (with the leg curl) + the treadmill; nothing to reset.
-      expect(find.text('0/7'), findsOneWidget);
+      expect(find.text('Leg Day'), findsNWidgets(2)); // title + tile
+      // 4 light leg exercises + the treadmill; nothing to reset.
+      expect(find.text('0/5'), findsOneWidget);
       expect(
-        find.text('6 gerakan · 14 set · treadmill 20 mnt'),
+        find.text('4 exercises · 10 sets · treadmill 15 min'),
         findsOneWidget,
       );
       expect(find.text('Reset'), findsNothing);
+      // Four tiles in rotation order.
       expect(find.text('Push A'), findsOneWidget);
       expect(find.text('Pull B'), findsOneWidget);
+      expect(find.text('Full Body'), findsOneWidget);
+      expect(
+        tester.getCenter(find.text('Pull B')).dx,
+        lessThan(tester.getCenter(find.text('Full Body')).dx),
+      );
+
+      await tester.tap(find.text('Full Body'));
+      await tester.pumpAndSettle();
+      // Whole body: 7 exercises + the treadmill.
+      expect(find.text('0/8'), findsOneWidget);
+      expect(
+        find.text('7 exercises · 15 sets · treadmill 20 min'),
+        findsOneWidget,
+      );
 
       await tester.tap(find.text('Push A'));
       await tester.pumpAndSettle();
       expect(find.text('Push A'), findsNWidgets(2));
-      expect(find.text('Varian'), findsOneWidget);
+      expect(find.text('Variant'), findsOneWidget);
 
-      await tester.tap(find.text('Mulai latihan'));
+      await tester.tap(find.text('Start workout'));
       await tester.pumpAndSettle();
       expect(repo.started, [today]);
       expect(repo.days, ['tue']);
@@ -446,11 +560,11 @@ void main() {
           ),
         ],
       );
-      expect(find.text('LATIHAN HARI INI'), findsOneWidget);
-      expect(find.text('DISARANKAN'), findsNothing);
+      expect(find.text('TODAY\'S WORKOUT'), findsOneWidget);
+      expect(find.text('SUGGESTED'), findsNothing);
       expect(find.text('Push B'), findsWidgets);
       expect(find.text('1/6'), findsOneWidget);
-      expect(find.text('Lanjutkan latihan'), findsOneWidget);
+      expect(find.text('Continue workout'), findsOneWidget);
     });
 
     testWidgets('skipped exercises are not counted as logged', (tester) async {
@@ -474,7 +588,29 @@ void main() {
         ],
       );
       expect(find.text('1/6'), findsOneWidget);
-      expect(find.textContaining('2 dilewati'), findsOneWidget);
+      expect(find.textContaining('2 skipped'), findsOneWidget);
+    });
+
+    testWidgets('treadmill only starts the cardio day', (tester) async {
+      final repo = await pump(
+        tester,
+        const TodayScreen(),
+        sessions: const [pullA],
+        sets: const [pullASet],
+      );
+      await tester.tap(find.text('Just treadmill today'));
+      await tester.pumpAndSettle();
+      expect(repo.started, [today]);
+      expect(repo.days, ['sat']);
+      expect(find.text('SESSION'), findsOneWidget);
+    });
+
+    testWidgets('a started treadmill-only day is fixed', (tester) async {
+      await pump(tester, const TodayScreen(), sessions: [started('sat')]);
+      expect(find.text('TODAY\'S WORKOUT'), findsOneWidget);
+      expect(find.text('Cardio (optional)'), findsOneWidget);
+      expect(find.text('0/1'), findsOneWidget);
+      expect(find.text('Just treadmill today'), findsNothing);
     });
 
     testWidgets('the treadmill is one step of the day', (tester) async {
@@ -516,9 +652,9 @@ void main() {
       );
       await tester.tap(find.text('Reset'));
       await tester.pumpAndSettle();
-      expect(find.text('Reset latihan hari ini?'), findsOneWidget);
+      expect(find.text('Reset today\'s workout?'), findsOneWidget);
 
-      await tester.tap(find.text('Kembali'));
+      await tester.tap(find.text('Back'));
       await tester.pumpAndSettle();
       expect(repo.resets, isEmpty);
 
@@ -527,7 +663,7 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Reset'));
       await tester.pumpAndSettle();
       expect(repo.resets, [today]);
-      expect(find.text('Latihan hari ini direset'), findsOneWidget);
+      expect(find.text('Today\'s workout was reset'), findsOneWidget);
       await settleSnackBars(tester);
     });
   });

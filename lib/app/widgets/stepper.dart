@@ -38,7 +38,7 @@ class ValueStepper extends StatelessWidget {
           icon: Icons.remove_rounded,
           onTap: onMinus,
           size: large ? 56 : 40,
-          semanticLabel: 'Kurangi ${semanticLabel ?? ''}'.trim(),
+          semanticLabel: 'Decrease ${semanticLabel ?? ''}'.trim(),
         ),
         Expanded(
           child: Pressable(
@@ -72,7 +72,7 @@ class ValueStepper extends StatelessWidget {
           onTap: onPlus,
           size: large ? 56 : 40,
           primary: true,
-          semanticLabel: 'Tambah ${semanticLabel ?? ''}'.trim(),
+          semanticLabel: 'Increase ${semanticLabel ?? ''}'.trim(),
         ),
       ],
     );

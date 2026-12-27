@@ -1,7 +1,7 @@
-/// Indonesian number and date text (spec 8.2: decimal comma).
+/// Number and date text for the UI (English, decimal point; spec 8.2).
 library;
 
-/// `42,5`, `40`, `4.250`.
+/// `42.5`, `40`, `4,250`.
 String formatNumber(num value, {int maxDecimals = 2}) {
   final negative = value < 0;
   var text = value.abs().toStringAsFixed(maxDecimals);
@@ -13,41 +13,41 @@ String formatNumber(num value, {int maxDecimals = 2}) {
   final parts = text.split('.');
   final whole = parts.first.replaceAllMapped(
     RegExp(r'\B(?=(\d{3})+(?!\d))'),
-    (_) => '.',
+    (_) => ',',
   );
-  final result = parts.length > 1 ? '$whole,${parts[1]}' : whole;
+  final result = parts.length > 1 ? '$whole.${parts[1]}' : whole;
   return negative ? '-$result' : result;
 }
 
-/// `42,5 kg`.
+/// `42.5 kg`.
 String formatKg(num value) => '${formatNumber(value)} kg';
 
-/// Accepts `42,5` and `42.5` (spec 8.2). `null` when not a number.
+/// Accepts `42.5` and `42,5` (spec 8.2). `null` when not a number.
 double? parseNumber(String text) =>
     double.tryParse(text.trim().replaceAll(',', '.'));
 
 const _months = [
-  'Januari',
-  'Februari',
-  'Maret',
+  'January',
+  'February',
+  'March',
   'April',
-  'Mei',
-  'Juni',
-  'Juli',
-  'Agustus',
+  'May',
+  'June',
+  'July',
+  'August',
   'September',
-  'Oktober',
+  'October',
   'November',
-  'Desember',
+  'December',
 ];
 
-const _weekdaysShort = ['Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab', 'Min'];
+const _weekdaysShort = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
-/// `23 Desember`.
+/// `December 23`.
 String formatDayMonth(DateTime date) =>
-    '${date.day} ${_months[date.month - 1]}';
+    '${_months[date.month - 1]} ${date.day}';
 
-/// `Sen` .. `Min` for [DateTime.weekday] 1..7.
+/// `Mon` .. `Sun` for [DateTime.weekday] 1..7.
 String weekdayShort(int weekday) => _weekdaysShort[weekday - 1];
 
 /// `YYYY-MM-DD` in the device time zone.
@@ -65,3 +65,45 @@ DateTime parseIsoDate(String text) {
 /// Midnight of the Monday of [date]'s week.
 DateTime mondayOf(DateTime date) =>
     DateTime(date.year, date.month, date.day - (date.weekday - 1));
+
+const _weekdaysLong = [
+  'Monday',
+  'Tuesday',
+  'Wednesday',
+  'Thursday',
+  'Friday',
+  'Saturday',
+  'Sunday',
+];
+
+/// `Thursday, December 24, 2026`.
+String formatLongDate(DateTime date) =>
+    '${_weekdaysLong[date.weekday - 1]}, ${formatDayMonth(date)}, ${date.year}';
+
+/// `December 2026`.
+String formatMonthYear(DateTime date) =>
+    '${_months[date.month - 1]} ${date.year}';
+
+/// `Thu, Dec 24`.
+String formatShortDate(DateTime date) =>
+    '${weekdayShort(date.weekday)}, ${monthShort(date.month)} ${date.day}';
+
+/// `1 set`, `3 sets`, `2 exercises`; [many] for irregular plurals.
+String plural(int count, String one, [String? many]) =>
+    '$count ${count == 1 ? one : many ?? '${one}s'}';
+
+/// `Jan` .. `Dec` for month 1..12.
+String monthShort(int month) => _months[month - 1].substring(0, 3);
+
+/// `08:05` (24-hour).
+String formatTime(DateTime time) =>
+    '${time.hour.toString().padLeft(2, '0')}:'
+    '${time.minute.toString().padLeft(2, '0')}';
+
+/// `+0.4` / `−1.2` / `0`, one decimal, with a real minus sign.
+String formatSignedKg(double value) {
+  final rounded = (value * 10).round() / 10;
+  if (rounded == 0) return '0';
+  final text = formatNumber(rounded.abs(), maxDecimals: 1);
+  return rounded > 0 ? '+$text' : '\u2212$text';
+}

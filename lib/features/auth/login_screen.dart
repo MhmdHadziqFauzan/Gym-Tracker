@@ -38,7 +38,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            'Gagal masuk. Pastikan ada koneksi internet lalu coba lagi.\n($e)',
+            'Sign-in failed. Check your internet connection and try again.\n($e)',
           ),
         ),
       );
@@ -88,8 +88,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Catat set, beban, dan reps langsung di gym.\n'
-                      'Cukup masuk sekali, setelah itu bisa dipakai offline.',
+                      'Log sets, weights and reps right at the gym.\n'
+                      'Sign in once, then it works offline.',
                       style: text.bodyLarge?.copyWith(
                         color: AppColors.onSurfaceVariant,
                       ),
@@ -103,7 +103,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                         minimumSize: const Size.fromHeight(56),
                       ),
                       icon: const Icon(Icons.login),
-                      label: const Text('Masuk dengan Google'),
+                      label: const Text('Sign in with Google'),
                     ),
                     const SizedBox(height: 12),
                     OutlinedButton(
@@ -111,7 +111,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                       style: OutlinedButton.styleFrom(
                         minimumSize: const Size.fromHeight(56),
                       ),
-                      child: const Text('Lihat Katalog'),
+                      child: const Text('Browse catalog'),
                     ),
                     if (widget.showSimulation) ...[
                       const SizedBox(height: 24),
@@ -157,11 +157,11 @@ class _SimulationLogin extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Mode simulasi (debug)', style: text.titleSmall),
+          Text('Simulation mode (debug)', style: text.titleSmall),
           const SizedBox(height: 4),
           Text(
-            'Cukup username, tanpa password. Data simulasi terpisah dari '
-            'akun Google.',
+            'Just a username, no password. Simulation data is kept apart from '
+            'your Google account.',
             style: text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant),
           ),
           const SizedBox(height: 12),
@@ -186,7 +186,7 @@ class _SimulationLogin extends StatelessWidget {
                     dimension: 20,
                     child: CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Text('Masuk (simulasi)'),
+                : const Text('Sign in (simulation)'),
           ),
         ],
       ),

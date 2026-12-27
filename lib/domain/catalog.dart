@@ -20,7 +20,7 @@ enum LoadType {
     selectorized => 'Selectorized',
     plateLoaded => 'Plate-loaded',
     dumbbell => 'Dumbbell',
-    cardio => 'Kardio',
+    cardio => 'Cardio',
   };
 }
 
@@ -37,9 +37,9 @@ enum ExerciseKind {
 
   String get label => switch (this) {
     compound => 'Compound',
-    isolation => 'Isolasi',
+    isolation => 'Isolation',
     core => 'Core',
-    cardio => 'Kardio',
+    cardio => 'Cardio',
   };
 }
 
