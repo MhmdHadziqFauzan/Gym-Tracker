@@ -393,13 +393,18 @@ users/{uid}
     dumbbellWeightsKg: [2.5, 5, 7.5, ...],
     plateSizesKg: [2.5, 5, 10, 15, 20, 25],
     defaultRest: { compound: 120, isolation: 60, core: 45 },
-    restSeconds: 60 | 90 | 120 | 180 | null  -- null = ikuti restSeconds tiap gerakan di program (M3)
+    restSeconds: 60 | 90 | 120 | 180 | null, -- null = ikuti restSeconds tiap gerakan di program (M3)
+    weeklyGoal: 4,                 -- target latihan per minggu untuk streak (M5)
+    proteinGoalG: 120, waterGoalMl: 2500,
+    keepScreenOn: true,            -- layar tetap menyala selama sesi
+    reminder: { weekdays: [1, 3], hour: 17, minute: 0 } | null  -- pengingat gym mingguan
   }
 
 users/{uid}/program_days/{dayId}  -- dayId = 'mon'..'sun', 'leg' (Leg Day, sejak seed v4)
   weekday: int                     -- 1=Senin ... 7=Minggu, 8=Leg Day (hanya urutan; tipe hari dipilih pengguna)
   title: string                    -- 'Full Body', 'Push A', ... ; null/'' = hari rest
   treadmill: { exerciseCode, minutes, incline, speedKmh } | null
+  edited: bool                     -- true setelah diubah pengguna (M5); reset seed berikutnya harus melewati hari ini
   exercises: [                     -- array terurut; diedit dan ditulis utuh
     { exerciseCode, sets, repsMin, repsMax, restSeconds }
   ]
@@ -438,6 +443,11 @@ users/{uid}/cardio/{cardioId}     -- cardioId = '{sessionId}_{kode}'
 users/{uid}/body_weight/{YYYY-MM-DD}  -- ID = tanggal → otomatis 1 entri per hari (simpan lagi = timpa)
   date: 'YYYY-MM-DD'               -- sama dengan ID; dipakai untuk urutan (M4)
   weightKg: number                 -- dibulatkan 1 desimal
+
+users/{uid}/nutrition/{YYYY-MM-DD}    -- total harian, ditulis dengan FieldValue.increment (M5)
+  date: 'YYYY-MM-DD'
+  proteinG: int
+  waterMl: int
 ```
 
 Query penting:
@@ -445,7 +455,8 @@ Query penting:
 - Auto-fill beban terakhir: `sets where exerciseCode == X orderBy performedAt desc limit 10`, lalu ambil set dari `sessionId` terbaru.
 - Riwayat (M4): `sessions orderBy date desc limit n` (30 per halaman, "Muat lebih banyak"), lalu `sets` dan `cardio` `where date >= tanggal sesi tertua`. Sesi tanpa set, treadmill, maupun `finishedAt` tidak ditampilkan. Detail: `sessions/{id}`, `sets where sessionId == id`, `cardio where sessionId == id`.
 - Berat badan (M4): `body_weight orderBy date desc limit 180`. Jangan `orderBy __name__ desc`: butuh index komposit (FAILED_PRECONDITION di perangkat), field `date` cukup dengan index otomatis.
-- Grafik: `sets where exerciseCode == X` dan data berat badan di atas.
+- Grafik dan rekor per gerakan: `sets where exerciseCode == X` (diurutkan di klien) dan data berat badan di atas.
+- Tab Progress: `sessions` terbaru dan `sets where date >= Senin 52 minggu lalu`.
 
 Index komposit disimpan di `firestore.indexes.json` (minimal `sets: exerciseCode ASC, performedAt DESC`) dan di-deploy lewat Firebase CLI.
 
@@ -468,7 +479,7 @@ service cloud.firestore {
 }
 ```
 
-Semua path lain ditolak secara default. Rules diuji dengan Firebase Emulator (M6).
+Semua path lain ditolak secara default. Rules diuji dengan Firebase Emulator: `tools/firestore-rules` (`npm test`, project `demo-gym-tracker`), juga di CI (M6).
 
 ### 5.4 Format file backup (export/import)
 
@@ -482,7 +493,8 @@ Semua path lain ditolak secara default. Rules diuji dengan Firebase Emulator (M6
   "sessions": [ ],
   "sets": [ ],
   "cardio": [ ],
-  "bodyWeight": [ ]
+  "bodyWeight": [ ],
+  "nutrition": [ ]
 }
 ```
 
@@ -579,6 +591,16 @@ Catatan implementasi (M2, 2026-12-23):
 - Backup: error `InvalidField` menyertakan path seperti `sets[3].reps`. Field tak dikenal dipertahankan. `migrate_backup` punya kerangka langkah per versi; saat ini hanya schema v1, jadi belum ada migrasi nyata.
 - Tes Dart `test/rust_core_test.dart` memanggil library Rust build host (`cargo build` dulu; CI melakukannya).
 
+Tambahan M5 (2026-12-27), `rust/src/api/insights.rs`:
+
+| Fungsi | Isi |
+| --- | --- |
+| `muscle_report`, `day_readiness` | Set efektif 7 hari dan perkiraan pemulihan per otot (otot bantu = 1/2 set); kesiapan tiap tipe hari |
+| `personal_records`, `check_record` | Rekor beban dan estimasi 1RM; cek rekor saat set disimpan |
+| `compare_sessions`, `volume_picture` | Perbandingan dengan sesi sebelumnya di hari program yang sama; volume sebagai benda nyata |
+| `consistency`, `badges` | Streak mingguan: minggu di bawah target hanya menjeda, minggu kosong mengakhiri; lencana |
+| `plates_per_side`, `warmup_sets` | Susunan plat per sisi dan set pemanasan |
+
 ## 7. Layar dan fitur
 
 ### MVP
@@ -606,18 +628,21 @@ Catatan implementasi (M2, 2026-12-23):
    - Isi otomatis: beban dari saran Rust (Increase/Hold/Deload; gerakan baru = langkah beban terkecil); reps = reps sesi terakhir jika beban ditahan, selain itu batas bawah rentang (deload: batas atas, set dikurangi).
 3. **Riwayat** (M4, 2026-12-24): tab sendiri. Judul + "n sesi · x kg volume", dikelompokkan per bulan ("Desember 2026 · n sesi"). Tiap kartu: blok tanggal, ikon + judul, "x gerakan · y set · treadmill z mnt · m menit", volume di kanan, tag "HARI INI" / "BELUM SELESAI" di baris sendiri. 30 sesi per halaman + "Muat lebih banyak". Kartu "Laporan terakhir" di Hari Ini juga membuka detail.
    - **Detail sesi** (`/history/:id`, di luar tab): ikon + judul, tag SELESAI/BELUM SELESAI, "tanggal · jam mulai–selesai", kartu statistik (gerakan, set, kg volume, menit), kartu per gerakan (gambar, kode, nama, volume, baris "SET n · 40 kg × 12 · RIR n"; set terakhir yang lebih berat diberi tag "TOP SET"), kartu treadmill ("20 menit · incline 3 · 3,6 km/jam · ≈ 1,2 km"), dan chip gerakan yang dilewati. Sesi yang sudah direset → "Sesi ini sudah tidak ada".
-4. **Progres**: grafik berat badan, grafik beban maksimum / e1RM per gerakan, jumlah sesi per minggu (data dihitung oleh Rust).
+4. **Progress** (M5, 2026-12-27): tab sendiri. Streak + cincin target minggu ini, peta tubuh (Recovery / 7 days, tap otot = rincian), volume per minggu, rekor, kotak hari latihan 16 minggu, lencana. Semua dihitung Rust.
+   - **Detail gerakan** (`/exercise/:kode`, dari katalog, riwayat, rekor): gambar bergerak, peta otot, beban terberat, estimasi 1RM, grafik, riwayat set.
+   - **Hari Ini** mendapat bar "n% rested" di tiap tile dan kartu **Protein + Water** (tangki yang terisi, sekali tap + UNDO).
+   - **Sesi**: gambar gerakan bergerak; tombol "Warm-up" / "Plates & warm-up"; animasi **"New record!"** (sekali per gerakan, dibanding semua hari sebelum hari ini); banner timer bisa dibuka menjadi **timer layar penuh** (cairan surut, getar 3 detik terakhir); ringkasan dengan peta otot, perbandingan, rekor, dan **"Share picture"**; layar tetap menyala.
 5. **Katalog**: daftar alat (gambar alat tampak depan), lalu detail alat berisi variasi gerakan lengkap dengan kode dan gambar gerakannya. Foto asli bisa dibuka dengan tap. Ada pencarian berdasarkan kode atau nama. Membuka detail alat memakai animasi yang sama (8.1).
 6. **Weight** (M4, 2026-12-24; tab "Berat" diganti "Weight" atas permintaan pemilik). Petunjuk "Timbang di hari dan jam yang sama, misal Sabtu pagi sebelum sarapan." **Kartu "Tren berat"** di atas: grafik garis berat badan (CustomPainter, 1 seri lime tanpa legenda, area tipis, titik per timbangan, nilai terakhir di ujung garis, grid tipis + label kg dan tanggal, jarak sumbu x sebanding waktu), tap/geser = garis bantu + tooltip "Sab, 12 Des · 133 kg". Chip rentang 1 bln / 3 bln / Semua muncul bila data > 31 hari. Lalu Kartu "HARI INI" dengan tag TERSIMPAN / BELUM DICATAT, stepper ±0,1 kg (tap angka untuk mengetik, 20-300 kg; default = berat hari ini, atau catatan terakhir, atau 70), tombol "Simpan" / "Perbarui" / "Sudah tersimpan". Di bawahnya 3 kotak tren dari Rust `weight_trend` ("Dari sebelumnya", "7 hari", "Sejak awal") + "Rata-rata 7 hari · rentang". Daftar "Catatan" (tanggal, selisih dengan catatan sebelumnya, berat; ini juga tampilan tabel grafik); tap → sheet ubah / "Hapus catatan ini". Tombol **"Tanggal lain"** → date picker (sampai hari ini) untuk mencatat timbangan lama; tanggal yang sudah ada membuka sheet ubah. Grafik per gerakan menyusul di Progres (M5).
    - **Navigasi** (M4): 4 tab bawah: Hari Ini, Riwayat, Weight, Katalog.
    - **Treadmill** (M4): di langkah treadmill ada chip variasi alat yang sama (Incline Walk / Easy Walk / Interval Walk, 061-063); gambar ikut berganti dan kode yang dipilih yang dicatat. Perkiraan jarak "≈ x km dengan kecepatan ini" (menit × speed). Di kartu Hari Ini ada tombol **"Hari ini treadmill saja"** → sesi hari kardio ("Cardio (opsional)", tanpa gerakan, ring 0/1), dikunci setelah dimulai; bisa direset seperti biasa.
    - Stream yang gagal sebelum ada data menampilkan pesan "Gagal memuat ..." (bukan spinner tanpa akhir, karena Riverpod mencoba ulang di belakang).
-7. **Pengaturan**: rest time 60 / 90 / 120 / 180 dtk / "Ikuti program" (sudah ada sejak M3, layar `/settings` dari menu beranda), edit program (tambah, hapus, urut ulang gerakan; ubah set, reps, rest), kenaikan beban per alat, daftar dumbbell, tanggal awal siklus, export dan import JSON, logout.
+7. **Pengaturan** (lengkap di M5: target, pengingat, layar menyala, program, dumbbell, plat, kenaikan beban per alat, siklus, backup, akun; editor hari di `/settings/program/:dayId`: seret = urutkan, geser = hapus, tap = target, kembalikan ke bawaan): rest time 60 / 90 / 120 / 180 dtk / "Ikuti program" (sudah ada sejak M3, layar `/settings` dari menu beranda), edit program (tambah, hapus, urut ulang gerakan; ubah set, reps, rest), kenaikan beban per alat, daftar dumbbell, tanggal awal siklus, export dan import JSON, logout.
 
 ### Fase 2 (opsional, jangan dikerjakan sebelum MVP selesai)
 
-- Pelacak protein (target 100-130 g/hari, input cepat).
-- Pengingat jam gym lewat notifikasi lokal.
+- ✅ Pelacak protein + air minum (2026-12-27).
+- ✅ Pengingat jam gym lewat notifikasi lokal (2026-12-27).
 - Firebase App Check.
 - Build iOS.
 
@@ -642,7 +667,11 @@ Aturan:
 
 - Palet dari pemilik: primary `#CCFF00`, on-primary `#0A0A0A`, surface `#0F1115`, surface-alt `#181B21`, surface-muted `#2A2F38`, on-surface `#F0F2F5`, on-surface-variant `#9CA3AF`, border `#22262E`, error `#FF3B30`, chart-1..5 `#CCFF00 #A3CC00 #7A9900 #526600 #293300`. Token di `lib/app/theme.dart`.
 - Referensi: mockup app fitness gelap + neon lime dari pemilik dan awesome-mobile-design-md (`midnight-pro`): permukaan berlapis tanpa bayangan berat, kartu radius 20, tombol pil, tekan = scale 0.97.
-- Gerak: 150/220/420 ms, easeOutCubic / easeInOutCubicEmphasized, tidak memantul. Daftar masuk bertahap (stagger 55 ms). Semua animasi menghormati "kurangi animasi".
+- Font judul dan angka: **Archivo** (OFL, `assets/fonts/`), dibundel supaya jalan offline (2026-12-27).
+- Navigasi: bar mengambang 5 tab (Today, History, Progress, Weight, Catalog) dengan penanda pegas; pindah tab bergeser sesuai arah.
+- Angka stepper bergulir seperti odometer, tahan tombol = berulang. Pegas kecil dipakai pada tekan, geser-simpan, dan penanda tab (2026-12-27; menggantikan aturan lama "tidak memantul" untuk elemen yang disentuh).
+- **Gambar gerakan bergerak**: `tools/illustrations/animate.mjs` → `assets/motion/<kode>.json`, digambar `ExerciseMotion`. Saat "kurangi animasi" aktif tampil SVG diam dan semua animasi berulang berhenti.
+- Gerak lain: 150/220/420 ms, easeOutCubic / easeInOutCubicEmphasized. Daftar masuk bertahap (stagger 55 ms). Semua animasi menghormati "kurangi animasi".
 
 ### 8.2 Umum
 
@@ -697,7 +726,7 @@ docs/
 2. **M2: Rust core.** Implementasi bagian 6 lengkap dengan tes. Belum perlu UI, cukup diekspos ke Dart dan dipanggil dari satu tes Dart.
 3. **M3: Latihan.** Layar Hari Ini dan Sesi Latihan, pencatatan set, auto-fill, timer rest + notifikasi, saran progresi, indikator sinkron. Uji dalam mode pesawat.
 4. **M4: Log lain.** Treadmill, Berat Badan, Riwayat. (Selesai 2026-12-24 di lokal: Riwayat + detail, Berat Badan + `weight_trend`, variasi treadmill, "Hari ini treadmill saja". Revisi review pemilik: Leg Day + rotasi 4 tipe, Full Body 7 gerakan, ikon siluet otot, "Tambah gerakan", tab Weight + grafik + "Tanggal lain". Belum di-push atas permintaan pemilik.)
-5. **M5: Progres + Pengaturan.** Grafik, edit program, pengaturan beban, export/import JSON.
+5. **M5: Progres + Pengaturan.** Grafik, edit program, pengaturan beban, export/import JSON. (Kode selesai 2026-12-28, termasuk protein/air, pengingat, rekor, lencana.)
 6. **M6: Polish portofolio.** Rules + emulator test, integration test, README, screenshot, diagram, rilis APK.
 7. **M7 (opsional):** Fase 2.
 
