@@ -1,5 +1,5 @@
 {
-  "seedVersion": 3,
+  "seedVersion": 5,
   "defaultSettings": {
     "incrementOverrides": {},
     "dumbbellWeightsKg": [
@@ -42,7 +42,7 @@
       "exercises": [
         {
           "exerciseCode": "064",
-          "sets": 3,
+          "sets": 2,
           "repsMin": 12,
           "repsMax": 12,
           "restSeconds": 120
@@ -69,18 +69,25 @@
           "restSeconds": 60
         },
         {
+          "exerciseCode": "017",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "013",
+          "sets": 2,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
+        },
+        {
           "exerciseCode": "021",
           "sets": 3,
           "repsMin": 12,
           "repsMax": 12,
           "restSeconds": 45
-        },
-        {
-          "exerciseCode": "070",
-          "sets": 2,
-          "repsMin": 12,
-          "repsMax": 12,
-          "restSeconds": 60
         }
       ]
     },
@@ -252,7 +259,7 @@
           "repsMin": 10,
           "repsMax": 10,
           "restSeconds": 120,
-          "note": "per sisi"
+          "note": "per side"
         },
         {
           "exerciseCode": "035",
@@ -280,7 +287,7 @@
     {
       "dayId": "sat",
       "weekday": 6,
-      "title": "Cardio (opsional)",
+      "title": "Cardio (optional)",
       "treadmill": {
         "exerciseCode": "061",
         "minutes": 30,
@@ -295,6 +302,47 @@
       "title": "",
       "treadmill": null,
       "exercises": []
+    },
+    {
+      "dayId": "leg",
+      "weekday": 8,
+      "title": "Leg Day",
+      "treadmill": {
+        "exerciseCode": "062",
+        "minutes": 15,
+        "incline": 3,
+        "speedKmh": 3.5
+      },
+      "exercises": [
+        {
+          "exerciseCode": "064",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "058",
+          "sets": 2,
+          "repsMin": 10,
+          "repsMax": 10,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "070",
+          "sets": 3,
+          "repsMin": 12,
+          "repsMax": 12,
+          "restSeconds": 60
+        },
+        {
+          "exerciseCode": "068",
+          "sets": 2,
+          "repsMin": 15,
+          "repsMax": 15,
+          "restSeconds": 60
+        }
+      ]
     }
   ]
 }

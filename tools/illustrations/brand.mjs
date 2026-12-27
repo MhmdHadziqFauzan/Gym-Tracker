@@ -1,4 +1,4 @@
-// App logo (launcher icon) and the three day-type icons.
+// App logo (launcher icon). The day-type icons are in day-icons.mjs.
 //
 //   node brand.mjs
 //
@@ -8,8 +8,6 @@
 //   android/app/src/main/res/mipmap-*/ic_launcher_foreground.png  adaptive
 //   android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
 //   android/app/src/main/res/values/ic_launcher_background.xml
-//   assets/icons/day_{full_body,push,pull}.svg     single colour, tinted in Flutter
-//   design/brand/day-types-preview.png
 //
 // Palette from the owner (2026-12-23): neon lime #CCFF00 on #0A0A0A.
 
@@ -21,7 +19,6 @@ import { Resvg } from '@resvg/resvg-js';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const LIME = '#CCFF00';
 const BLACK = '#0A0A0A';
-const LIGHT = '#F0F2F5';
 
 // ---------------------------------------------------------------- logo ----
 
@@ -48,37 +45,6 @@ const tile = () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108
   <rect x="4" y="4" width="100" height="100" rx="24" fill="${BLACK}"/>
   <g transform="translate(54 54) scale(1.3) translate(-54 -54)">${mark()}</g>
 </svg>`;
-
-// ----------------------------------------------------------- day icons ----
-
-// 48 x 48, rounded strokes, one colour (white): Flutter tints them.
-const stroke = (d) =>
-  `<path d="${d}" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>`;
-const icon = (body) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">${body}</svg>`;
-
-const dayIcons = {
-  // Star jump: the whole body.
-  full_body: icon(`
-    <circle cx="24" cy="8.5" r="4.6" fill="#FFFFFF"/>
-    ${stroke('M24 16.5 V29')}
-    ${stroke('M24 18.5 L13 11.5 M24 18.5 L35 11.5')}
-    ${stroke('M24 29 L15.5 41.5 M24 29 L32.5 41.5')}`),
-  // Arms straight forward, arrow away from the body.
-  push: icon(`
-    <circle cx="11" cy="9" r="4.6" fill="#FFFFFF"/>
-    ${stroke('M11 16.5 V30 L7 42 M11 30 L15 42')}
-    ${stroke('M11 20 H25')}
-    ${stroke('M27.5 13 V27')}
-    ${stroke('M33 20 H44 M39.5 15.5 L44 20 L39.5 24.5')}`),
-  // Elbow bent back, arrow towards the body.
-  pull: icon(`
-    <circle cx="11" cy="9" r="4.6" fill="#FFFFFF"/>
-    ${stroke('M11 16.5 V30 L7 42 M11 30 L15 42')}
-    ${stroke('M11 20 L18 24.5 L25 20')}
-    ${stroke('M27.5 13 V27')}
-    ${stroke('M44 20 H33 M37.5 15.5 L33 20 L37.5 24.5')}`),
-};
 
 // --------------------------------------------------------------- write ----
 
@@ -130,20 +96,3 @@ write(
 
 write('design/brand/logo.svg', tile());
 write('design/brand/logo-preview.png', png(tile(), 512, '#2A2F38'));
-
-for (const [name, svg] of Object.entries(dayIcons)) {
-  write(`assets/icons/day_${name}.svg`, svg);
-}
-// Preview: the three icons in lime on the app surface.
-const preview = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 216 72">
-  <rect width="216" height="72" fill="#0F1115"/>
-  ${Object.values(dayIcons)
-    .map(
-      (svg, i) =>
-        `<g transform="translate(${12 + i * 72} 12)">${svg
-          .replace(/<\/?svg[^>]*>/g, '')
-          .replaceAll('#FFFFFF', i === 0 ? LIME : LIGHT)}</g>`,
-    )
-    .join('')}
-</svg>`;
-write('design/brand/day-types-preview.png', png(preview, 648));

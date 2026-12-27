@@ -14,7 +14,7 @@ Aplikasi pribadi (1 pengguna) untuk:
 - Mencatat treadmill dan berat badan.
 - Melihat katalog alat gym (foto, kode, variasi gerakan).
 
-Prioritas: cepat dipakai satu tangan di gym, **offline-first** (WiFi gym sering lemah). Bahasa UI: **Indonesia**. Satuan: kg, km, menit. Format angka Indonesia (koma desimal, misal `3,5`).
+Prioritas: cepat dipakai satu tangan di gym, **offline-first** (WiFi gym sering lemah). Bahasa UI: **Inggris** (sejak 2026-12-24, permintaan pemilik: "Bahasanya dominan bahasa inggris aja"; sebelumnya Indonesia). Satuan: kg, km, menit. Format angka Inggris (titik desimal, koma ribuan, misal `3.5`, `1,050`).
 
 Tujuan kedua: **proyek portofolio**. Kode, arsitektur, tes, dan dokumentasi harus layak ditunjukkan ke perekrut (lihat bagian 9).
 
@@ -33,7 +33,7 @@ Tujuan kedua: **proyek portofolio**. Kode, arsitektur, tes, dan dokumentasi haru
 | Notifikasi / timer | flutter_local_notifications |
 | Katalog + ilustrasi | Dibundel sebagai asset (JSON + SVG ilustrasi per gerakan, foto asli sebagai cadangan), **tidak** di Firestore/Storage |
 | Package id | `com.gymtracker` |
-| Bahasa README / docs | Inggris (UI app tetap Indonesia) |
+| Bahasa README / docs | Inggris (UI app juga Inggris sejak 2026-12-24) |
 | Backup tambahan | Export/import file JSON (divalidasi oleh Rust) |
 
 Catatan untuk Claude Code:
@@ -60,20 +60,21 @@ Catatan untuk Claude Code:
 
 ## 3. Program latihan (seed)
 
-Frekuensi: Senin-Jumat. Treadmill setelah angkat beban. Sejak M3 (2026-12-24) nama hari di bawah hanya label `program_days`: pengguna memilih sendiri tipe hari (Full Body / Push / Pull + varian A/B) di beranda, dengan saran rotasi dari Rust `suggest_day` (bagian 6). Rest default: compound 90-120 dtk, isolasi 45-60 dtk, core 45 dtk.
+Frekuensi: Senin-Jumat. Treadmill setelah angkat beban. Sejak M3 (2026-12-24) nama hari di bawah hanya label `program_days`: pengguna memilih sendiri tipe hari (Push / Pull + varian A/B, Leg Day, Full Body) di beranda, dengan saran rotasi dari Rust `suggest_day` (bagian 6). Rest default: compound 90-120 dtk, isolasi 45-60 dtk, core 45 dtk.
 
-### Senin: Full Body (fokus kaki, mulai ringan; seluruh tubuh kena, boleh lebih dari 6 gerakan)
+### Senin: Full Body (seluruh tubuh kena, set ringan; boleh lebih dari 6 gerakan)
 
 | Kode | Gerakan | Set x Rep | Rest |
 | --- | --- | --- | --- |
-| 064 | Leg Press 45 Derajat | 3x12 | 90-120 dtk |
+| 064 | 45-Degree Leg Press | 2x12 | 90-120 dtk |
 | 022 | Seated Chest Press | 2x12 | 90 dtk |
 | 001 | Lat Pulldown | 2x12 | 90 dtk |
-| 011 | Cable Lateral Raise (Satu Tangan) | 2x15 | 45-60 dtk |
+| 011 | Cable Lateral Raise (One Arm) | 2x15 | 45-60 dtk |
+| 017 | Cable Curl (Straight Bar) | 2x12 | 45-60 dtk |
+| 013 | Triceps Rope Pushdown | 2x12 | 45-60 dtk |
 | 021 | Cable Crunch (Rope) | 3x12 | 45 dtk |
-| 070 | Seated Leg Curl | 2x12 | 60 dtk |
 
-Leg Curl (070) ditambahkan 2026-12-24 atas permintaan pemilik: paha belakang (leg press dominan paha depan dan glute). Pemilik: Leg Curl hanya di hari kaki (Full Body), tidak di Push/Pull.
+Diubah 2026-12-24 (review M4, pilihan pemilik): Full Body mengenai seluruh tubuh (kaki, dada, punggung, bahu, biceps, triceps, perut), Leg Curl pindah ke Leg Day.
 
 Treadmill: `062` Easy Walk, 20 menit (kaki sudah lelah).
 
@@ -84,7 +85,7 @@ Treadmill: `062` Easy Walk, 20 menit (kaki sudah lelah).
 | 025 | Incline Chest Press | 3x10 | 90-120 dtk |
 | 028 | Shoulder Press | 3x10 | 90-120 dtk |
 | 034 | Pec Fly | 3x12 | 45-60 dtk |
-| 011 | Cable Lateral Raise (Satu Tangan) | 3x12-15 | 45-60 dtk |
+| 011 | Cable Lateral Raise (One Arm) | 3x12-15 | 45-60 dtk |
 | 013 | Triceps Rope Pushdown | 3x12 | 45-60 dtk |
 
 Treadmill: `061` Incline Walk, 30 menit.
@@ -108,7 +109,7 @@ Treadmill: `061`, 30 menit.
 | 022 | Seated Chest Press | 3x10-12 | 90-120 dtk |
 | 030 | Neutral-Grip Shoulder Press | 3x10 | 90-120 dtk |
 | 044 | Incline Dumbbell Press | 3x10 | 90-120 dtk |
-| 011 | Cable Lateral Raise (Satu Tangan) | 3x12-15 | 45-60 dtk |
+| 011 | Cable Lateral Raise (One Arm) | 3x12-15 | 45-60 dtk |
 | 014 | Triceps Straight Bar Pushdown | 3x12 | 45-60 dtk |
 
 Treadmill: `061`, 30 menit.
@@ -118,12 +119,25 @@ Treadmill: `061`, 30 menit.
 | Kode | Gerakan | Set x Rep | Rest |
 | --- | --- | --- | --- |
 | 003 | Close-Grip Lat Pulldown | 3x10 | 90-120 dtk |
-| 007 | One-Arm Cable Row | 3x10 per sisi | 90-120 dtk |
+| 007 | One-Arm Cable Row | 3x10 per side | 90-120 dtk |
 | 035 | Rear Delt Fly | 3x15 | 45-60 dtk |
 | 017 | Cable Curl (Straight Bar) | 3x10-12 | 45-60 dtk |
 | 018 | Cable Hammer Curl (Rope) | 2x12 | 45-60 dtk |
 
 Treadmill: `061`, 30 menit.
+
+### Leg Day (tanpa hari tetap, ditambahkan 2026-12-24)
+
+Pilihan pemilik (review M4): versi ringan 4 gerakan, karena kaki baru mulai dilatih. Leg Curl hanya di hari ini.
+
+| Kode | Gerakan | Set x Rep | Rest |
+| --- | --- | --- | --- |
+| 064 | 45-Degree Leg Press | 3x12 | 90-120 dtk |
+| 058 | Hack Squat | 2x10 | 90-120 dtk |
+| 070 | Seated Leg Curl | 3x12 | 45-60 dtk |
+| 068 | Leg Press Calf Raise | 2x15 | 45-60 dtk |
+
+Treadmill: `062` Easy Walk, 15 menit (cooldown).
 
 ### Sabtu dan Minggu
 
@@ -144,13 +158,13 @@ Incline 3, speed 3,5-4 km/jam. Aturan naik: ubah **satu hal saja per minggu** (d
 
 ### Catatan rancangan program
 
-- Senin full body: dada dan punggung hanya 2 set ringan supaya Selasa (Push) tidak bertabrakan. Fokus hari ini adalah kaki.
-- Kaki 1x per minggu sudah cukup untuk 4 minggu pertama, karena kaki baru dimulai dan treadmill tiap hari sudah membebani kaki.
-- Opsi lanjutan (setelah ±4 minggu, jika pemulihan kaki bagus): ubah Jumat menjadi Full Body B (kaki `065`/`058` + pull ringan) agar kaki 2x per minggu. Cukup dengan mengedit program, tanpa ubah kode.
+- Rotasi saran (2026-12-24): Push → Pull → Leg Day → Full Body. Full Body memakai 2 set ringan per kelompok otot supaya tidak bertabrakan dengan hari Push/Pull/Leg berikutnya.
+- Kaki kena 2x per siklus (Leg Day berat + Full Body ringan). Leg Day sengaja ringan di awal (4 gerakan, 2-3 set) karena kaki baru dimulai dan treadmill tiap hari sudah membebani kaki.
+- Program bisa ditambah saat latihan lewat **"Tambah latihan"** (bagian 7), dan diedit permanen lewat Pengaturan (M5).
 
 ## 4. Katalog alat dan gerakan (seed)
 
-Sumber asli: `_Source.Data/katalog_alat_gym.docx` dan `_Source.Data/foto_alat/`. Salin foto ke `assets/equipment/` (perkecil ke sisi terpanjang ±1280 px jika perlu). Kolom Catatan di bawah diambil dari docx.
+Sumber asli: `_Source.Data/katalog_alat_gym.docx` dan `_Source.Data/foto_alat/`. Salin foto ke `assets/equipment/` (perkecil ke sisi terpanjang ±1280 px jika perlu). Kolom Catatan di bawah diambil dari docx, diterjemahkan ke bahasa Inggris (2026-12-24, app berbahasa Inggris).
 
 Belum ada foto untuk barbell bebas dan leg extension. Alat-alat ini belum masuk katalog. Leg Curl (E16) masuk katalog 2026-12-24 dari gambar referensi pemilik (mesin selectorized TRUE).
 
@@ -191,7 +205,7 @@ Aturan bersama:
 | E06 | Seated Row (Plate-Loaded) | 031-033 | plate_loaded | `031-033_Seated_Row_Plate_Loaded.jpg` |
 | E07 | Rear Delt / Pec Fly Machine (Selectorized) | 034-036 | selectorized | `034-036_Rear_Delt_Pec_Fly_1.jpg`, `_2_stiker_petunjuk.jpg` |
 | E08 | Preacher Curl Bench + EZ Bar | 037-040 | plate_loaded (040: dumbbell) | `037-040_Preacher_Curl_EZ_Bar_1.jpg`, `_2.jpg` |
-| E09 | Pulldown Machine (pegangan dari atas, didorong ke bawah; alat Push Day) | 041 | plate_loaded | `041_Pulldown_Machine_1.jpg`, `_2.jpg` |
+| E09 | Pulldown Machine (handles from above, pushed down; Push Day machine) | 041 | plate_loaded | `041_Pulldown_Machine_1.jpg`, `_2.jpg` |
 | E10 | Standing Multi Flight Machine | 042 | selectorized | `042_Standing_Multi_Flight_Machine_1.jpg`, `_2.jpg` |
 | E11 | Dumbbell Rack + Bench | 043-051 | dumbbell | `043-051_Dumbbell_Rack.jpg` |
 | E12 | Smith Machine + Adjustable Bench | 052-057 | plate_loaded | `052-057_Smith_Machine_Bench.jpg` |
@@ -217,76 +231,76 @@ Default kenaikan (bisa diedit):
 
 | Kode | Gerakan | Alat | Catatan |
 | --- | --- | --- | --- |
-| 001 | Lat Pulldown | E01 | Punggung (lat), grip lebar |
-| 002 | Seated Lat Pulldown | E01 | Duduk, paha ditahan roller |
-| 003 | Close-Grip Lat Pulldown | E01 | Grip sempit / netral |
-| 004 | Reverse-Grip Lat Pulldown | E01 | Grip underhand, biceps ikut kerja |
-| 005 | Single-Arm Lat Pulldown | E01 | Satu tangan, fokus tiap sisi |
-| 006 | Seated Cable Row (V-handle) | E02 | Punggung tengah, pulley bawah |
-| 007 | One-Arm Cable Row | E02 | Punggung, satu tangan |
-| 008 | Straight-Arm Pulldown | E02 | Lat, lengan lurus, pulley atas |
-| 009 | Face Pull (Rope) | E02 | Bahu belakang, pulley atas |
-| 010 | Cable Rear Delt Fly | E02 | Bahu belakang, pulley tinggi |
-| 011 | Cable Lateral Raise (Satu Tangan) | E02 | Bahu samping, pulley bawah |
-| 012 | Cable Front Raise | E02 | Bahu depan, pulley bawah |
-| 013 | Triceps Rope Pushdown | E02 | Triceps, pulley atas |
-| 014 | Triceps Straight Bar Pushdown | E02 | Triceps, bar lurus |
-| 015 | Single-Arm Reverse Pushdown | E02 | Triceps, satu tangan, underhand |
-| 016 | Overhead Triceps Extension (Cable) | E02 | Triceps, tarik dari belakang kepala |
-| 017 | Cable Curl (Straight Bar) | E02 | Biceps, pulley bawah |
-| 018 | Cable Hammer Curl (Rope) | E02 | Biceps + lengan bawah |
-| 019 | Single-Arm Cable Curl | E02 | Biceps, satu tangan |
-| 020 | Cable Chest Fly (Satu Tangan) | E02 | Dada, pulley tinggi atau tengah |
-| 021 | Cable Crunch (Rope) | E02 | Perut, pulley atas |
-| 022 | Seated Chest Press | E03 | Dada, bahu depan, triceps |
-| 023 | Single-Arm Chest Press | E03 | Satu tangan bergantian |
-| 024 | Slow-Tempo Chest Press | E03 | Turun 3 detik, kontrol |
-| 025 | Incline Chest Press | E04 | Dada atas, bahu depan, triceps |
-| 026 | Single-Arm Incline Press | E04 | Satu tangan bergantian (iso-lateral) |
-| 027 | Slow-Tempo Incline Press | E04 | Turun 3 detik, kontrol |
-| 028 | Shoulder Press | E05 | Bahu, triceps |
-| 029 | Single-Arm Shoulder Press | E05 | Satu tangan bergantian |
-| 030 | Neutral-Grip Shoulder Press | E05 | Pegangan samping, lebih ramah bahu |
-| 031 | Seated Row | E06 | Punggung, dada ditahan pad |
-| 032 | Single-Arm Seated Row | E06 | Satu tangan bergantian |
-| 033 | Wide-Elbow Seated Row | E06 | Siku lebar, punggung atas |
-| 034 | Pec Fly | E07 | Dada, posisi menghadap pad |
-| 035 | Rear Delt Fly | E07 | Bahu belakang, menghadap alat |
-| 036 | Single-Arm Pec Fly | E07 | Dada, satu tangan |
+| 001 | Lat Pulldown | E01 | Back (lats), wide grip |
+| 002 | Seated Lat Pulldown | E01 | Seated, thighs held by the roller |
+| 003 | Close-Grip Lat Pulldown | E01 | Narrow / neutral grip |
+| 004 | Reverse-Grip Lat Pulldown | E01 | Underhand grip, biceps help |
+| 005 | Single-Arm Lat Pulldown | E01 | One arm, focus on each side |
+| 006 | Seated Cable Row (V-handle) | E02 | Mid back, low pulley |
+| 007 | One-Arm Cable Row | E02 | Back, one arm |
+| 008 | Straight-Arm Pulldown | E02 | Lats, straight arms, high pulley |
+| 009 | Face Pull (Rope) | E02 | Rear delts, high pulley |
+| 010 | Cable Rear Delt Fly | E02 | Rear delts, high pulley |
+| 011 | Cable Lateral Raise (One Arm) | E02 | Side delts, low pulley |
+| 012 | Cable Front Raise | E02 | Front delts, low pulley |
+| 013 | Triceps Rope Pushdown | E02 | Triceps, high pulley |
+| 014 | Triceps Straight Bar Pushdown | E02 | Triceps, straight bar |
+| 015 | Single-Arm Reverse Pushdown | E02 | Triceps, one arm, underhand |
+| 016 | Overhead Triceps Extension (Cable) | E02 | Triceps, pull from behind the head |
+| 017 | Cable Curl (Straight Bar) | E02 | Biceps, low pulley |
+| 018 | Cable Hammer Curl (Rope) | E02 | Biceps + forearms |
+| 019 | Single-Arm Cable Curl | E02 | Biceps, one arm |
+| 020 | Cable Chest Fly (One Arm) | E02 | Chest, high or mid pulley |
+| 021 | Cable Crunch (Rope) | E02 | Abs, high pulley |
+| 022 | Seated Chest Press | E03 | Chest, front delts, triceps |
+| 023 | Single-Arm Chest Press | E03 | One arm at a time |
+| 024 | Slow-Tempo Chest Press | E03 | 3-second lowering, controlled |
+| 025 | Incline Chest Press | E04 | Upper chest, front delts, triceps |
+| 026 | Single-Arm Incline Press | E04 | One arm at a time (iso-lateral) |
+| 027 | Slow-Tempo Incline Press | E04 | 3-second lowering, controlled |
+| 028 | Shoulder Press | E05 | Shoulders, triceps |
+| 029 | Single-Arm Shoulder Press | E05 | One arm at a time |
+| 030 | Neutral-Grip Shoulder Press | E05 | Side handles, easier on the shoulders |
+| 031 | Seated Row | E06 | Back, chest against the pad |
+| 032 | Single-Arm Seated Row | E06 | One arm at a time |
+| 033 | Wide-Elbow Seated Row | E06 | Wide elbows, upper back |
+| 034 | Pec Fly | E07 | Chest, facing the pad |
+| 035 | Rear Delt Fly | E07 | Rear delts, facing the machine |
+| 036 | Single-Arm Pec Fly | E07 | Chest, one arm |
 | 037 | EZ Bar Preacher Curl | E08 | Biceps |
-| 038 | Close-Grip Preacher Curl | E08 | Grip sempit, biceps bagian luar |
-| 039 | Wide-Grip Preacher Curl | E08 | Grip lebar, biceps bagian dalam |
-| 040 | Single-Arm Dumbbell Preacher Curl | E08 | Biceps, satu tangan (load_type: dumbbell) |
-| 041 | Pulldown Machine | E09 | Push Day: dorong pegangan dari atas ke bawah sampai lengan lurus (triceps, dada) |
-| 042 | Standing Multi Flight Machine | E10 | Pull Day: berdiri menghadap alat, lengan direntangkan lalu ditarik ke tengah bawah (lat). Sudut lengan diatur dial -1 sampai 6 |
-| 043 | Dumbbell Bench Press | E11 | Dada, bangku datar |
-| 044 | Incline Dumbbell Press | E11 | Dada atas, bangku miring |
-| 045 | Dumbbell Shoulder Press | E11 | Bahu, duduk |
-| 046 | Dumbbell Lateral Raise | E11 | Bahu samping |
-| 047 | One-Arm Dumbbell Row | E11 | Punggung, satu tangan di bangku |
+| 038 | Close-Grip Preacher Curl | E08 | Narrow grip, outer biceps |
+| 039 | Wide-Grip Preacher Curl | E08 | Wide grip, inner biceps |
+| 040 | Single-Arm Dumbbell Preacher Curl | E08 | Biceps, one arm (load_type: dumbbell) |
+| 041 | Pulldown Machine | E09 | Push Day: push the handles from above down until the arms are straight (triceps, chest) |
+| 042 | Standing Multi Flight Machine | E10 | Pull Day: stand facing the machine, arms spread then pulled down to the middle (lats). Arm angle set with the -1 to 6 dial |
+| 043 | Dumbbell Bench Press | E11 | Chest, flat bench |
+| 044 | Incline Dumbbell Press | E11 | Upper chest, incline bench |
+| 045 | Dumbbell Shoulder Press | E11 | Shoulders, seated |
+| 046 | Dumbbell Lateral Raise | E11 | Side delts |
+| 047 | One-Arm Dumbbell Row | E11 | Back, one hand on the bench |
 | 048 | Dumbbell Curl | E11 | Biceps |
-| 049 | Dumbbell Hammer Curl | E11 | Biceps + lengan bawah |
+| 049 | Dumbbell Hammer Curl | E11 | Biceps + forearms |
 | 050 | Overhead Dumbbell Triceps Extension | E11 | Triceps |
-| 051 | Dumbbell Shrug | E11 | Trapezius |
-| 052 | Smith Bench Press | E12 | Dada, bangku datar |
-| 053 | Smith Incline Press | E12 | Dada atas, bangku miring |
-| 054 | Smith Shoulder Press | E12 | Bahu, bangku tegak |
-| 055 | Smith Bent-Over Row | E12 | Punggung |
-| 056 | Smith Shrug | E12 | Trapezius |
-| 057 | Smith Squat | E12 | Kaki (quad, glute) |
-| 058 | Hack Squat | E13 | Kaki (quad, glute) |
-| 059 | Narrow-Stance Hack Squat | E13 | Kaki rapat, fokus quad |
-| 060 | Hack Machine Calf Raise | E13 | Betis, ujung kaki di platform |
-| 061 | Incline Walk | E14 | Rutin: incline 3, speed 3,5-4 |
-| 062 | Easy Walk / Cooldown | E14 | Jalan santai di akhir sesi |
-| 063 | Interval Walk | E14 | Selang-seling cepat dan santai |
-| 064 | Leg Press 45 Derajat | E15 | Kaki (quad, glute, hamstring) |
-| 065 | Narrow-Stance Leg Press | E15 | Kaki rapat, fokus quad |
-| 066 | Wide-Stance Leg Press | E15 | Kaki lebar, glute dan paha dalam |
-| 067 | Single-Leg Press | E15 | Satu kaki, samakan kiri dan kanan |
-| 068 | Leg Press Calf Raise | E15 | Betis, ujung kaki di platform bawah |
-| 069 | Hack Squat (Mode Sandaran) | E15 | Kaki, posisi bahu di pad |
-| 070 | Seated Leg Curl | E16 | Paha belakang (hamstring), duduk, tumit ditarik ke bawah |
+| 051 | Dumbbell Shrug | E11 | Traps |
+| 052 | Smith Bench Press | E12 | Chest, flat bench |
+| 053 | Smith Incline Press | E12 | Upper chest, incline bench |
+| 054 | Smith Shoulder Press | E12 | Shoulders, upright bench |
+| 055 | Smith Bent-Over Row | E12 | Back |
+| 056 | Smith Shrug | E12 | Traps |
+| 057 | Smith Squat | E12 | Legs (quads, glutes) |
+| 058 | Hack Squat | E13 | Legs (quads, glutes) |
+| 059 | Narrow-Stance Hack Squat | E13 | Feet together, quad focus |
+| 060 | Hack Machine Calf Raise | E13 | Calves, balls of the feet on the platform |
+| 061 | Incline Walk | E14 | Routine: incline 3, speed 3.5-4 |
+| 062 | Easy Walk / Cooldown | E14 | Easy walk at the end of the session |
+| 063 | Interval Walk | E14 | Alternate fast and easy |
+| 064 | 45-Degree Leg Press | E15 | Legs (quads, glutes, hamstrings) |
+| 065 | Narrow-Stance Leg Press | E15 | Feet together, quad focus |
+| 066 | Wide-Stance Leg Press | E15 | Wide feet, glutes and inner thighs |
+| 067 | Single-Leg Press | E15 | One leg, match left and right |
+| 068 | Leg Press Calf Raise | E15 | Calves, balls of the feet on the lower platform |
+| 069 | Hack Squat (Back-Pad Mode) | E15 | Legs, shoulders under the pads |
+| 070 | Seated Leg Curl | E16 | Hamstrings, seated, heels pulled down |
 
 Tipe gerakan untuk rest default: **compound** = 001, 002, 003, 007, 022, 025, 028, 030, 031, 044, 057, 058, 064-067, 069. **Core** = 021. **Cardio** = 061-063. Sisanya **isolasi**.
 
@@ -313,7 +327,7 @@ Semua data pengguna berada di bawah `users/{uid}`. Field waktu memakai `Timestam
 users/{uid}
   displayName: string
   createdAt: Timestamp
-  seedVersion: int                 -- versi program.json yang sudah di-seed (sekarang 2)
+  seedVersion: int                 -- versi program.json yang sudah di-seed (sekarang 5; v4 menimpa 'mon' (Full Body 7 gerakan) dan membuat 'leg'; v5 menulis ulang semua program_days untuk judul/catatan Inggris, misal 'Cardio (optional)', aman karena program belum bisa diedit sampai M5)
   settings: {
     cycleStartDate: 'YYYY-MM-DD',  -- awal siklus 6 minggu (untuk deload)
     incrementOverrides: { E01: 5, ... },
@@ -323,8 +337,8 @@ users/{uid}
     restSeconds: 60 | 90 | 120 | 180 | null  -- null = ikuti restSeconds tiap gerakan di program (M3)
   }
 
-users/{uid}/program_days/{dayId}  -- dayId = 'mon'..'sun'
-  weekday: int                     -- 1=Senin ... 7=Minggu
+users/{uid}/program_days/{dayId}  -- dayId = 'mon'..'sun', 'leg' (Leg Day, sejak seed v4)
+  weekday: int                     -- 1=Senin ... 7=Minggu, 8=Leg Day (hanya urutan; tipe hari dipilih pengguna)
   title: string                    -- 'Full Body', 'Push A', ... ; null/'' = hari rest
   treadmill: { exerciseCode, minutes, incline, speedKmh } | null
   exercises: [                     -- array terurut; diedit dan ditulis utuh
@@ -334,12 +348,13 @@ users/{uid}/program_days/{dayId}  -- dayId = 'mon'..'sun'
 users/{uid}/sessions/{sessionId}   -- sessionId = tanggal 'YYYY-MM-DD' (1 sesi per hari, bisa dilanjutkan)
   date: 'YYYY-MM-DD'
   dayId: string                    -- program_days yang dipakai (dipilih pengguna lewat tipe + varian)
-  dayType: 'full_body' | 'push' | 'pull'  -- tipe hari pilihan pengguna (M3)
+  dayType: 'full_body' | 'push' | 'pull' | 'leg'  -- tipe hari pilihan pengguna (M3; leg sejak 2026-12-24)
   title: string                    -- salinan judul hari (untuk laporan/riwayat)
   startedAt: Timestamp
   finishedAt: Timestamp | null
   skipped: ['017', ...]            -- kode gerakan yang dilewati (Lewati / Ke treadmill / Selesaikan)
   swaps: { '001': '003' }          -- ganti variasi, hanya untuk sesi ini (kode program → kode pengganti)
+  extras: { '045': { sets, repsMin, repsMax, restSeconds, addedAt } }  -- gerakan tambahan hanya untuk sesi ini ("Tambah gerakan"), urut menurut addedAt
   note: string | null
 
 users/{uid}/sets/{setId}           -- koleksi datar agar query per gerakan mudah; setId = '{sessionId}_{kode}_{noSet}' (catat ulang = timpa)
@@ -361,15 +376,17 @@ users/{uid}/cardio/{cardioId}     -- cardioId = '{sessionId}_{kode}'
   speedKmh: number | null
   distanceKm: number | null
 
-users/{uid}/body_weight/{YYYY-MM-DD}  -- ID = tanggal → otomatis 1 entri per hari
-  weightKg: number
+users/{uid}/body_weight/{YYYY-MM-DD}  -- ID = tanggal → otomatis 1 entri per hari (simpan lagi = timpa)
+  date: 'YYYY-MM-DD'               -- sama dengan ID; dipakai untuk urutan (M4)
+  weightKg: number                 -- dibulatkan 1 desimal
 ```
 
 Query penting:
 
 - Auto-fill beban terakhir: `sets where exerciseCode == X orderBy performedAt desc limit 10`, lalu ambil set dari `sessionId` terbaru.
-- Riwayat: `sessions orderBy date desc`.
-- Grafik: `sets where exerciseCode == X` dan `body_weight orderBy __name__`.
+- Riwayat (M4): `sessions orderBy date desc limit n` (30 per halaman, "Muat lebih banyak"), lalu `sets` dan `cardio` `where date >= tanggal sesi tertua`. Sesi tanpa set, treadmill, maupun `finishedAt` tidak ditampilkan. Detail: `sessions/{id}`, `sets where sessionId == id`, `cardio where sessionId == id`.
+- Berat badan (M4): `body_weight orderBy date desc limit 180`. Jangan `orderBy __name__ desc`: butuh index komposit (FAILED_PRECONDITION di perangkat), field `date` cukup dengan index otomatis.
+- Grafik: `sets where exerciseCode == X` dan data berat badan di atas.
 
 Index komposit disimpan di `firestore.indexes.json` (minimal `sets: exerciseCode ASC, performedAt DESC`) dan di-deploy lewat Firebase CLI.
 
@@ -447,14 +464,21 @@ pub fn validate_backup(json: String) -> Result<BackupSummary, BackupError>;
 pub fn migrate_backup(json: String) -> Result<String, BackupError>;  // ke schemaVersion terbaru
 pub fn session_choices(plan: Vec<PlanItem>, done_codes: Vec<String>, skipped_codes: Vec<String>) -> SessionChoices; // pemilih alat sesi (2026-12-23, skipped M3)
 pub fn suggest_day(history: Vec<DayPick>) -> DaySuggestion;          // tipe hari yang disarankan (M3)
+pub fn weight_trend(entries: Vec<WeightEntry>) -> Result<WeightTrend, DateError>; // tren berat badan (M4)
 ```
+
+Aturan `weight_trend` (M4, 2026-12-24):
+
+1. `entries` = `{ date, weight_kg }` urutan bebas; tanggal sama → entri terakhir yang dipakai. `points` diurutkan menurut tanggal, masing-masing dengan `average_kg` = rata-rata 7 hari kalender terakhir (tanggal itu dan 6 hari sebelumnya).
+2. `latest` = entri terbaru. `change_from_previous_kg` = selisih dengan entri sebelumnya. `change_7d_kg` = selisih dengan entri terakhir yang berumur ≥ 7 hari. `change_total_kg` = selisih dengan entri pertama (hanya jika ≥ 2 entri). Tanpa data pembanding → kosong (UI menampilkan "–").
+3. `average_7d_kg` = `average_kg` titik terbaru; `min_kg` dan `max_kg` dari semua entri. Daftar kosong → semua kosong. Tanggal tidak valid → `DateError`.
 
 Aturan `suggest_day` (M3, jawaban pemilik 2026-12-24):
 
 1. `history` = tipe + varian sesi sebelum hari ini, terbaru dulu.
-2. Rotasi **Push → Pull → Full Body → Push ...** dari tipe sesi terakhir. Tanpa riwayat → Push A.
+2. Rotasi **Push → Pull → Leg Day → Full Body → Push ...** dari tipe sesi terakhir (Leg Day ditambahkan 2026-12-24). Tanpa riwayat → Push A. Leg Day dan Full Body tidak punya varian.
 3. Varian Push dan Pull bergantian per tipe: varian terakhir A → B, selain itu A. `push_variant` dan `pull_variant` diisi juga supaya UI bisa menyarankan varian saat pengguna memilih tipe lain.
-4. `reason` (bahasa Indonesia), misal "Latihan terakhir Pull A, jadi giliran Full Body." atau "Belum ada latihan tercatat, mulai dari Push."
+4. `reason` (bahasa Inggris sejak 2026-12-24), misal "Last workout was Pull A, so Leg Day is up next." atau "No workouts logged yet, start with Push."
 
 Aturan `session_choices` (ditambahkan 2026-12-23 atas permintaan pemilik: pengguna boleh memilih alat karena alat bisa sedang dipakai orang, tapi awal sesi tidak boleh sembarangan):
 
@@ -463,7 +487,7 @@ Aturan `session_choices` (ditambahkan 2026-12-23 atas permintaan pemilik: penggu
 3. Setelah itu semua gerakan tersisa boleh dipilih, urutan bebas.
 4. Gerakan pertama yang boleh (urut program) = `Recommended`, begitu juga alatnya.
 5. Alat `Done` jika semua gerakannya selesai, `Locked` jika tidak ada gerakan tersisa yang boleh.
-6. `hint` berisi teks petunjuk berbahasa Indonesia untuk UI.
+6. `hint` berisi teks petunjuk berbahasa Inggris untuk UI (misal "Start with 2 compound exercises while you are fresh").
 7. (M3) Gerakan di `skipped_codes` berstatus `Skipped` dan tidak lagi bisa dipilih. Compound yang dilewati mengecilkan jumlah pembuka: `min(2, compound yang tidak dilewati)`. Alat `Done` jika ada gerakannya yang selesai dan sisanya selesai/dilewati, `Skipped` jika semuanya dilewati.
 8. (M3) `start_equipment`: kartu slider awal, **minimal 3** (`START_OPTIONS`): alat `Recommended`, lalu alat tersedia, lalu ditambah alat terkunci (tampil "NANTI", tidak bisa dipilih) sampai 3.
 
@@ -485,7 +509,7 @@ Aturan `next_weight`:
 
 Tes wajib (`cargo test`): semua cabang aturan di atas, pembulatan deload, dumbbell di batas atas daftar, `week_in_cycle` lintas bulan/tahun, backup valid/rusak/versi lama. Tambahkan property test (`proptest`) untuk `next_weight` (hasil tidak pernah lebih kecil dari input).
 
-String alasan (`reason`) ditulis dalam bahasa Indonesia, karena langsung ditampilkan di UI.
+String alasan (`reason`) ditulis dalam bahasa Inggris (sejak 2026-12-24), karena langsung ditampilkan di UI. Angka memakai titik desimal (`42.5`).
 
 Catatan implementasi (M2, 2026-12-23):
 
@@ -505,8 +529,8 @@ Catatan implementasi (M2, 2026-12-23):
 1. **Hari Ini** (tab utama, diperbarui 2026-12-23, M3 2026-12-24)
    - Sapaan + tanggal, indikator sinkron, menu Pengaturan dan Keluar.
    - Strip minggu Sen-Min: hari ini disorot lime, hari yang sudah latihan diberi ikon tipe harinya.
-   - **Kartu "Pilih latihan"** (M3): tipe hari **dipilih pengguna**, tidak lagi dari jadwal hari. 3 tile Push / Pull / Full Body dengan ikon (`assets/icons/day_*.svg`); tipe saran `suggest_day` diberi tag **"DISARANKAN"** + alasannya. Chip varian A/B untuk Push/Pull (default = saran). Lalu jumlah gerakan/set/treadmill, deretan gambar alat, tombol "Mulai latihan".
-   - **Ring progres** selalu tampil, menghitung **gerakan + treadmill** (pemilik 2026-12-24: "5 alat + 1 treadmill = 6"; Full Body 6 + 1 = 7). Label = langkah yang dicatat / total, gerakan dilewati ditulis "n dilewati".
+   - **Kartu "Pilih latihan"** (M3): tipe hari **dipilih pengguna**, tidak lagi dari jadwal hari. 4 tile Push / Pull / Leg Day / Full Body dengan ikon siluet tubuh yang menyorot otot yang dilatih (`assets/icons/day_*.svg`, dibuat oleh `tools/illustrations/day-icons.mjs`, warna `currentColor`; 2026-12-24); tipe saran `suggest_day` diberi tag **"DISARANKAN"** + alasannya. Chip varian A/B untuk Push/Pull (default = saran). Lalu jumlah gerakan/set/treadmill, deretan gambar alat, tombol "Mulai latihan".
+   - **Ring progres** selalu tampil, menghitung **gerakan + treadmill** (pemilik 2026-12-24: "5 alat + 1 treadmill = 6"; Full Body 7 + 1 = 8, Leg Day 4 + 1 = 5). Gerakan tambahan sesi ikut dihitung.. Label = langkah yang dicatat / total, gerakan dilewati ditulis "n dilewati".
    - Setelah ada set tercatat (atau sesi selesai) tipe hari terkunci: tag "LATIHAN HARI INI" / "SELESAI", tombol "Lanjutkan latihan" / "Lihat ringkasan". Sesi yang sudah dimulai tapi belum ada set masih bisa ganti tipe.
    - **Tombol kecil "Reset"** di samping tag (selama ada sesi hari ini) + dialog konfirmasi: menghapus dokumen sesi, semua set dan treadmill hari itu, lalu kartu kembali ke "Pilih latihan" (pemilik 2026-12-24, menggantikan pertanyaan soal "Batal").
    - Ringkasan "Minggu ini" (sesi, set, kg volume) dan **"Laporan terakhir"**: 5 sesi terakhir (tanggal, ikon + judul, gerakan, set, volume).
@@ -518,12 +542,17 @@ Catatan implementasi (M2, 2026-12-23):
    5. **Bawah**: target set × reps, tombol **"Lewati"**, chip saran progresi Rust (`suggest_next`, tap = alasan), catatan sesi terakhir, **2 kolom beban**: "SET 1–n" (set kerja) dan "SET TERAKHIR" (default = beban set kerja, disorot jika lebih berat), reps per set (−/+) dengan **centang per set** (centang = mulai timer rest), **RIR 0-4+** (opsional), lalu **geser kiri→kanan untuk simpan**.
    6. Setelah geser: semua set gerakan itu ditulis sekaligus (fire-and-forget), timer rest ke alat berikutnya, snackbar "{gerakan} tersimpan (n set)" + **"BATALKAN"** (6 detik). Jika masih ada gerakan yang boleh di alat yang sama → pilihan gerakan (crossfade); jika tidak → kembali ke pilih alat.
    7. Semua gerakan selesai/dilewati, atau "Ke treadmill" (konfirmasi; gerakan yang belum dikerjakan ditandai dilewati) → **treadmill** (menit, incline, speed terisi dari program; geser untuk simpan atau "Lewati") → **ringkasan** (animasi: partikel lime menyebar + gelombang cincin, lingkaran tumbuh, centang tergambar; gerakan, set, volume, durasi, jumlah dilewati) dan sesi ditandai selesai (`finishedAt`). "Selesaikan" juga menandai sisa gerakan dilewati.
+   - **Tambah gerakan** (pemilik 2026-12-24): kartu "Tambah gerakan" di grid alat dan banner "Semua gerakan beres. Masih ada tenaga?" di langkah treadmill membuka sheet berisi semua gerakan non-cardio yang belum ada di rencana (dikelompokkan per alat, bisa dicari). Gerakan tambahan hanya untuk sesi itu (`sessions.extras`), program tidak berubah. Target = target gerakan itu di program jika ada, selain itu 3 set (compound 8-12 / 120 dtk, isolasi 10-15 / 60 dtk, core 12-15 / 45 dtk). "Lewati" pada gerakan tambahan = menghapusnya (dengan "BATALKAN"). Hari treadmill saja tidak menawarkan tambahan. Untuk latihan lebih singkat tetap pakai "Lewati" / "Ke treadmill".
    - **Timer rest**: banner di atas layar (sisa waktu, "+30 dtk", lewati); selesai → banner lime "Istirahat selesai!" + getar, hilang sendiri. Durasi = Pengaturan `restSeconds`, atau `restSeconds` gerakan di program jika "Ikuti program". Notifikasi lokal (8.2).
    - Isi otomatis: beban dari saran Rust (Increase/Hold/Deload; gerakan baru = langkah beban terkecil); reps = reps sesi terakhir jika beban ditahan, selain itu batas bawah rentang (deload: batas atas, set dikurangi).
-3. **Riwayat**: daftar sesi per tanggal, buka detail set.
+3. **Riwayat** (M4, 2026-12-24): tab sendiri. Judul + "n sesi · x kg volume", dikelompokkan per bulan ("Desember 2026 · n sesi"). Tiap kartu: blok tanggal, ikon + judul, "x gerakan · y set · treadmill z mnt · m menit", volume di kanan, tag "HARI INI" / "BELUM SELESAI" di baris sendiri. 30 sesi per halaman + "Muat lebih banyak". Kartu "Laporan terakhir" di Hari Ini juga membuka detail.
+   - **Detail sesi** (`/history/:id`, di luar tab): ikon + judul, tag SELESAI/BELUM SELESAI, "tanggal · jam mulai–selesai", kartu statistik (gerakan, set, kg volume, menit), kartu per gerakan (gambar, kode, nama, volume, baris "SET n · 40 kg × 12 · RIR n"; set terakhir yang lebih berat diberi tag "TOP SET"), kartu treadmill ("20 menit · incline 3 · 3,6 km/jam · ≈ 1,2 km"), dan chip gerakan yang dilewati. Sesi yang sudah direset → "Sesi ini sudah tidak ada".
 4. **Progres**: grafik berat badan, grafik beban maksimum / e1RM per gerakan, jumlah sesi per minggu (data dihitung oleh Rust).
 5. **Katalog**: daftar alat (gambar alat tampak depan), lalu detail alat berisi variasi gerakan lengkap dengan kode dan gambar gerakannya. Foto asli bisa dibuka dengan tap. Ada pencarian berdasarkan kode atau nama. Membuka detail alat memakai animasi yang sama (8.1).
-6. **Berat Badan**: input cepat satu angka per hari.
+6. **Weight** (M4, 2026-12-24; tab "Berat" diganti "Weight" atas permintaan pemilik). Petunjuk "Timbang di hari dan jam yang sama, misal Sabtu pagi sebelum sarapan." **Kartu "Tren berat"** di atas: grafik garis berat badan (CustomPainter, 1 seri lime tanpa legenda, area tipis, titik per timbangan, nilai terakhir di ujung garis, grid tipis + label kg dan tanggal, jarak sumbu x sebanding waktu), tap/geser = garis bantu + tooltip "Sab, 12 Des · 133 kg". Chip rentang 1 bln / 3 bln / Semua muncul bila data > 31 hari. Lalu Kartu "HARI INI" dengan tag TERSIMPAN / BELUM DICATAT, stepper ±0,1 kg (tap angka untuk mengetik, 20-300 kg; default = berat hari ini, atau catatan terakhir, atau 70), tombol "Simpan" / "Perbarui" / "Sudah tersimpan". Di bawahnya 3 kotak tren dari Rust `weight_trend` ("Dari sebelumnya", "7 hari", "Sejak awal") + "Rata-rata 7 hari · rentang". Daftar "Catatan" (tanggal, selisih dengan catatan sebelumnya, berat; ini juga tampilan tabel grafik); tap → sheet ubah / "Hapus catatan ini". Tombol **"Tanggal lain"** → date picker (sampai hari ini) untuk mencatat timbangan lama; tanggal yang sudah ada membuka sheet ubah. Grafik per gerakan menyusul di Progres (M5).
+   - **Navigasi** (M4): 4 tab bawah: Hari Ini, Riwayat, Weight, Katalog.
+   - **Treadmill** (M4): di langkah treadmill ada chip variasi alat yang sama (Incline Walk / Easy Walk / Interval Walk, 061-063); gambar ikut berganti dan kode yang dipilih yang dicatat. Perkiraan jarak "≈ x km dengan kecepatan ini" (menit × speed). Di kartu Hari Ini ada tombol **"Hari ini treadmill saja"** → sesi hari kardio ("Cardio (opsional)", tanpa gerakan, ring 0/1), dikunci setelah dimulai; bisa direset seperti biasa.
+   - Stream yang gagal sebelum ada data menampilkan pesan "Gagal memuat ..." (bukan spinner tanpa akhir, karena Riverpod mencoba ulang di belakang).
 7. **Pengaturan**: rest time 60 / 90 / 120 / 180 dtk / "Ikuti program" (sudah ada sejak M3, layar `/settings` dari menu beranda), edit program (tambah, hapus, urut ulang gerakan; ubah set, reps, rest), kenaikan beban per alat, daftar dumbbell, tanggal awal siklus, export dan import JSON, logout.
 
 ### Fase 2 (opsional, jangan dikerjakan sebelum MVP selesai)
@@ -564,7 +593,8 @@ Aturan:
   - Implementasi M3: `flutter_local_notifications` + `timezone`. Notifikasi hitung mundur (chronometer, kanal `rest_countdown`, hilang di `endsAt`) dan "Istirahat selesai" terjadwal (`zonedSchedule`, kanal `rest_done`, prioritas tinggi). Izin `POST_NOTIFICATIONS` diminta saat timer pertama; alarm presisi lewat `USE_EXACT_ALARM` (`SCHEDULE_EXACT_ALARM` untuk API ≤ 32), jatuh ke tidak presisi jika ditolak. Butuh `compileSdk = 37` dan core library desugaring.
 - Semua data tersimpan segera setelah tiap set dicatat (tidak ada tombol "simpan" global).
 - Indikator sinkron kecil di app bar (bagian 2.2).
-- Input angka menerima koma maupun titik, dan ditampilkan dengan koma (`intl`, locale `id_ID`).
+- Input angka menerima koma maupun titik, dan ditampilkan dengan titik desimal + koma ribuan (`lib/domain/format.dart`, tanpa `intl`). Tanggal: "Thu, Dec 24", "December 24", "Thursday, December 24, 2026"; jam 24 jam "08:05". Jamak lewat `plural()` ("1 set", "3 sets").
+- **Bahasa UI Inggris** (2026-12-24): semua teks di layar, notifikasi, alasan Rust, dan katalog (nama + catatan gerakan, spec 4.2) berbahasa Inggris. Teks yang dikutip dalam bahasa Indonesia di bagian 7 ditulis sebelum keputusan ini; di app sudah memakai padanan Inggrisnya (misal "Mulai latihan" → "Start workout", "Hari ini treadmill saja" → "Just treadmill today", "Tambah gerakan" → "Add exercise", "Tanggal lain" → "Other date"). Tab: Today, History, Weight, Catalog.
 - Jangan menampilkan saran medis. Teks bantuan cukup soal teknik dan progresi.
 
 ## 9. Standar portofolio
@@ -607,7 +637,7 @@ docs/
    - Paralel dengan M1-M5: lengkapi ilustrasi sampai 69 gerakan (70 sejak Leg Curl), per kelompok alat.
 2. **M2: Rust core.** Implementasi bagian 6 lengkap dengan tes. Belum perlu UI, cukup diekspos ke Dart dan dipanggil dari satu tes Dart.
 3. **M3: Latihan.** Layar Hari Ini dan Sesi Latihan, pencatatan set, auto-fill, timer rest + notifikasi, saran progresi, indikator sinkron. Uji dalam mode pesawat.
-4. **M4: Log lain.** Treadmill, Berat Badan, Riwayat.
+4. **M4: Log lain.** Treadmill, Berat Badan, Riwayat. (Selesai 2026-12-24 di lokal: Riwayat + detail, Berat Badan + `weight_trend`, variasi treadmill, "Hari ini treadmill saja". Revisi review pemilik: Leg Day + rotasi 4 tipe, Full Body 7 gerakan, ikon siluet otot, "Tambah gerakan", tab Weight + grafik + "Tanggal lain". Belum di-push atas permintaan pemilik.)
 5. **M5: Progres + Pengaturan.** Grafik, edit program, pengaturan beban, export/import JSON.
 6. **M6: Polish portofolio.** Rules + emulator test, integration test, README, screenshot, diagram, rilis APK.
 7. **M7 (opsional):** Fase 2.

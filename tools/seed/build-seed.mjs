@@ -21,7 +21,11 @@ const spec = readFileSync(join(root, 'gym-tracker-spec.md'), 'utf8').replace(/\r
 
 // 2 (2026-12-24): dumbbell rack 2,5-30 kg (owner). Migration in UserRepository.
 // 3 (2026-12-24): Seated Leg Curl (070) in Full Body (owner).
-const SEED_VERSION = 3;
+// 4 (2026-12-24): Leg Day (program day `leg`) and a 7-exercise Full Body;
+//   Leg Curl moves to Leg Day (owner, M4 review).
+// 5 (2026-12-24): English catalog names, notes and day titles (owner: app in
+//   English). Every program day is rewritten for existing users.
+const SEED_VERSION = 5;
 
 function fail(msg) {
   console.error(`build-seed: ${msg}`);
@@ -147,9 +151,9 @@ const restSeconds = (text) => {
   return Number(nums[nums.length - 1]);
 };
 
-const days = [];
-for (const [dayName, [dayId, weekday]] of Object.entries(DAY_IDS)) {
-  const heading = programLines.find((l) => l.startsWith(`### ${dayName}:`));
+/** A program day from its spec section: exercise table and treadmill line. */
+function parseDay(headingStart, dayName, dayId, weekday) {
+  const heading = programLines.find((l) => l.startsWith(headingStart));
   if (!heading) fail(`program day not found: ${dayName}`);
   const lines = section(heading.trim());
   const exercisesOfDay = tableRows(lines).map(([code, , setsReps, rest]) => {
@@ -162,28 +166,35 @@ for (const [dayName, [dayId, weekday]] of Object.entries(DAY_IDS)) {
       repsMax: Number(m[3] ?? m[2]),
       restSeconds: restSeconds(rest),
     };
-    if (m[4].trim()) entry.note = m[4].trim(); // e.g. "per sisi"
+    if (m[4].trim()) entry.note = m[4].trim(); // e.g. "per side"
     return entry;
   });
   const tm = lines.join('\n').match(/Treadmill: `(\d{3})`[^,]*, (\d+) menit/);
   if (!tm) fail(`${dayName}: treadmill line not found`);
-  days.push({
+  return {
     dayId,
     weekday,
-    title: stripParens(heading.replace(/^### \w+:\s*/, '')),
+    title: stripParens(heading.replace(/^### (\w+:\s*)?/, '')),
     treadmill: { exerciseCode: tm[1], minutes: Number(tm[2]), ...treadmillDefaults },
     exercises: exercisesOfDay,
-  });
+  };
+}
+
+const days = [];
+for (const [dayName, [dayId, weekday]] of Object.entries(DAY_IDS)) {
+  days.push(parseDay(`### ${dayName}:`, dayName, dayId, weekday));
 }
 // Saturday: optional incline walk 30-45 min (lower bound), Sunday: rest (spec 3).
 days.push({
   dayId: 'sat',
   weekday: 6,
-  title: 'Cardio (opsional)',
+  title: 'Cardio (optional)',
   treadmill: { exerciseCode: '061', minutes: 30, ...treadmillDefaults },
   exercises: [],
 });
 days.push({ dayId: 'sun', weekday: 7, title: '', treadmill: null, exercises: [] });
+// Leg Day has no weekday (2026-12-24): sorted after the week.
+days.push(parseDay('### Leg Day', 'Leg Day', 'leg', 8));
 
 const program = {
   seedVersion: SEED_VERSION,
