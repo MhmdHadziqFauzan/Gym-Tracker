@@ -77,7 +77,7 @@ the SHA-1 of your signing key in your own Firebase project: run
 ```sh
 cd rust && cargo test && cargo build && cd ..  # rules; builds the library the Dart tests load
 flutter test                                   # widgets, every screen, large text
-cd tools/firestore-rules && npm ci && npm test # security rules (Firebase CLI, Java)
+cd tools/firestore-rules && npm ci && npm test # security rules (Firebase CLI, Java 25)
 ```
 
 The integration test signs in, logs an exercise and reads it back on a device,
