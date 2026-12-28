@@ -333,4 +333,18 @@ void main() {
       await tester.pumpAndSettle();
     });
   }
+
+  testWidgets('the week strip marks workouts and rest days', (tester) async {
+    final demo = (await tester.runAsync(Demo.load))!;
+    await open(tester, demo, '/today');
+    // Thursday: Full Body on Monday, Push on Tuesday, nothing on Wednesday.
+    expect(find.bySemanticsLabel('Mon 21, Full Body'), findsOneWidget);
+    expect(find.text('F'), findsOneWidget);
+    expect(find.text('Ph'), findsOneWidget);
+    expect(find.bySemanticsLabel('Wed 23, rest day'), findsOneWidget);
+    expect(find.text('R'), findsOneWidget);
+    // Today and later are open.
+    expect(find.bySemanticsLabel('Thu 24, no workout'), findsOneWidget);
+    expect(find.bySemanticsLabel('Fri 25, no workout'), findsOneWidget);
+  });
 }

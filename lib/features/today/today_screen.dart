@@ -201,18 +201,25 @@ class _Header extends ConsumerWidget {
 
 /// Monday..Sunday of this week: today in lime, trained days with the icon
 /// of their day type (a dot when unknown).
+/// Monday to Sunday. A small badge says what was trained: Ph, Pl, L, F, or
+/// R for a rest day (owner, 2026-12-28).
 class _WeekStrip extends StatelessWidget {
   const _WeekStrip({required this.today, required this.trained});
 
   final DateTime today;
 
-  /// Date → day type of the session that day.
+  /// Date → day type of the session that day (`null` = treadmill only).
   final Map<String, DayKind?> trained;
 
   @override
   Widget build(BuildContext context) {
-    final text = Theme.of(context).textTheme;
     final monday = mondayOf(today);
+    final todayIso = formatIsoDate(today);
+    // Days before the very first workout are no rest days.
+    final first = trained.keys.fold<String?>(
+      null,
+      (a, b) => a == null || b.compareTo(a) < 0 ? b : a,
+    );
     return Row(
       children: [
         for (var d = 0; d < 7; d++)
@@ -224,74 +231,143 @@ class _WeekStrip extends StatelessWidget {
                   monday.month,
                   monday.day + d,
                 );
-                final isToday =
-                    date.day == today.day && date.month == today.month;
                 final iso = formatIsoDate(date);
-                final didTrain = trained.containsKey(iso);
-                final kind = trained[iso];
-                final fg = isToday ? AppColors.onPrimary : AppColors.onSurface;
-                return AnimatedContainer(
-                  duration: Motion.normal,
-                  margin: const EdgeInsets.symmetric(horizontal: 3),
-                  padding: const EdgeInsets.symmetric(vertical: 10),
-                  decoration: BoxDecoration(
-                    color: isToday ? AppColors.primary : AppColors.surfaceAlt,
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: isToday ? AppColors.primary : AppColors.border,
-                    ),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        weekdayShort(date.weekday),
-                        style: text.labelSmall?.copyWith(
-                          color: isToday ? fg : AppColors.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        '${date.day}',
-                        style: text.titleMedium?.copyWith(
-                          color: fg,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 2),
-                      SizedBox(
-                        height: 14,
-                        child: AnimatedOpacity(
-                          opacity: didTrain ? 1 : 0,
-                          duration: Motion.normal,
-                          child: kind != null
-                              ? DayIcon(
-                                  kind: kind,
-                                  size: 14,
-                                  color: isToday
-                                      ? AppColors.onPrimary
-                                      : AppColors.primary,
-                                )
-                              : Center(
-                                  child: Container(
-                                    width: 6,
-                                    height: 6,
-                                    decoration: BoxDecoration(
-                                      shape: BoxShape.circle,
-                                      color: isToday
-                                          ? AppColors.onPrimary
-                                          : AppColors.primary,
-                                    ),
-                                  ),
-                                ),
-                        ),
-                      ),
-                    ],
-                  ),
+                return _WeekDay(
+                  date: date,
+                  isToday: iso == todayIso,
+                  trained: trained.containsKey(iso),
+                  kind: trained[iso],
+                  // Today can still become a workout.
+                  rest:
+                      !trained.containsKey(iso) &&
+                      iso.compareTo(todayIso) < 0 &&
+                      first != null &&
+                      iso.compareTo(first) > 0,
                 );
               },
             ),
           ),
       ],
+    );
+  }
+}
+
+class _WeekDay extends StatelessWidget {
+  const _WeekDay({
+    required this.date,
+    required this.isToday,
+    required this.trained,
+    required this.kind,
+    required this.rest,
+  });
+
+  final DateTime date;
+  final bool isToday;
+  final bool trained;
+  final DayKind? kind;
+  final bool rest;
+
+  static const _badge = 20.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final (code, name) = rest
+        ? ('R', 'rest day')
+        : !trained
+        ? (null, 'no workout')
+        : switch (kind) {
+            DayKind.push => ('Ph', 'Push'),
+            DayKind.pull => ('Pl', 'Pull'),
+            DayKind.leg => ('L', 'Leg Day'),
+            DayKind.fullBody => ('F', 'Full Body'),
+            null => ('C', 'cardio'),
+          };
+    final (badgeColor, badgeText) = rest
+        ? (AppColors.error, Colors.white)
+        : isToday
+        ? (AppColors.onPrimary, AppColors.primary)
+        : (AppColors.primary, AppColors.onPrimary);
+
+    return Semantics(
+      container: true,
+      label: '${weekdayShort(date.weekday)} ${date.day}, $name',
+      excludeSemantics: true,
+      child: Stack(
+        alignment: Alignment.bottomCenter,
+        children: [
+          Container(
+            width: double.infinity,
+            // The badge sits on the lower edge.
+            margin: const EdgeInsets.fromLTRB(3, 0, 3, _badge / 2),
+            padding: const EdgeInsets.fromLTRB(2, 6, 2, 11),
+            decoration: BoxDecoration(
+              color: isToday
+                  ? AppColors.primary
+                  : rest
+                  ? AppColors.surfaceMuted
+                  : AppColors.surfaceAlt,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: isToday
+                    ? AppColors.primary
+                    : rest
+                    ? AppColors.surfaceMuted
+                    : AppColors.border,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Column(
+                children: [
+                  Text(
+                    weekdayShort(date.weekday),
+                    style: text.labelSmall?.copyWith(
+                      height: 1.2,
+                      color: isToday
+                          ? AppColors.onPrimary
+                          : AppColors.onSurfaceVariant,
+                    ),
+                  ),
+                  Text(
+                    '${date.day}',
+                    style: text.titleMedium?.copyWith(
+                      height: 1.2,
+                      color: isToday
+                          ? AppColors.onPrimary
+                          : AppColors.onSurface,
+                      fontWeight: FontWeight.w800,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (code != null)
+            Container(
+              width: _badge,
+              height: _badge,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                color: badgeColor,
+                // Cuts the badge out of the card.
+                border: Border.all(color: AppColors.surface, width: 1.5),
+              ),
+              child: Text(
+                code,
+                textScaler: TextScaler.noScaling,
+                style: text.labelSmall?.copyWith(
+                  fontSize: 9.5,
+                  height: 1,
+                  letterSpacing: 0,
+                  color: badgeText,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
