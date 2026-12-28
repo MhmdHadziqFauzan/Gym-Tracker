@@ -43,6 +43,9 @@ void main() {
     await tester.tap(find.textContaining('Start at'));
     await until(find.byType(SwipeToConfirm));
     await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
+    // The rest opens full screen by itself.
+    await until(find.text('Minimize'));
+    await tester.tap(find.text('Minimize'));
     await until(find.textContaining('1 of'));
 
     final uid = FirebaseAuth.instance.currentUser!.uid;

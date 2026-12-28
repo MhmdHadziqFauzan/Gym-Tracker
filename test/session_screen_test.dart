@@ -107,6 +107,18 @@ void main() {
     return repo;
   }
 
+  /// A rest opens full screen by itself; goes back to the sets. Its waves
+  /// never settle, so the time is pumped by hand.
+  Future<void> minimizeRest(WidgetTester tester) async {
+    await tester.pump();
+    await tester.pump(const Duration(seconds: 1));
+    expect(find.text('Skip rest'), findsOneWidget);
+    await tester.tap(find.text('Minimize'));
+    await tester.pump();
+    await tester.pumpAndSettle();
+    expect(find.text('Minimize'), findsNothing);
+  }
+
   /// Lets snack bars time out so no timer is left at the end of a test.
   Future<void> settleSnackBars(WidgetTester tester) async {
     await tester.pump(const Duration(seconds: 7));
@@ -135,25 +147,45 @@ void main() {
       expect(find.text('Pull B'), findsOneWidget);
       expect(find.text('Which machine first?'), findsOneWidget);
       expect(
-        find.text('Start with 2 compound exercises while you are fresh'),
+        find.text('Best start: 2 compound exercises while you are fresh'),
         findsOneWidget,
       );
       expect(find.text('START HERE'), findsOneWidget);
       expect(find.text('Start at Lat Pulldown'), findsOneWidget);
 
-      // Third card: the isolation-only machine, locked.
+      // Third card: the isolation-only machine, just as free to pick.
       await tester.drag(find.byType(PageView), const Offset(-300, 0));
       await tester.pumpAndSettle();
       await tester.drag(find.byType(PageView), const Offset(-300, 0));
       await tester.pumpAndSettle();
       expect(find.text('Rear Delt / Pec Fly Machine'), findsOneWidget);
-      expect(find.text('LATER'), findsOneWidget);
-      expect(find.text('Do it later'), findsOneWidget);
+      expect(find.text('ALSO GOOD'), findsWidgets);
+      expect(find.text('Start at Rear Delt / Pec Fly Machine'), findsOneWidget);
 
       await tester.tap(find.text('See all machines'));
       await tester.pumpAndSettle();
       expect(find.text('Pick a machine'), findsOneWidget);
       expect(find.text('To treadmill'), findsOneWidget);
+    });
+
+    testWidgets('any machine can open the session', (tester) async {
+      final repo = await pump(
+        tester,
+        const SessionScreen(),
+        sessions: [started('fri')],
+      );
+      await tester.tap(find.text('See all machines'));
+      await tester.pumpAndSettle();
+      expect(find.text('LATER'), findsNothing);
+      await tester.tap(find.text('Rear Delt / Pec Fly Machine'));
+      await tester.pumpAndSettle();
+      await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
+      await minimizeRest(tester);
+      expect(repo.logged.keys, ['035']);
+      // The compound is still what the app recommends next.
+      expect(find.text('START HERE'), findsOneWidget);
+      await tester.tap(find.byTooltip('Skip rest'));
+      await settleSnackBars(tester);
     });
 
     testWidgets('two weight columns, RIR, swipe, then undo', (tester) async {
@@ -186,14 +218,11 @@ void main() {
       await tester.pump();
 
       await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
-      await tester.pumpAndSettle();
+      await minimizeRest(tester);
       expect(repo.logged['003']!.map((s) => s.weightKg), [45, 45, 50]);
       expect(repo.logged['003']!.map((s) => s.rir), [null, null, 0]);
       // Back on the picker; the rest timer runs before the next equipment.
-      expect(
-        find.text('1 more compound exercise before isolation'),
-        findsOneWidget,
-      );
+      expect(find.text('Best next: 1 more compound exercise'), findsOneWidget);
       expect(find.text('Rest 2:00'), findsOneWidget);
       expect(find.text('Close-Grip Lat Pulldown saved (3 sets)'), findsOne);
 
@@ -212,7 +241,7 @@ void main() {
       await tester.pumpAndSettle();
 
       await tester.tap(find.bySemanticsLabel(RegExp('^Mark set 1 done')));
-      await tester.pumpAndSettle();
+      await minimizeRest(tester);
       expect(find.text('Rest 2:00'), findsOneWidget);
       expect(find.text('Next: set 2 Close-Grip Lat Pulldown'), findsOneWidget);
       expect(find.bySemanticsLabel(RegExp('^Set 1 done')), findsOneWidget);
@@ -241,7 +270,7 @@ void main() {
       expect(find.text('SKIPPED'), findsOneWidget);
       // One compound skipped: the opening shrinks to the other one.
       expect(
-        find.text('Start with 1 compound exercise while you are fresh'),
+        find.text('Best start: 1 compound exercise while you are fresh'),
         findsOneWidget,
       );
 
@@ -291,12 +320,28 @@ void main() {
         find.text('Only for today\'s session. Your program stays the same.'),
         findsOneWidget,
       );
-      // Already in Pull B: not offered again. Cardio is never offered.
-      expect(find.text('003 · Close-Grip Lat Pulldown'), findsNothing);
-
-      await tester.enterText(find.byType(TextField).last, 'preacher');
+      // Machines first, then the variations of the one picked.
+      expect(find.textContaining('001 · '), findsNothing);
+      await tester.tap(find.text('Lat Pulldown').last);
       await tester.pumpAndSettle();
-      expect(find.text('061 · Incline Walk'), findsNothing);
+      expect(find.text('Pick a variation'), findsOneWidget);
+      expect(find.text('001 · Lat Pulldown'), findsOneWidget);
+      // Already in Pull B: not offered again.
+      expect(find.text('003 · Close-Grip Lat Pulldown'), findsNothing);
+      // System back returns to the machines.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Pick a variation'), findsNothing);
+
+      // Cardio is never offered.
+      await tester.enterText(find.byType(TextField).last, 'treadmill');
+      await tester.pumpAndSettle();
+      expect(find.text('No matching machines.'), findsOneWidget);
+      // An exercise name finds its machine.
+      await tester.enterText(find.byType(TextField).last, 'preacher curl');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Preacher Curl Bench + EZ Bar').last);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('037 · EZ Bar Preacher Curl'));
       await tester.pumpAndSettle();
 
@@ -306,8 +351,9 @@ void main() {
         find.text('EZ Bar Preacher Curl added (3 x 10-12)'),
         findsOneWidget,
       );
-      // Compounds first, so the new isolation waits on the grid.
+      // Its machine opens right away.
       expect(find.text('Preacher Curl Bench + EZ Bar'), findsOneWidget);
+      expect(find.text('Slide to save'), findsOneWidget);
       await settleSnackBars(tester);
     });
 
@@ -330,6 +376,8 @@ void main() {
       await tester.tap(find.widgetWithText(TextButton, 'Add'));
       await tester.pumpAndSettle();
       await tester.enterText(find.byType(TextField).last, '048');
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Dumbbell Rack + Bench'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('048 · Dumbbell Curl'));
       await tester.pumpAndSettle();
@@ -379,7 +427,7 @@ void main() {
       expect(find.text('3 sets × 10 reps'), findsOneWidget);
 
       await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
-      await tester.pumpAndSettle();
+      await minimizeRest(tester);
       expect(repo.logged.keys, ['002']);
       await tester.tap(find.byTooltip('Skip rest'));
       await settleSnackBars(tester);
@@ -395,15 +443,16 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Pick an exercise'), findsOneWidget);
-      expect(find.text('3 exercises today · 1 left'), findsOneWidget);
-      // The compound row is chosen; the curls wait for the opening.
+      expect(find.text('3 exercises today · 3 left'), findsOneWidget);
+      // The compound row is chosen first, but the curls are free to pick.
       expect(find.text('One-Arm Cable Row'), findsNWidgets(2));
       expect(find.text('3 sets × 10 reps per side'), findsOneWidget);
       expect(find.text('New exercise: start light'), findsOneWidget);
 
       await tester.tap(find.text('Cable Curl (Straight Bar)'));
-      await tester.pump();
-      expect(find.text('One-Arm Cable Row'), findsNWidgets(2));
+      await tester.pumpAndSettle();
+      expect(find.text('One-Arm Cable Row'), findsOneWidget);
+      expect(find.text('Cable Curl (Straight Bar)'), findsNWidgets(2));
       await settleSnackBars(tester);
     });
 

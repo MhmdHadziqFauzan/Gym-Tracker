@@ -19,6 +19,7 @@ import 'package:gymtracker/features/session/rest_timer.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/demo.dart';
+import 'support/fakes.dart';
 import 'support/rust_host.dart';
 
 final _folder = Platform.environment['SCREENSHOTS'];
@@ -167,6 +168,32 @@ void main() {
     expect(container.read(restTimerProvider), isNull);
   });
 
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('add exercise: machines, then variations ($scale)', (
+      tester,
+    ) async {
+      final demo = (await tester.runAsync(() => Demo.load(today: 'started')))!;
+      await open(tester, demo, '/session', textScale: scale);
+      await tester.tap(find.text('See all machines'));
+      await tester.pumpAndSettle();
+      await shoot(tester, 'machines');
+      await tester.scrollUntilVisible(
+        find.text('Add exercise'),
+        300,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await tester.ensureVisible(find.text('Add exercise'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Add exercise'));
+      await tester.pumpAndSettle();
+      if (scale == 1) await shoot(tester, 'add-machine');
+      await tester.tap(find.text('Lat Pulldown').last);
+      await tester.pumpAndSettle();
+      expect(find.text('001 · Lat Pulldown'), findsOneWidget);
+      if (scale == 1) await shoot(tester, 'add-variation');
+    });
+  }
+
   testWidgets('warm-up sheet and record animation', (tester) async {
     final demo = (await tester.runAsync(() => Demo.load(today: 'started')))!;
     await open(tester, demo, '/session');
@@ -201,6 +228,40 @@ void main() {
     await tester.pumpAndSettle();
   });
 
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('update popup on Today ($scale)', (tester) async {
+      final demo = (await tester.runAsync(Demo.load))!;
+      final updates = demo.updates = FakeAppUpdates();
+      await open(tester, demo, '/today', textScale: scale);
+      expect(find.text('Update available'), findsOneWidget);
+      expect(find.text('Version 1.2.0 · 66 MB'), findsOneWidget);
+      if (scale == 1) await shoot(tester, 'update');
+
+      await tester.tap(find.text('Update now'));
+      await tester.pump();
+      updates.progress(0.42);
+      await tester.pump();
+      expect(find.text('42% of 66 MB'), findsOneWidget);
+      if (scale == 1) await shoot(tester, 'update-download');
+      updates.finish();
+      await tester.pumpAndSettle();
+      expect(find.text('Ready to install'), findsOneWidget);
+      expect(updates.installed, 1);
+
+      await tester.tap(find.text('Later'));
+      await tester.pumpAndSettle();
+      expect(find.text('Ready to install'), findsNothing);
+      expect(updates.postponed, ['1.2.0']);
+    });
+  }
+
+  testWidgets('no update popup during a workout', (tester) async {
+    final demo = (await tester.runAsync(() => Demo.load(today: 'started')))!;
+    demo.updates = FakeAppUpdates();
+    await open(tester, demo, '/session');
+    expect(find.text('Update available'), findsNothing);
+  });
+
   testWidgets('settings write only what changed', (tester) async {
     final demo = (await tester.runAsync(Demo.load))!;
     await open(tester, demo, '/settings');
@@ -217,15 +278,59 @@ void main() {
     final demo = (await tester.runAsync(Demo.load))!;
     await open(tester, demo, '/today');
     await tester.scrollUntilVisible(
-      find.text('+25'),
+      find.text('+20'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
     await tester.pumpAndSettle();
-    await tester.tap(find.text('+25'));
+    await tester.tap(find.text('+20'));
     await tester.pump();
-    expect(demo.nutrition.added, [(25, 0)]);
+    expect(demo.nutrition.added, [(20, 0)]);
     await tester.pump(const Duration(seconds: 6));
     await tester.pumpAndSettle();
   });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('any amount can be added or taken off ($scale)', (
+      tester,
+    ) async {
+      final demo = (await tester.runAsync(Demo.load))!;
+      await open(tester, demo, '/today', textScale: scale);
+      final protein = find.bySemanticsLabel(RegExp('^Enter protein amount'));
+      await tester.scrollUntilVisible(
+        find.text('+1000'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.ensureVisible(protein);
+      await tester.pumpAndSettle();
+      if (scale == 1) await shoot(tester, 'fuel');
+      for (final label in ['+5', '+20', '+100', '+200', '+500', '+1000']) {
+        expect(find.text(label), findsOneWidget);
+      }
+
+      await tester.tap(protein);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '32');
+      await tester.pump();
+      // 85 g so far.
+      expect(find.text('= 117 g'), findsOneWidget);
+      expect(find.text('= 53 g'), findsOneWidget);
+      if (scale == 1) await shoot(tester, 'fuel-amount');
+      await tester.tap(find.text('Add'));
+      await tester.pumpAndSettle();
+
+      // Taking off stops at zero.
+      await tester.tap(protein);
+      await tester.pumpAndSettle();
+      await tester.enterText(find.byType(TextField), '900');
+      await tester.pump();
+      await tester.tap(find.text('Subtract'));
+      await tester.pumpAndSettle();
+      expect(demo.nutrition.added, [(32, 0), (-85, 0)]);
+      expect(find.text('85 g protein removed'), findsOneWidget);
+      await tester.pump(const Duration(seconds: 6));
+      await tester.pumpAndSettle();
+    });
+  }
 }

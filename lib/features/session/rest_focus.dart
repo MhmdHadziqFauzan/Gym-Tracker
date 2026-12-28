@@ -6,11 +6,14 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/providers.dart';
 import '../../app/theme.dart';
+import '../../data/rest_alerts.dart';
 import '../nutrition/fuel_card.dart';
 import 'rest_timer.dart';
 
 /// Full-screen rest: lime liquid drains with the time left, readable from
-/// the bench. Swipe down or tap the arrow to go back to the sets.
+/// the bench. Opens by itself when a rest starts (owner, 2026-12-28).
+/// "Minimize", a swipe or back returns to the sets; the rest keeps running
+/// in the banner. Completes when it is closed.
 Future<void> showRestFocus(BuildContext context) => showGeneralDialog<void>(
   context: context,
   barrierDismissible: true,
@@ -109,10 +112,22 @@ class _RestFocusState extends ConsumerState<_RestFocus>
                 children: [
                   Align(
                     alignment: Alignment.centerRight,
-                    child: IconButton(
-                      onPressed: _close,
-                      tooltip: 'Back to the sets',
-                      icon: const Icon(Icons.keyboard_arrow_up_rounded),
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                      child: FilledButton.icon(
+                        onPressed: _close,
+                        style: FilledButton.styleFrom(
+                          backgroundColor: AppColors.surfaceMuted,
+                          foregroundColor: AppColors.onSurface,
+                          minimumSize: const Size(0, 44),
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                        ),
+                        icon: const Icon(
+                          Icons.close_fullscreen_rounded,
+                          size: 18,
+                        ),
+                        label: const Text('Minimize'),
+                      ),
                     ),
                   ),
                   const Spacer(),
@@ -146,7 +161,7 @@ class _RestFocusState extends ConsumerState<_RestFocus>
                       children: [
                         Expanded(
                           child: FilledButton.tonal(
-                            onPressed: () => timer.addSeconds(30),
+                            onPressed: () => timer.addSeconds(restAddSeconds),
                             child: const Text('+30 s'),
                           ),
                         ),

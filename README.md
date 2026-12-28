@@ -27,13 +27,16 @@ sign-in and sync.
   the next step already worked out, then one slide saves the exercise.
 - **Moving illustrations** for all 70 exercises, drawn by a generator in this
   repository. No videos and no downloads.
-- **Rest timer** that goes on with the phone locked, plus warm-up sets and the
+- **Rest timer** that opens full screen, counts down in the status bar (a Live
+  Update on Android 16+) and goes on with the phone locked, plus warm-up sets and the
   plates for each side.
 - **Records** are celebrated the moment they happen; the recap compares the
   workout with the last one and makes a picture to share.
 - **Progress**: weekly streak, recovery body map, volume, estimated 1RM per
   exercise, training days and badges.
 - **Body weight, protein and water** with a tap.
+- **Updates itself**: a popup offers new releases, checks the download and hands
+  it to the Android installer.
 - **Yours to change**: edit the program, dumbbells, plates, goals and reminders.
   Export and import everything as one JSON file.
 
@@ -85,6 +88,13 @@ the SHA-1 of your signing key in your own Firebase project: run
 `flutter build apk --release` signs with the key described in
 `android/key.properties` (`storeFile`, `storePassword`, `keyAlias`,
 `keyPassword`; not in git). Without that file it uses the debug key.
+
+### Publishing an update
+
+1. Raise `version` in `pubspec.yaml` (both the name and the build number).
+2. Build with the release key and rename the file to `gym-tracker.apk`.
+3. Publish a GitHub Release with the tag `vX.Y.Z` and that file. The download
+   button and the popup in the app pick it up.
 
 ## Tests
 

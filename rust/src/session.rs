@@ -1,6 +1,6 @@
 //! Order rules for the session picker. The user picks the next equipment
-//! (a machine may be taken by someone else), but the session must still open
-//! with heavy compound work while fresh. Pure functions.
+//! freely (a machine may be taken by someone else); heavy compound work is
+//! recommended first, while fresh, but never required. Pure functions.
 
 use std::collections::HashSet;
 
@@ -8,28 +8,27 @@ use crate::api::model::{
     ChoiceStatus, EquipmentChoice, ExerciseChoice, ExerciseKind, PlanItem, SessionChoices,
 };
 
-/// How many compound exercises open every session (fewer if the day has
+/// How many compound exercises are recommended first (fewer if the day has
 /// fewer compounds).
 pub const OPENING_COMPOUNDS: usize = 2;
 
-/// Minimum number of cards in the start slider (owner, 2026-12-23).
+/// Number of cards in the start slider: the best ways to open the session
+/// (owner, 2026-12-23 and 2026-12-28).
 pub const START_OPTIONS: usize = 3;
 
 /// Rules:
 /// 1. Cardio items are left out (the treadmill has its own step at the end).
-/// 2. Until `min(OPENING_COMPOUNDS, compounds in the plan that were not
-///    skipped)` compound exercises are done, only compound exercises are
-///    available. This also applies to the exercise choice on one equipment.
-///    Skipping a compound (machine taken) shrinks the opening instead of
-///    blocking the session.
-/// 3. After that every remaining exercise is available.
-/// 4. The first available exercise in program order is recommended, and so
-///    is its equipment.
+/// 2. Every remaining exercise is available: nothing is ever locked (owner,
+///    2026-12-28).
+/// 3. Until `min(OPENING_COMPOUNDS, compounds in the plan that were not
+///    skipped)` compound exercises are done, the first open compound in
+///    program order is recommended. After that, the first open exercise.
+/// 4. The equipment of the recommended exercise is recommended too.
 /// 5. An equipment is done when all its exercises are done or skipped
-///    (skipped when all of them were skipped), and locked when none of its
-///    remaining exercises is allowed.
-/// 6. `start_equipment`: the allowed equipment (recommended first), topped up
-///    with locked equipment in program order to `START_OPTIONS` cards.
+///    (skipped when all of them were skipped).
+/// 6. `start_equipment`: up to `START_OPTIONS` cards. The recommended
+///    equipment, then equipment with a compound, then the rest, each in
+///    program order.
 ///
 /// A code in both lists counts as done.
 pub fn session_choices(
@@ -66,11 +65,11 @@ pub fn session_choices(
     let opening_left = OPENING_COMPOUNDS
         .min(compounds)
         .saturating_sub(compounds_done);
-    let allowed = |p: &PlanItem| opening_left == 0 || p.kind == ExerciseKind::Compound;
+    let preferred = |p: &PlanItem| opening_left == 0 || p.kind == ExerciseKind::Compound;
 
     let recommended = items
         .iter()
-        .find(|p| is_open(p) && allowed(p))
+        .find(|p| is_open(p) && preferred(p))
         .map(|p| p.exercise_code.as_str());
 
     let mut equipment: Vec<EquipmentChoice> = Vec::new();
@@ -81,10 +80,8 @@ pub fn session_choices(
             ChoiceStatus::Skipped
         } else if recommended == Some(p.exercise_code.as_str()) {
             ChoiceStatus::Recommended
-        } else if allowed(p) {
-            ChoiceStatus::Available
         } else {
-            ChoiceStatus::Locked
+            ChoiceStatus::Available
         };
         let choice = ExerciseChoice {
             exercise_code: p.exercise_code.clone(),
@@ -111,7 +108,7 @@ pub fn session_choices(
         "All exercises done".to_string()
     } else if opening_left > 0 && compounds_done == 0 {
         format!(
-            "Start with {opening_left} compound {} while you are fresh",
+            "Best start: {opening_left} compound {} while you are fresh",
             if opening_left == 1 {
                 "exercise"
             } else {
@@ -120,7 +117,7 @@ pub fn session_choices(
         )
     } else if opening_left > 0 {
         format!(
-            "{opening_left} more compound {} before isolation",
+            "Best next: {opening_left} more compound {}",
             if opening_left == 1 {
                 "exercise"
             } else {
@@ -131,27 +128,43 @@ pub fn session_choices(
         "Any order now, pick a free machine".to_string()
     };
 
+    let has_open_compound = |id: &str| {
+        items
+            .iter()
+            .any(|p| p.equipment_id == id && p.kind == ExerciseKind::Compound && is_open(p))
+    };
     SessionChoices {
-        start_equipment: start_equipment(&equipment),
+        start_equipment: start_equipment(&equipment, has_open_compound),
         equipment,
         opening_left: opening_left as u32,
         hint,
     }
 }
 
-fn start_equipment(equipment: &[EquipmentChoice]) -> Vec<String> {
-    let with = |status: ChoiceStatus| {
-        equipment
-            .iter()
-            .filter(move |e| e.status == status)
-            .map(|e| e.equipment_id.clone())
-    };
-    let mut ids: Vec<String> = with(ChoiceStatus::Recommended)
-        .chain(with(ChoiceStatus::Available))
+fn start_equipment(
+    equipment: &[EquipmentChoice],
+    has_open_compound: impl Fn(&str) -> bool,
+) -> Vec<String> {
+    let mut open: Vec<&EquipmentChoice> = equipment
+        .iter()
+        .filter(|e| {
+            matches!(
+                e.status,
+                ChoiceStatus::Recommended | ChoiceStatus::Available
+            )
+        })
         .collect();
-    let missing = START_OPTIONS.saturating_sub(ids.len());
-    ids.extend(with(ChoiceStatus::Locked).take(missing));
-    ids
+    // Stable: program order within each group.
+    open.sort_by_key(|e| {
+        (
+            e.status != ChoiceStatus::Recommended,
+            !has_open_compound(&e.equipment_id),
+        )
+    });
+    open.iter()
+        .take(START_OPTIONS)
+        .map(|e| e.equipment_id.clone())
+        .collect()
 }
 
 fn equipment_status(exercises: &[ExerciseChoice]) -> ChoiceStatus {
@@ -160,8 +173,6 @@ fn equipment_status(exercises: &[ExerciseChoice]) -> ChoiceStatus {
         ChoiceStatus::Recommended
     } else if has(ChoiceStatus::Available) {
         ChoiceStatus::Available
-    } else if has(ChoiceStatus::Locked) {
-        ChoiceStatus::Locked
     } else if has(ChoiceStatus::Done) {
         ChoiceStatus::Done
     } else {
@@ -234,20 +245,29 @@ mod tests {
     }
 
     #[test]
-    fn opening_allows_only_compounds_also_within_one_equipment() {
+    fn opening_recommends_a_compound_but_locks_nothing() {
         let c = session_choices(&pull_b(), &[], &[]);
         assert_eq!(c.opening_left, 2);
         assert_eq!(status_of(&c, "003"), ChoiceStatus::Recommended);
-        assert_eq!(status_of(&c, "007"), ChoiceStatus::Available);
-        assert_eq!(status_of(&c, "017"), ChoiceStatus::Locked);
-        assert_eq!(status_of(&c, "018"), ChoiceStatus::Locked);
+        for code in ["007", "017", "018", "035"] {
+            assert_eq!(status_of(&c, code), ChoiceStatus::Available);
+        }
         assert_eq!(equipment_of(&c, "E01"), ChoiceStatus::Recommended);
         assert_eq!(equipment_of(&c, "E02"), ChoiceStatus::Available);
-        assert_eq!(equipment_of(&c, "E07"), ChoiceStatus::Locked);
+        assert_eq!(equipment_of(&c, "E07"), ChoiceStatus::Available);
         assert_eq!(
             c.hint,
-            "Start with 2 compound exercises while you are fresh"
+            "Best start: 2 compound exercises while you are fresh"
         );
+    }
+
+    #[test]
+    fn starting_with_an_isolation_keeps_the_compound_recommended() {
+        let c = session_choices(&pull_b(), &done(&["035"]), &[]);
+        assert_eq!(c.opening_left, 2);
+        assert_eq!(equipment_of(&c, "E07"), ChoiceStatus::Done);
+        assert_eq!(status_of(&c, "003"), ChoiceStatus::Recommended);
+        assert_eq!(status_of(&c, "017"), ChoiceStatus::Available);
     }
 
     #[test]
@@ -256,13 +276,13 @@ mod tests {
         let c = session_choices(&pull_b(), &done(&["007"]), &[]);
         assert_eq!(c.opening_left, 1);
         assert_eq!(status_of(&c, "003"), ChoiceStatus::Recommended);
-        assert_eq!(status_of(&c, "017"), ChoiceStatus::Locked);
-        assert_eq!(equipment_of(&c, "E02"), ChoiceStatus::Locked);
-        assert_eq!(c.hint, "1 more compound exercise before isolation");
+        assert_eq!(status_of(&c, "017"), ChoiceStatus::Available);
+        assert_eq!(equipment_of(&c, "E02"), ChoiceStatus::Available);
+        assert_eq!(c.hint, "Best next: 1 more compound exercise");
     }
 
     #[test]
-    fn everything_opens_after_the_opening() {
+    fn program_order_is_recommended_after_the_opening() {
         let c = session_choices(&pull_b(), &done(&["003", "007"]), &[]);
         assert_eq!(c.opening_left, 0);
         assert_eq!(equipment_of(&c, "E01"), ChoiceStatus::Done);
@@ -345,7 +365,7 @@ mod tests {
         assert_eq!(c.opening_left, 1);
         assert_eq!(status_of(&c, "007"), ChoiceStatus::Recommended);
         assert_eq!(equipment_of(&c, "E01"), ChoiceStatus::Skipped);
-        assert_eq!(status_of(&c, "035"), ChoiceStatus::Locked);
+        assert_eq!(status_of(&c, "035"), ChoiceStatus::Available);
     }
 
     #[test]
@@ -373,8 +393,8 @@ mod tests {
     }
 
     #[test]
-    fn start_slider_has_three_cards_topped_up_with_locked() {
-        // Pull B: two compound machines are allowed, the third card is locked.
+    fn start_slider_has_three_cards_compounds_first() {
+        // Pull B: two compound machines, topped up with the isolation one.
         let c = session_choices(&pull_b(), &[], &[]);
         assert_eq!(c.start_equipment, ["E01", "E02", "E07"]);
     }
@@ -393,7 +413,7 @@ mod tests {
     }
 
     #[test]
-    fn start_slider_lists_every_allowed_equipment() {
+    fn start_slider_stops_at_three() {
         let plan = vec![
             item("034", "E07", Isolation),
             item("013", "E02", Isolation),
@@ -401,6 +421,6 @@ mod tests {
             item("037", "E10", Isolation),
         ];
         let c = session_choices(&plan, &[], &[]);
-        assert_eq!(c.start_equipment, ["E07", "E02", "E08", "E10"]);
+        assert_eq!(c.start_equipment, ["E07", "E02", "E08"]);
     }
 }

@@ -59,6 +59,7 @@ class _ProgramEditorScreenState extends ConsumerState<ProgramEditorScreen> {
     final x = await showAddExerciseSheet(
       context,
       groups: addableExercises(catalog, effectivePlan(day, const {})),
+      note: 'Adds to ${day.title} in your program.',
     );
     if (x == null || !mounted) return;
     final target = extraTarget(

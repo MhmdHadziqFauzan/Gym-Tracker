@@ -135,9 +135,6 @@ enum ChoiceStatus {
   /// Allowed now.
   available,
 
-  /// Not allowed yet: the opening exercises must be compound first.
-  locked,
-
   /// Already logged in this session.
   done,
 
@@ -575,13 +572,12 @@ class SessionChoices {
   /// In order of first use in the program.
   final List<EquipmentChoice> equipment;
 
-  /// Compound exercises still required before anything else is allowed.
+  /// Compound exercises still recommended before anything else.
   final int openingLeft;
   final String hint;
 
-  /// Equipment IDs for the start slider: every equipment allowed now
-  /// (recommended first, then program order), topped up with locked ones
-  /// to at least 3 cards.
+  /// Equipment IDs for the start slider, at most 3: the recommended one,
+  /// then equipment with a compound, then the rest.
   final List<String> startEquipment;
 
   const SessionChoices({

@@ -25,12 +25,13 @@ import '../../src/rust/api/session.dart' as picker;
 import 'add_exercise_sheet.dart';
 import 'equipment_intro.dart';
 import 'exercise_stage.dart';
+import 'rest_focus.dart';
 import 'rest_timer.dart';
 import 'session_logic.dart';
 import 'session_recap.dart';
 
 /// Training session, full screen:
-/// start slider (first equipment, compound work first) → equipment (intro
+/// start slider (3 best machines to open with) → equipment (intro
 /// animation, exercise options, inputs, swipe) → picker for the next free
 /// equipment → treadmill → summary. A rest timer runs between sets.
 class SessionScreen extends ConsumerStatefulWidget {
@@ -153,12 +154,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       _doneLocal.add(code);
       _undoneLocal.remove(code);
     });
-    if (openAfter > 0) {
-      ref
-          .read(restTimerProvider.notifier)
-          .start(_restFor(item.target), next: 'next machine');
-    }
-    _snack(
+    void saved() => _snack(
       '${item.exercise.name} saved (${plural(sets.length, 'set')})',
       action: SnackBarAction(
         label: 'UNDO',
@@ -166,6 +162,19 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
             _undo(item, [for (var i = 1; i <= sets.length; i++) i]),
       ),
     );
+    if (openAfter == 0) return saved();
+    // The full-screen rest covers the snack bar, so UNDO waits for it.
+    _rest(item, next: 'next machine').then((_) {
+      if (mounted) saved();
+    });
+  }
+
+  /// Starts the rest and shows it full screen; done when that closes.
+  Future<void> _rest(StageExercise item, {required String next}) async {
+    final seconds = _restFor(item.target);
+    if (seconds <= 0) return;
+    ref.read(restTimerProvider.notifier).start(seconds, next: next);
+    await showRestFocus(context);
   }
 
   /// Deletes the logged sets of [item]; it can be done again.
@@ -301,12 +310,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   void _onSetDone(StageExercise item, int setNumber, int totalSets) {
     if (setNumber >= totalSets) return;
-    ref
-        .read(restTimerProvider.notifier)
-        .start(
-          _restFor(item.target),
-          next: 'set ${setNumber + 1} ${item.exercise.name}',
-        );
+    _rest(item, next: 'set ${setNumber + 1} ${item.exercise.name}');
   }
 
   /// Skips every open exercise (owner, 2026-12-24: "lompat ke treadmill").
@@ -429,7 +433,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     final current = choices.equipment
         .where((e) => e.equipmentId == _equipmentId)
         .firstOrNull;
-    // Leave the equipment once nothing on it can be done right now.
+    // Leave the equipment once everything on it is done or skipped.
     final stay =
         current != null &&
         current.exercises.any(
@@ -503,7 +507,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         key: ValueKey('equipment-${current!.equipmentId}'),
         equipment: catalog.equipmentById(current.equipmentId)!,
         exercises: [for (final x in current.exercises) stageExercise(x)],
-        lockedHint: choices.hint,
         onLogged: (item, sets) => _onLogged(
           item,
           sets,
@@ -624,7 +627,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                   subtitle: Text(switch (item.status) {
                     core.ChoiceStatus.done => 'Done',
                     core.ChoiceStatus.skipped => 'Skipped',
-                    core.ChoiceStatus.locked => 'Later',
                     _ => 'Not done yet',
                   }),
                   trailing: switch (item.status) {
@@ -760,9 +762,9 @@ class _Hint extends StatelessWidget {
   }
 }
 
-/// First equipment of the session as a card slider (owner, 2026-12-23): at
-/// least 3 cards, the allowed ones first (compound opening, Rust
-/// `start_equipment`), topped up with locked ones.
+/// First equipment of the session as a card slider: the 3 best machines to
+/// open with (Rust `start_equipment`). Only a suggestion (owner,
+/// 2026-12-28): "See all machines" lists the rest, and none is locked.
 class _StartSlider extends StatefulWidget {
   const _StartSlider({
     super.key,
@@ -801,12 +803,6 @@ class _StartSliderState extends State<_StartSlider> {
   ];
 
   void _pick(core.EquipmentChoice choice) {
-    if (choice.status == core.ChoiceStatus.locked) {
-      ScaffoldMessenger.of(context)
-        ..hideCurrentSnackBar()
-        ..showSnackBar(SnackBar(content: Text(widget.choices.hint)));
-      return;
-    }
     HapticFeedback.selectionClick();
     widget.onPick(choice.equipmentId);
   }
@@ -822,7 +818,6 @@ class _StartSliderState extends State<_StartSlider> {
     final currentName = current == null
         ? ''
         : widget.catalog.equipmentById(current.equipmentId)?.name ?? '';
-    final locked = current?.status == core.ChoiceStatus.locked;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -843,7 +838,7 @@ class _StartSliderState extends State<_StartSlider> {
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Swipe the cards. Machine taken? Pick another one.',
+            'Our top picks. Any other machine is fine too.',
             style: text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant),
           ),
         ),
@@ -897,12 +892,10 @@ class _StartSliderState extends State<_StartSlider> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: current == null || locked
-                  ? null
-                  : () => _pick(current),
+              onPressed: current == null ? null : () => _pick(current),
               icon: const Icon(Icons.play_arrow_rounded, size: 26),
               label: Text(
-                locked ? 'Do it later' : 'Start at $currentName',
+                'Start at $currentName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
@@ -939,13 +932,6 @@ class _StartCard extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final equipment = catalog.equipmentById(choice.equipmentId)!;
     final recommended = choice.status == core.ChoiceStatus.recommended;
-    final locked = choice.status == core.ChoiceStatus.locked;
-    final shown = locked
-        ? choice.exercises
-        : [
-            for (final x in choice.exercises)
-              if (x.status != core.ChoiceStatus.locked) x,
-          ];
 
     return Pressable(
       onTap: onTap,
@@ -969,55 +955,36 @@ class _StartCard extends StatelessWidget {
                 ]
               : null,
         ),
-        child: AnimatedOpacity(
-          duration: Motion.normal,
-          opacity: locked ? 0.5 : 1,
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              switch (choice.status) {
-                core.ChoiceStatus.recommended => const Tag.primary(
-                  'START HERE',
-                  icon: Icons.star_rounded,
-                ),
-                core.ChoiceStatus.locked => const Tag(
-                  'LATER',
-                  icon: Icons.lock_rounded,
-                ),
-                _ => const Tag('ALSO OK', icon: Icons.check_rounded),
-              },
-              Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  child: Center(child: SvgPicture.asset(equipment.artAsset)),
-                ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            recommended
+                ? const Tag.primary('START HERE', icon: Icons.star_rounded)
+                : const Tag('ALSO GOOD', icon: Icons.check_rounded),
+            Expanded(
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Center(child: SvgPicture.asset(equipment.artAsset)),
               ),
+            ),
+            Text(
+              equipment.name,
+              style: text.headlineSmall,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+            const SizedBox(height: 4),
+            for (final x in choice.exercises.take(3))
               Text(
-                equipment.name,
-                style: text.headlineSmall,
+                '${x.exerciseCode} · '
+                '${catalog.exerciseByCode(x.exerciseCode)?.name ?? ''}',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
+                style: text.bodySmall?.copyWith(
+                  color: AppColors.onSurfaceVariant,
+                ),
               ),
-              const SizedBox(height: 4),
-              for (final x in shown.take(3))
-                Text(
-                  '${x.exerciseCode} · '
-                  '${catalog.exerciseByCode(x.exerciseCode)?.name ?? ''}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: text.bodySmall?.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-              if (locked)
-                Text(
-                  'Isolation: after compound exercises',
-                  style: text.labelSmall?.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
-                ),
-            ],
-          ),
+          ],
         ),
       ),
     );
@@ -1027,12 +994,11 @@ class _StartCard extends StatelessWidget {
 String _statusLabel(core.ChoiceStatus status) => switch (status) {
   core.ChoiceStatus.recommended => 'recommended',
   core.ChoiceStatus.available => 'available',
-  core.ChoiceStatus.locked => 'locked',
   core.ChoiceStatus.done => 'done',
   core.ChoiceStatus.skipped => 'skipped',
 };
 
-/// Choose the next equipment. The Rust core decides what is allowed.
+/// Choose the next equipment. The Rust core decides what is recommended.
 class _Picker extends StatelessWidget {
   const _Picker({
     super.key,
@@ -1078,17 +1044,15 @@ class _Picker extends StatelessWidget {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text('Pick a machine', style: text.headlineSmall),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Machine taken? Pick another one.',
-                  style: text.bodySmall?.copyWith(
-                    color: AppColors.onSurfaceVariant,
-                  ),
+              const SizedBox(height: 2),
+              Text(
+                'Any order you like. Machine taken? Pick another one.',
+                style: text.bodySmall?.copyWith(
+                  color: AppColors.onSurfaceVariant,
                 ),
               ),
             ],
@@ -1118,7 +1082,6 @@ class _Picker extends StatelessWidget {
                   choice: choice,
                   catalog: catalog,
                   onTap: () => switch (choice.status) {
-                    core.ChoiceStatus.locked => _snack(context, choices.hint),
                     core.ChoiceStatus.done ||
                     core.ChoiceStatus.skipped => onFinishedTap(choice),
                     _ => onPick(choice.equipmentId),
@@ -1154,12 +1117,6 @@ class _Picker extends StatelessWidget {
       ],
     );
   }
-
-  static void _snack(BuildContext context, String message) {
-    ScaffoldMessenger.of(context)
-      ..hideCurrentSnackBar()
-      ..showSnackBar(SnackBar(content: Text(message)));
-  }
 }
 
 class _EquipmentCard extends StatelessWidget {
@@ -1179,7 +1136,7 @@ class _EquipmentCard extends StatelessWidget {
     final equipment = catalog.equipmentById(choice.equipmentId)!;
     final status = choice.status;
     final recommended = status == core.ChoiceStatus.recommended;
-    final muted = status == core.ChoiceStatus.locked || _finishedStatus(status);
+    final muted = _finishedStatus(status);
     final names = [
       for (final x in choice.exercises)
         catalog.exerciseByCode(x.exerciseCode)?.name ?? x.exerciseCode,
@@ -1245,10 +1202,6 @@ class _EquipmentCard extends StatelessWidget {
                 core.ChoiceStatus.recommended => const Tag.primary(
                   'START HERE',
                   icon: Icons.star_rounded,
-                ),
-                core.ChoiceStatus.locked => const Tag(
-                  'LATER',
-                  icon: Icons.lock_rounded,
                 ),
                 core.ChoiceStatus.done => const Tag(
                   'DONE',
@@ -1319,11 +1272,15 @@ class _AddCard extends StatelessWidget {
                 style: text.titleSmall?.copyWith(fontWeight: FontWeight.w800),
               ),
               const SizedBox(height: 4),
-              Text(
-                'Outside your program, just for today',
-                textAlign: TextAlign.center,
-                style: text.bodySmall?.copyWith(
-                  color: AppColors.onSurfaceVariant,
+              // Gives way first with large text.
+              Flexible(
+                child: Text(
+                  'Outside your program, just for today',
+                  textAlign: TextAlign.center,
+                  overflow: TextOverflow.fade,
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],

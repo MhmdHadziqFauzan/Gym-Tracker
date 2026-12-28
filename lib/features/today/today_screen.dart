@@ -18,6 +18,7 @@ import '../../domain/session.dart';
 import '../nutrition/fuel_card.dart';
 import '../session/rest_timer.dart';
 import '../settings/settings_screen.dart';
+import '../update/update_prompt.dart';
 
 /// Home ("Hari Ini"): today's training card with the day-type picker, the
 /// week strip and a report of the last sessions.
@@ -38,94 +39,98 @@ class TodayScreen extends ConsumerWidget {
     ).where((r) => r.setCount > 0 || r.session.isFinished).toList();
 
     return Scaffold(
-      body: SafeArea(
-        bottom: false,
-        child: program.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
-          error: (e, _) => _Message('Could not load your program.\n$e'),
-          data: (snapshot) {
-            if (snapshot == null || snapshot.days.isEmpty || catalog == null) {
-              return const _Message('Setting up your program...');
-            }
-            var i = 0;
-            return ListView(
-              padding: EdgeInsets.fromLTRB(
-                20,
-                12,
-                20,
-                HomeShell.bottomInset(context),
-              ),
-              children: [
-                FadeSlideIn(
-                  index: i++,
-                  child: _Header(
-                    name: name,
-                    today: today,
-                    pending: snapshot.hasPendingWrites,
+      body: UpdatePrompt(
+        child: SafeArea(
+          bottom: false,
+          child: program.when(
+            loading: () => const Center(child: CircularProgressIndicator()),
+            error: (e, _) => _Message('Could not load your program.\n$e'),
+            data: (snapshot) {
+              if (snapshot == null ||
+                  snapshot.days.isEmpty ||
+                  catalog == null) {
+                return const _Message('Setting up your program...');
+              }
+              var i = 0;
+              return ListView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  12,
+                  20,
+                  HomeShell.bottomInset(context),
+                ),
+                children: [
+                  FadeSlideIn(
+                    index: i++,
+                    child: _Header(
+                      name: name,
+                      today: today,
+                      pending: snapshot.hasPendingWrites,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                FadeSlideIn(
-                  index: i++,
-                  child: _WeekStrip(
-                    today: today,
-                    trained: {
-                      for (final r in reports) r.session.date: r.session.kind,
-                    },
+                  const SizedBox(height: 20),
+                  FadeSlideIn(
+                    index: i++,
+                    child: _WeekStrip(
+                      today: today,
+                      trained: {
+                        for (final r in reports) r.session.date: r.session.kind,
+                      },
+                    ),
                   ),
-                ),
-                const SizedBox(height: 20),
-                FadeSlideIn(
-                  index: i++,
-                  child: _TodayCard(program: snapshot, catalog: catalog),
-                ),
-                const SizedBox(height: 12),
-                FadeSlideIn(index: i++, child: const FuelCard()),
-                const SizedBox(height: 24),
-                FadeSlideIn(
-                  index: i++,
-                  child: Text(
-                    'This week',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  const SizedBox(height: 20),
+                  FadeSlideIn(
+                    index: i++,
+                    child: _TodayCard(program: snapshot, catalog: catalog),
                   ),
-                ),
-                const SizedBox(height: 12),
-                FadeSlideIn(
-                  index: i++,
-                  child: _WeekStats(today: today, reports: reports),
-                ),
-                const SizedBox(height: 28),
-                FadeSlideIn(
-                  index: i++,
-                  child: Text(
-                    'Recent workouts',
-                    style: Theme.of(context).textTheme.titleLarge,
+                  const SizedBox(height: 12),
+                  FadeSlideIn(index: i++, child: const FuelCard()),
+                  const SizedBox(height: 24),
+                  FadeSlideIn(
+                    index: i++,
+                    child: Text(
+                      'This week',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 12),
-                if (reports.isEmpty)
-                  FadeSlideIn(index: i++, child: const _EmptyReport())
-                else
-                  for (final report in reports.take(5))
-                    Padding(
-                      padding: const EdgeInsets.only(bottom: 10),
-                      child: FadeSlideIn(
-                        index: i++,
-                        child: Pressable(
-                          onTap: () => context.push(
-                            Routes.historyDetail(report.session.id),
-                          ),
-                          child: _ReportTile(
-                            report: report,
-                            isToday:
-                                report.session.date == formatIsoDate(today),
+                  const SizedBox(height: 12),
+                  FadeSlideIn(
+                    index: i++,
+                    child: _WeekStats(today: today, reports: reports),
+                  ),
+                  const SizedBox(height: 28),
+                  FadeSlideIn(
+                    index: i++,
+                    child: Text(
+                      'Recent workouts',
+                      style: Theme.of(context).textTheme.titleLarge,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  if (reports.isEmpty)
+                    FadeSlideIn(index: i++, child: const _EmptyReport())
+                  else
+                    for (final report in reports.take(5))
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 10),
+                        child: FadeSlideIn(
+                          index: i++,
+                          child: Pressable(
+                            onTap: () => context.push(
+                              Routes.historyDetail(report.session.id),
+                            ),
+                            child: _ReportTile(
+                              report: report,
+                              isToday:
+                                  report.session.date == formatIsoDate(today),
+                            ),
                           ),
                         ),
                       ),
-                    ),
-              ],
-            );
-          },
+                ],
+              );
+            },
+          ),
         ),
       ),
     );
@@ -1034,22 +1039,25 @@ class _ReportTile extends StatelessWidget {
                 color: AppColors.surfaceMuted,
                 borderRadius: BorderRadius.circular(14),
               ),
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Text(
-                    weekdayShort(date.weekday),
-                    style: text.labelSmall?.copyWith(
-                      color: AppColors.onSurfaceVariant,
+              padding: const EdgeInsets.all(4),
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Column(
+                  children: [
+                    Text(
+                      weekdayShort(date.weekday),
+                      style: text.labelSmall?.copyWith(
+                        color: AppColors.onSurfaceVariant,
+                      ),
                     ),
-                  ),
-                  Text(
-                    '${date.day}',
-                    style: text.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                    Text(
+                      '${date.day}',
+                      style: text.titleLarge?.copyWith(
+                        fontWeight: FontWeight.w800,
+                      ),
                     ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
             const SizedBox(width: 14),

@@ -18,6 +18,7 @@ import 'package:gymtracker/domain/format.dart';
 import 'package:gymtracker/domain/program.dart';
 import 'package:gymtracker/domain/session.dart';
 import 'package:gymtracker/features/session/rest_timer.dart';
+import 'package:gymtracker/features/update/update_prompt.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'fakes.dart';
@@ -84,6 +85,9 @@ class Demo {
   final List<SessionInfo> sessions;
   final FakeSessionRepository repo;
   final users = FakeUserRepository();
+
+  /// Set to offer an update on Today.
+  FakeAppUpdates? updates;
   final nutrition = FakeNutritionRepository();
   final weights = FakeBodyWeightRepository([
     for (var w = 0; w < 10; w++)
@@ -191,6 +195,10 @@ class Demo {
     overrides: [
       authRepositoryProvider.overrideWithValue(DemoAuth(signedIn: signedIn)),
       uidProvider.overrideWithValue('demo'),
+      if (updates case final updates?) ...[
+        appUpdatesProvider.overrideWithValue(updates),
+        autoUpdateCheckProvider.overrideWithValue(true),
+      ],
       clockProvider.overrideWithValue(() => demoNow),
       userRepositoryProvider.overrideWithValue(users),
       sessionRepositoryProvider.overrideWithValue(repo),

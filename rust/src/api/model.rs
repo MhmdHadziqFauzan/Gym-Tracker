@@ -161,8 +161,6 @@ pub enum ChoiceStatus {
     Recommended,
     /// Allowed now.
     Available,
-    /// Not allowed yet: the opening exercises must be compound first.
-    Locked,
     /// Already logged in this session.
     Done,
     /// Skipped in this session (machine taken, short on time, or jumped
@@ -190,12 +188,11 @@ pub struct EquipmentChoice {
 pub struct SessionChoices {
     /// In order of first use in the program.
     pub equipment: Vec<EquipmentChoice>,
-    /// Compound exercises still required before anything else is allowed.
+    /// Compound exercises still recommended before anything else.
     pub opening_left: u32,
     pub hint: String,
-    /// Equipment IDs for the start slider: every equipment allowed now
-    /// (recommended first, then program order), topped up with locked ones
-    /// to at least 3 cards.
+    /// Equipment IDs for the start slider, at most 3: the recommended one,
+    /// then equipment with a compound, then the rest.
     pub start_equipment: Vec<String>,
 }
 

@@ -38,7 +38,17 @@ class RestState {
 
 class RestTimer extends Notifier<RestState?> {
   @override
-  RestState? build() => null;
+  RestState? build() {
+    ref
+        .read(restAlertsProvider)
+        .listen(
+          (action) => switch (action) {
+            RestAction.addTime => addSeconds(restAddSeconds),
+            RestAction.skip => stop(),
+          },
+        );
+    return null;
+  }
 
   DateTime _now() => ref.read(clockProvider)();
 
@@ -75,8 +85,9 @@ final restTimerProvider = NotifierProvider<RestTimer, RestState?>(
   RestTimer.new,
 );
 
-/// "Istirahat 1:24" with a progress bar, +30 s and skip. Slides in above
-/// the session content and pushes it down, so nothing is covered.
+/// The minimized rest: "Rest 1:24" with a progress ring, +30 s and skip.
+/// Slides in above the session content and pushes it down, so nothing is
+/// covered. A tap opens the full screen again.
 class RestBanner extends ConsumerStatefulWidget {
   const RestBanner({super.key});
 
@@ -135,7 +146,8 @@ class _RestBannerState extends ConsumerState<RestBanner> {
         left: left,
         done: done,
         onOpen: () => showRestFocus(context),
-        onAdd: () => ref.read(restTimerProvider.notifier).addSeconds(30),
+        onAdd: () =>
+            ref.read(restTimerProvider.notifier).addSeconds(restAddSeconds),
         onStop: () => ref.read(restTimerProvider.notifier).stop(),
       );
     }

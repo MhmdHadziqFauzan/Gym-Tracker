@@ -1,7 +1,10 @@
 import 'dart:async';
+import 'dart:io';
 
+import 'package:flutter/foundation.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymtracker/app/widgets/rolling_number.dart';
+import 'package:gymtracker/data/app_updates.dart';
 import 'package:gymtracker/data/body_weight_repository.dart';
 import 'package:gymtracker/data/session_repository.dart';
 import 'package:gymtracker/domain/body_weight.dart';
@@ -227,3 +230,38 @@ Finder findNumber(String text) => find.byWidgetPredicate(
   (w) => w is RollingNumber && w.text == text,
   description: 'RollingNumber "$text"',
 );
+
+/// Offers version 1.2.0; the test drives the download.
+class FakeAppUpdates extends AppUpdates {
+  final postponed = <String>[];
+  int installed = 0;
+  late ValueChanged<double> progress;
+  final _file = Completer<File>();
+
+  void finish() => _file.complete(File('gym-tracker.apk'));
+
+  @override
+  Future<String?> installedVersion() async => '1.1.0';
+  @override
+  Future<AppRelease?> checkQuietly() async => AppRelease(
+    version: '1.2.0',
+    notes: const ['• Rest timer in the status bar', '• Pick any machine'],
+    url: Uri.parse('https://example.com'),
+    sizeBytes: 66000000,
+  );
+  @override
+  Future<void> remindLater(AppRelease release) async =>
+      postponed.add(release.version);
+  @override
+  Future<File> download(
+    AppRelease release, {
+    required ValueChanged<double> onProgress,
+    required DownloadCancel cancel,
+  }) {
+    progress = onProgress;
+    return _file.future;
+  }
+
+  @override
+  Future<void> install(File apk) async => installed++;
+}

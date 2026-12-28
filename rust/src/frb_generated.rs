@@ -941,9 +941,8 @@ impl SseDecode for crate::api::model::ChoiceStatus {
         return match inner {
             0 => crate::api::model::ChoiceStatus::Recommended,
             1 => crate::api::model::ChoiceStatus::Available,
-            2 => crate::api::model::ChoiceStatus::Locked,
-            3 => crate::api::model::ChoiceStatus::Done,
-            4 => crate::api::model::ChoiceStatus::Skipped,
+            2 => crate::api::model::ChoiceStatus::Done,
+            3 => crate::api::model::ChoiceStatus::Skipped,
             _ => unreachable!("Invalid variant for ChoiceStatus: {}", inner),
         };
     }
@@ -1950,9 +1949,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::model::ChoiceStatus {
         match self {
             Self::Recommended => 0.into_dart(),
             Self::Available => 1.into_dart(),
-            Self::Locked => 2.into_dart(),
-            Self::Done => 3.into_dart(),
-            Self::Skipped => 4.into_dart(),
+            Self::Done => 2.into_dart(),
+            Self::Skipped => 3.into_dart(),
             _ => unreachable!(),
         }
     }
@@ -2736,9 +2734,8 @@ impl SseEncode for crate::api::model::ChoiceStatus {
             match self {
                 crate::api::model::ChoiceStatus::Recommended => 0,
                 crate::api::model::ChoiceStatus::Available => 1,
-                crate::api::model::ChoiceStatus::Locked => 2,
-                crate::api::model::ChoiceStatus::Done => 3,
-                crate::api::model::ChoiceStatus::Skipped => 4,
+                crate::api::model::ChoiceStatus::Done => 2,
+                crate::api::model::ChoiceStatus::Skipped => 3,
                 _ => {
                     unimplemented!("");
                 }

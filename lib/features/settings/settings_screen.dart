@@ -18,6 +18,7 @@ import '../../domain/session.dart';
 import '../../src/rust/api/model.dart' as core;
 import '../session/rest_timer.dart';
 import '../session/session_logic.dart';
+import '../update/update_prompt.dart';
 
 /// Settings (spec 7.7): goals, rest, reminder, program, weights, backup and
 /// account. Every change is saved at once.
@@ -54,6 +55,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         body: const Center(child: CircularProgressIndicator()),
       );
     }
+    final version = ref.watch(installedVersionProvider).value;
     final rest = settings.restSeconds;
     final reminder = settings.reminder;
     final today = ref.watch(clockProvider)();
@@ -258,6 +260,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               onTap: _busy ? null : _import,
             ),
           ]),
+          _Group('App', [
+            _Row(
+              'Check for updates',
+              subtitle: version == null ? null : 'Version $version',
+              icon: Icons.system_update_rounded,
+              onTap: _busy ? null : _checkUpdate,
+            ),
+          ]),
           _Group('Account', [
             _Row(
               user?.displayName?.isNotEmpty ?? false
@@ -286,6 +296,21 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _checkUpdate() async {
+    setState(() => _busy = true);
+    try {
+      final release = await ref.read(appUpdatesProvider).check();
+      if (!mounted) return;
+      release == null
+          ? _say('You have the latest version.')
+          : await showUpdateDialog(context, release);
+    } on Object {
+      if (mounted) _say('Could not check for updates. Are you online?');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
   }
 
   static double _step(UserSettings s, Equipment e) =>

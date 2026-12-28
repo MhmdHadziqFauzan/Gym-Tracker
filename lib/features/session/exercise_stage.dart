@@ -52,7 +52,6 @@ class ExerciseStage extends ConsumerStatefulWidget {
     super.key,
     required this.equipment,
     required this.exercises,
-    required this.lockedHint,
     required this.onLogged,
     required this.onSetDone,
     required this.onReopen,
@@ -64,9 +63,6 @@ class ExerciseStage extends ConsumerStatefulWidget {
 
   final Equipment equipment;
   final List<StageExercise> exercises;
-
-  /// Shown when a locked option is tapped.
-  final String lockedHint;
   final void Function(StageExercise item, List<SetEntry> sets) onLogged;
 
   /// A set was ticked off (starts the rest timer). [setNumber] is 1-based.
@@ -230,10 +226,6 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
         widget.onReopen(item);
       case core.ChoiceStatus.skipped:
         widget.onUnskip(item);
-      case core.ChoiceStatus.locked:
-        ScaffoldMessenger.of(context)
-          ..hideCurrentSnackBar()
-          ..showSnackBar(SnackBar(content: Text(widget.lockedHint)));
       case core.ChoiceStatus.recommended || core.ChoiceStatus.available:
         setState(() {
           _selected = item.exercise.code;
@@ -427,7 +419,6 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
     final icon = switch (status) {
       core.ChoiceStatus.done => Icons.check_circle_rounded,
       core.ChoiceStatus.skipped => Icons.redo_rounded,
-      core.ChoiceStatus.locked => Icons.lock_rounded,
       _ => null,
     };
     return Pressable(
