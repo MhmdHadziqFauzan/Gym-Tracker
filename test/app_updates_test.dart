@@ -11,15 +11,19 @@ import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymtracker/data/app_updates.dart';
 
+import 'support/rust_host.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   final apk = List.generate(300000, (i) => i % 251);
+  setUpAll(initRustHost);
   late HttpServer server;
   late Directory dir;
   late DateTime now;
   late AppUpdates updates;
   late Map<String, Object?> release;
   late List<int> served;
+  late List<int> servedPatch;
   var status = 200;
   var checks = 0;
 
@@ -53,7 +57,7 @@ void main() {
         r.response.statusCode = status;
         r.response.write(jsonEncode(release));
       } else {
-        r.response.add(served);
+        r.response.add(r.uri.path.endsWith('.patch') ? servedPatch : served);
       }
       await r.response.close();
     });
@@ -67,7 +71,11 @@ void main() {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
         .setMockMethodCallHandler(
           const MethodChannel('gymtracker/update'),
-          (call) async => call.method == 'version' ? '1.1.0' : null,
+          (call) async => switch (call.method) {
+            'version' => '1.1.0',
+            'apk' => '${dir.path}/installed.apk',
+            _ => null,
+          },
         );
   });
 
@@ -105,13 +113,14 @@ void main() {
     expect(await updates.check(), isNull);
   });
 
-  test('looks once a day when up to date', () async {
+  test('looks once per date when up to date', () async {
     release['tag_name'] = 'v1.1.0';
     expect(await updates.checkQuietly(), isNull);
     release['tag_name'] = 'v1.2.0';
     expect(await updates.checkQuietly(), isNull);
     expect(checks, 1);
-    now = now.add(const Duration(hours: 25));
+    // Earlier in the evening, but a new day.
+    now = now.add(const Duration(hours: 23));
     expect((await updates.checkQuietly())!.version, '1.2.0');
   });
 
@@ -136,6 +145,59 @@ void main() {
     );
     expect(await file.readAsBytes(), apk);
     expect(progress, 1);
+  });
+
+  group('a small update', () {
+    // Made with rust/examples/make_patch.rs.
+    final oldApk = File('test/support/patch/old.bin').readAsBytesSync();
+    final newApk = File('test/support/patch/new.bin').readAsBytesSync();
+    final patch = File('test/support/patch/update.patch').readAsBytesSync();
+
+    setUp(() {
+      served = newApk;
+      servedPatch = patch;
+      final assets = release['assets']! as List;
+      final full = assets.single as Map<String, Object>;
+      final url = full['browser_download_url']! as String;
+      full['size'] = newApk.length;
+      full['digest'] = 'sha256:${sha256.convert(newApk)}';
+      for (final from in ['1.0.0', '1.1.0']) {
+        final name = 'update-from-$from.patch';
+        assets.add({
+          'name': name,
+          'browser_download_url': url.replaceFirst('gym-tracker.apk', name),
+          'size': patch.length,
+          'digest': 'sha256:${sha256.convert(patch)}',
+        });
+      }
+    });
+
+    Future<File> download(AppRelease release) =>
+        updates.download(release, onProgress: (_) {}, cancel: DownloadCancel());
+
+    test('builds the new APK on the installed one', () async {
+      File('${dir.path}/installed.apk').writeAsBytesSync(oldApk);
+      final found = (await updates.check())!;
+      expect(found.patch!.url.path, endsWith('update-from-1.1.0.patch'));
+      expect(found.downloadBytes, patch.length);
+      expect(await (await download(found)).readAsBytes(), newApk);
+    });
+
+    test('that does not fit leaves the full download', () async {
+      File('${dir.path}/installed.apk').writeAsBytesSync([...oldApk]..[5] ^= 1);
+      final found = (await updates.check())!;
+      await expectLater(download(found), throwsA(isA<PatchFailed>()));
+      expect(Directory('${dir.path}/updates').listSync(), isEmpty);
+      final full = found.withoutPatch();
+      expect(full.downloadBytes, newApk.length);
+      expect(await (await download(full)).readAsBytes(), newApk);
+    });
+
+    test('for another version is ignored', () async {
+      final assets = release['assets']! as List;
+      assets.removeLast();
+      expect((await updates.check())!.patch, isNull);
+    });
   });
 
   test('a damaged or cancelled download leaves nothing behind', () async {

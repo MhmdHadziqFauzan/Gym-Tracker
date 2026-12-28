@@ -92,6 +92,7 @@ class _UpdateDialog extends ConsumerStatefulWidget {
 }
 
 class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
+  late AppRelease _release = widget.release;
   _Step _step = _Step.offer;
   double _progress = 0;
   File? _apk;
@@ -104,7 +105,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   }
 
   void _later() {
-    unawaited(ref.read(appUpdatesProvider).remindLater(widget.release));
+    unawaited(ref.read(appUpdatesProvider).remindLater(_release));
     Navigator.pop(context);
   }
 
@@ -118,7 +119,7 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
       final apk = await ref
           .read(appUpdatesProvider)
           .download(
-            widget.release,
+            _release,
             cancel: cancel,
             onProgress: (v) {
               // A repaint per percent is plenty.
@@ -135,6 +136,14 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
       await _install();
     } on DownloadCancelled {
       if (mounted) setState(() => _step = _Step.offer);
+    } on PatchFailed {
+      // Offer the whole APK, with its real size.
+      if (mounted) {
+        setState(() {
+          _release = _release.withoutPatch();
+          _step = _Step.offer;
+        });
+      }
     } on Object catch (e) {
       debugPrint('Update failed: $e');
       if (mounted) setState(() => _step = _Step.failed);
@@ -154,8 +163,9 @@ class _UpdateDialogState extends ConsumerState<_UpdateDialog> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final muted = text.bodyMedium?.copyWith(color: AppColors.onSurfaceVariant);
-    final release = widget.release;
-    final size = '${(release.sizeBytes / 1e6).round()} MB';
+    final release = _release;
+    final mb = release.downloadBytes / 1e6;
+    final size = '${mb < 10 ? mb.toStringAsFixed(1) : mb.round()} MB';
 
     return PopScope(
       // Back = "Later" on the offer; a download has its own Cancel.

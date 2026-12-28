@@ -17,11 +17,13 @@ import '../features/session/session_screen.dart';
 import '../features/settings/program_editor_screen.dart';
 import '../features/settings/settings_screen.dart';
 import '../features/today/today_screen.dart';
+import '../features/welcome/welcome_screen.dart';
 import 'home_shell.dart';
 import 'providers.dart';
 import 'theme.dart';
 
 abstract final class Routes {
+  static const welcome = '/welcome';
   static const login = '/login';
   static const today = '/today';
   static const catalog = '/catalog';
@@ -55,11 +57,19 @@ final routerProvider = Provider<GoRouter>((ref) {
           location.startsWith(Routes.history) ||
           location.startsWith(Routes.progress) ||
           location.startsWith(Routes.bodyWeight);
-      if (!signedIn && private) return Routes.login;
+      if (!signedIn && (private || location == Routes.login)) {
+        // New users see the welcome pages first.
+        if (!ref.read(firstRunProvider).welcomeSeen) return Routes.welcome;
+        return private ? Routes.login : null;
+      }
       if (signedIn && location == Routes.login) return Routes.today;
       return null;
     },
     routes: [
+      GoRoute(
+        path: Routes.welcome,
+        builder: (context, state) => const WelcomeScreen(),
+      ),
       GoRoute(
         path: Routes.login,
         builder: (context, state) => const LoginScreen(),

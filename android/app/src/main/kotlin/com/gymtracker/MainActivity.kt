@@ -29,6 +29,8 @@ class MainActivity : FlutterActivity() {
                     when (call.method) {
                         "version" ->
                             result.success(packageManager.getPackageInfo(packageName, 0).versionName)
+                        // The installed APK: small updates are built on it.
+                        "apk" -> result.success(applicationInfo.sourceDir)
                         "install" -> {
                             openInstaller(File(call.arguments as String))
                             result.success(null)

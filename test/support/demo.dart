@@ -6,8 +6,10 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:gymtracker/app/app.dart';
+import 'package:gymtracker/app/launch_intro.dart';
 import 'package:gymtracker/app/providers.dart';
 import 'package:gymtracker/data/auth_repository.dart';
+import 'package:gymtracker/data/first_run.dart';
 import 'package:gymtracker/data/nutrition_repository.dart';
 import 'package:gymtracker/data/rest_alerts.dart';
 import 'package:gymtracker/data/seed_repository.dart';
@@ -85,6 +87,12 @@ class Demo {
   final List<SessionInfo> sessions;
   final FakeSessionRepository repo;
   final users = FakeUserRepository();
+
+  /// Plays the launch animation.
+  bool intro = false;
+
+  /// A phone that never opened the app when `welcomeSeen` is false.
+  FirstRun firstRun = FirstRun(welcomeSeen: true);
 
   /// Set to offer an update on Today.
   FakeAppUpdates? updates;
@@ -195,6 +203,8 @@ class Demo {
     overrides: [
       authRepositoryProvider.overrideWithValue(DemoAuth(signedIn: signedIn)),
       uidProvider.overrideWithValue('demo'),
+      launchIntroProvider.overrideWithValue(intro),
+      firstRunProvider.overrideWithValue(firstRun),
       if (updates case final updates?) ...[
         appUpdatesProvider.overrideWithValue(updates),
         autoUpdateCheckProvider.overrideWithValue(true),

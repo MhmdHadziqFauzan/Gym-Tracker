@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueMoi,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2123959178;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -407936466;
 
 // Section: executor
 
@@ -47,6 +47,43 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__patch__apply_patch_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
+    rust_vec_len_: i32,
+    data_len_: i32,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_normal::<flutter_rust_bridge::for_generated::SseCodec, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "apply_patch",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let message = unsafe {
+                flutter_rust_bridge::for_generated::Dart2RustMessageSse::from_wire(
+                    ptr_,
+                    rust_vec_len_,
+                    data_len_,
+                )
+            };
+            let mut deserializer =
+                flutter_rust_bridge::for_generated::SseDeserializer::new(message);
+            let api_old = <String>::sse_decode(&mut deserializer);
+            let api_patch = <String>::sse_decode(&mut deserializer);
+            let api_target = <String>::sse_decode(&mut deserializer);
+            let api_size = <u64>::sse_decode(&mut deserializer);
+            deserializer.end();
+            move |context| {
+                transform_result_sse::<_, String>((move || {
+                    let output_ok =
+                        crate::api::patch::apply_patch(api_old, api_patch, api_target, api_size)?;
+                    std::result::Result::Ok(output_ok)
+                })())
+            }
+        },
+    )
+}
 fn wire__crate__api__insights__badges_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     ptr_: flutter_rust_bridge::for_generated::PlatformGeneralizedUint8ListPtr,
@@ -1716,6 +1753,13 @@ impl SseDecode for u32 {
     }
 }
 
+impl SseDecode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1820,13 +1864,14 @@ fn pde_ffi_dispatcher_primary_impl(
 ) {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        1 => wire__crate__api__insights__badges_impl(port, ptr, rust_vec_len, data_len),
-        8 => wire__crate__api__stats__exercise_stats_impl(port, ptr, rust_vec_len, data_len),
-        10 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
-        11 => wire__crate__api__backup__migrate_backup_impl(port, ptr, rust_vec_len, data_len),
-        14 => wire__crate__api__insights__personal_records_impl(port, ptr, rust_vec_len, data_len),
-        19 => wire__crate__api__backup__validate_backup_impl(port, ptr, rust_vec_len, data_len),
-        23 => wire__crate__api__stats__weekly_summary_impl(port, ptr, rust_vec_len, data_len),
+        1 => wire__crate__api__patch__apply_patch_impl(port, ptr, rust_vec_len, data_len),
+        2 => wire__crate__api__insights__badges_impl(port, ptr, rust_vec_len, data_len),
+        9 => wire__crate__api__stats__exercise_stats_impl(port, ptr, rust_vec_len, data_len),
+        11 => wire__crate__api__simple__init_app_impl(port, ptr, rust_vec_len, data_len),
+        12 => wire__crate__api__backup__migrate_backup_impl(port, ptr, rust_vec_len, data_len),
+        15 => wire__crate__api__insights__personal_records_impl(port, ptr, rust_vec_len, data_len),
+        20 => wire__crate__api__backup__validate_backup_impl(port, ptr, rust_vec_len, data_len),
+        24 => wire__crate__api__stats__weekly_summary_impl(port, ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -1839,23 +1884,23 @@ fn pde_ffi_dispatcher_sync_impl(
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartSse {
     // Codec=Pde (Serialization + dispatch), see doc to use other codecs
     match func_id {
-        2 => wire__crate__api__insights__check_record_impl(ptr, rust_vec_len, data_len),
-        3 => wire__crate__api__insights__compare_sessions_impl(ptr, rust_vec_len, data_len),
-        4 => wire__crate__api__insights__consistency_impl(ptr, rust_vec_len, data_len),
-        5 => wire__crate__api__insights__day_readiness_impl(ptr, rust_vec_len, data_len),
-        6 => wire__crate__api__progression__default_rest_seconds_impl(ptr, rust_vec_len, data_len),
-        7 => wire__crate__api__stats__estimate_1rm_impl(ptr, rust_vec_len, data_len),
-        9 => wire__crate__api__simple__hello_impl(ptr, rust_vec_len, data_len),
-        12 => wire__crate__api__insights__muscle_report_impl(ptr, rust_vec_len, data_len),
-        13 => wire__crate__api__progression__next_weight_impl(ptr, rust_vec_len, data_len),
-        15 => wire__crate__api__insights__plates_per_side_impl(ptr, rust_vec_len, data_len),
-        16 => wire__crate__api__session__session_choices_impl(ptr, rust_vec_len, data_len),
-        17 => wire__crate__api__session__suggest_day_impl(ptr, rust_vec_len, data_len),
-        18 => wire__crate__api__progression__suggest_next_impl(ptr, rust_vec_len, data_len),
-        20 => wire__crate__api__insights__volume_picture_impl(ptr, rust_vec_len, data_len),
-        21 => wire__crate__api__insights__warmup_sets_impl(ptr, rust_vec_len, data_len),
-        22 => wire__crate__api__progression__week_in_cycle_impl(ptr, rust_vec_len, data_len),
-        24 => wire__crate__api__stats__weight_trend_impl(ptr, rust_vec_len, data_len),
+        3 => wire__crate__api__insights__check_record_impl(ptr, rust_vec_len, data_len),
+        4 => wire__crate__api__insights__compare_sessions_impl(ptr, rust_vec_len, data_len),
+        5 => wire__crate__api__insights__consistency_impl(ptr, rust_vec_len, data_len),
+        6 => wire__crate__api__insights__day_readiness_impl(ptr, rust_vec_len, data_len),
+        7 => wire__crate__api__progression__default_rest_seconds_impl(ptr, rust_vec_len, data_len),
+        8 => wire__crate__api__stats__estimate_1rm_impl(ptr, rust_vec_len, data_len),
+        10 => wire__crate__api__simple__hello_impl(ptr, rust_vec_len, data_len),
+        13 => wire__crate__api__insights__muscle_report_impl(ptr, rust_vec_len, data_len),
+        14 => wire__crate__api__progression__next_weight_impl(ptr, rust_vec_len, data_len),
+        16 => wire__crate__api__insights__plates_per_side_impl(ptr, rust_vec_len, data_len),
+        17 => wire__crate__api__session__session_choices_impl(ptr, rust_vec_len, data_len),
+        18 => wire__crate__api__session__suggest_day_impl(ptr, rust_vec_len, data_len),
+        19 => wire__crate__api__progression__suggest_next_impl(ptr, rust_vec_len, data_len),
+        21 => wire__crate__api__insights__volume_picture_impl(ptr, rust_vec_len, data_len),
+        22 => wire__crate__api__insights__warmup_sets_impl(ptr, rust_vec_len, data_len),
+        23 => wire__crate__api__progression__week_in_cycle_impl(ptr, rust_vec_len, data_len),
+        25 => wire__crate__api__stats__weight_trend_impl(ptr, rust_vec_len, data_len),
         _ => unreachable!(),
     }
 }
@@ -3368,6 +3413,13 @@ impl SseEncode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u64::<NativeEndian>(self).unwrap();
     }
 }
 

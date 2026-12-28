@@ -31,6 +31,13 @@ void main() {
     }
 
     await app.main();
+    // Launch animation, then the welcome pages of a fresh install.
+    for (var i = 0; i < 40; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    if (find.text('Skip').evaluate().isNotEmpty) {
+      await tester.tap(find.text('Skip'));
+    }
     await until(find.text('Sign in (simulation)'));
     await tester.enterText(find.byType(TextField), 'Tester');
     await tester.ensureVisible(find.text('Sign in (simulation)'));

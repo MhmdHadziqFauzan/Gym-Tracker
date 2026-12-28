@@ -7,6 +7,7 @@ import 'package:google_sign_in/google_sign_in.dart';
 import '../data/auth_repository.dart';
 import '../data/body_weight_repository.dart';
 import '../data/backup_repository.dart';
+import '../data/first_run.dart';
 import '../data/nutrition_repository.dart';
 import '../data/seed_repository.dart';
 import '../data/session_repository.dart';
@@ -20,6 +21,11 @@ import '../src/rust/api/insights.dart' as insights;
 import '../src/rust/api/model.dart' as core;
 import '../src/rust/api/session.dart' as picker;
 import '../src/rust/api/stats.dart' as stats;
+
+/// Read from the phone in main.dart, before the first screen.
+final firstRunProvider = Provider<FirstRun>(
+  (ref) => FirstRun(welcomeSeen: true),
+);
 
 final seedRepositoryProvider = Provider<SeedRepository>(
   (ref) => SeedRepository(rootBundle),

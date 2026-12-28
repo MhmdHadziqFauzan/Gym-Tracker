@@ -7,6 +7,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'app/app.dart';
+import 'app/providers.dart';
+import 'data/first_run.dart';
 import 'firebase_options.dart';
 import 'src/rust/frb_generated.dart';
 
@@ -25,5 +27,13 @@ Future<void> main() async {
   // On Android the web OAuth client comes from google-services.json.
   await GoogleSignIn.instance.initialize();
 
-  runApp(const ProviderScope(child: GymTrackerApp()));
+  final firstRun = await FirstRun.load(
+    signedIn: FirebaseAuth.instance.currentUser != null,
+  );
+  runApp(
+    ProviderScope(
+      overrides: [firstRunProvider.overrideWithValue(firstRun)],
+      child: const GymTrackerApp(),
+    ),
+  );
 }

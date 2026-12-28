@@ -5,7 +5,10 @@ import 'dart:io';
 import 'package:crypto/crypto.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
+import 'package:material_ui/material_ui.dart' show DateUtils;
 import 'package:path_provider/path_provider.dart';
+
+import '../src/rust/api/patch.dart';
 
 /// A published version of the app (a GitHub Release with an APK).
 class AppRelease {
@@ -15,6 +18,7 @@ class AppRelease {
     required this.url,
     required this.sizeBytes,
     this.sha256,
+    this.patch,
   });
 
   final String version;
@@ -27,37 +31,75 @@ class AppRelease {
   /// Hex checksum from GitHub; `null` when it gives none.
   final String? sha256;
 
+  /// The small download for the installed version, when the release has one.
+  final AppPatch? patch;
+
+  int get downloadBytes => patch?.sizeBytes ?? sizeBytes;
+
+  AppRelease withoutPatch() => AppRelease(
+    version: version,
+    notes: notes,
+    url: url,
+    sizeBytes: sizeBytes,
+    sha256: sha256,
+  );
+
   static const assetName = 'gym-tracker.apk';
 
+  /// Name of the patch that updates version [from].
+  static String patchName(String from) => 'update-from-$from.patch';
+
   /// Reads the GitHub API answer. `null` without a usable APK: it must be
-  /// named [assetName] and come from [downloads].
+  /// named [assetName] and come from [downloads]. [installed] picks the patch.
   static AppRelease? fromGitHub(
     Map<String, dynamic> json, {
     required String downloads,
+    String? installed,
   }) {
     final tag = json['tag_name'];
     if (tag is! String || parseVersion(tag) == null) return null;
-    for (final asset in (json['assets'] as List?) ?? const []) {
-      if (asset
-          case {
-            'name': assetName,
-            'browser_download_url': final String url,
-            'size': final int size,
-          }
-          when url.startsWith(downloads)) {
-        final digest = asset['digest'];
-        return AppRelease(
-          version: tag.replaceFirst(RegExp('^v'), ''),
-          notes: plainNotes(json['body'] as String? ?? ''),
-          url: Uri.parse(url),
-          sizeBytes: size,
-          sha256: digest is String && digest.startsWith('sha256:')
-              ? digest.substring(7).toLowerCase()
-              : null,
-        );
+    ({Uri url, int size, String? sha256})? find(String name) {
+      for (final asset in (json['assets'] as List?) ?? const []) {
+        if (asset
+            case {
+              'name': final String found,
+              'browser_download_url': final String url,
+              'size': final int size,
+            }
+            when found == name && url.startsWith(downloads)) {
+          final digest = asset['digest'];
+          return (
+            url: Uri.parse(url),
+            size: size,
+            sha256: digest is String && digest.startsWith('sha256:')
+                ? digest.substring(7).toLowerCase()
+                : null,
+          );
+        }
       }
+      return null;
     }
-    return null;
+
+    final apk = find(assetName);
+    if (apk == null) return null;
+    // Without a checksum of the APK the patched file could not be checked.
+    final patch = installed == null || apk.sha256 == null
+        ? null
+        : find(patchName(installed));
+    return AppRelease(
+      version: tag.replaceFirst(RegExp('^v'), ''),
+      notes: plainNotes(json['body'] as String? ?? ''),
+      url: apk.url,
+      sizeBytes: apk.size,
+      sha256: apk.sha256,
+      patch: patch == null
+          ? null
+          : AppPatch(
+              url: patch.url,
+              sizeBytes: patch.size,
+              sha256: patch.sha256,
+            ),
+    );
   }
 
   /// The release notes as plain lines, up to the install instructions.
@@ -80,6 +122,18 @@ class AppRelease {
     return lines;
   }
 }
+
+/// Only what changed since the installed version.
+class AppPatch {
+  const AppPatch({required this.url, required this.sizeBytes, this.sha256});
+
+  final Uri url;
+  final int sizeBytes;
+  final String? sha256;
+}
+
+/// The patch does not fit the installed app: the full APK still works.
+class PatchFailed implements Exception {}
 
 /// "v1.2.0" or "1.2.0" → [1, 2, 0]; `null` when it is no plain version.
 List<int>? parseVersion(String text) {
@@ -124,7 +178,6 @@ class AppUpdates {
   final Future<Directory> Function() memoryDir;
 
   static const _channel = MethodChannel('gymtracker/update');
-  static const checkEvery = Duration(days: 1);
   static const remindAfter = Duration(days: 3);
 
   Future<String?> installedVersion() async {
@@ -160,6 +213,7 @@ class AppUpdates {
       final release = AppRelease.fromGitHub(
         json as Map<String, dynamic>,
         downloads: downloads,
+        installed: installed,
       );
       return release != null && isNewerVersion(release.version, installed)
           ? release
@@ -169,13 +223,13 @@ class AppUpdates {
     }
   }
 
-  /// The quiet check when the app opens: once a day, and not again for a few
-  /// days after "Later". Never throws (the gym may have no signal).
+  /// The quiet check when the app opens: the first time each day (by date, so
+  /// every new day looks), and not again for a few days after "Later". Never throws (the gym may have no signal).
   Future<AppRelease?> checkQuietly() async {
     try {
       final memory = await _readMemory();
       final checked = _time(memory['checkedAt']);
-      if (checked != null && _within(checked, checkEvery)) return null;
+      if (checked != null && DateUtils.isSameDay(checked, now())) return null;
       final release = await check();
       if (release == null) {
         await _writeMemory({
@@ -211,7 +265,9 @@ class AppUpdates {
     }
   }
 
-  /// Downloads the APK and checks it. [onProgress] gets 0..1.
+  /// Gets the new APK and checks it: from the small patch when there is one,
+  /// else the whole file. [onProgress] gets 0..1. Throws [PatchFailed] when
+  /// only the patch is the problem.
   Future<File> download(
     AppRelease release, {
     required ValueChanged<double> onProgress,
@@ -222,12 +278,67 @@ class AppUpdates {
     if (await dir.exists()) await dir.delete(recursive: true);
     await dir.create(recursive: true);
     final file = File('${dir.path}/${AppRelease.assetName}');
+    final patch = release.patch;
+    if (patch == null) {
+      await _fetch(
+        file,
+        release.url,
+        release.sizeBytes,
+        release.sha256,
+        onProgress,
+        cancel,
+      );
+      return file;
+    }
+    final part = File('${dir.path}/update.patch');
+    await _fetch(
+      part,
+      patch.url,
+      patch.sizeBytes,
+      patch.sha256,
+      onProgress,
+      cancel,
+    );
+    try {
+      final installed = await _channel.invokeMethod<String>('apk');
+      await applyPatch(
+        old: installed!,
+        patch: part.path,
+        target: file.path,
+        size: BigInt.from(release.sizeBytes),
+      );
+      final digest = await sha256.bind(file.openRead()).first;
+      if (digest.toString() != release.sha256) {
+        throw const FormatException('The patched APK is not the released one');
+      }
+    } on Object catch (e) {
+      debugPrint('Patch not usable: $e');
+      if (await file.exists()) await file.delete();
+      throw PatchFailed();
+    } finally {
+      if (await part.exists()) await part.delete();
+    }
+    if (cancel.cancelled) {
+      await file.delete();
+      throw DownloadCancelled();
+    }
+    return file;
+  }
+
+  Future<void> _fetch(
+    File file,
+    Uri url,
+    int size,
+    String? checksum,
+    ValueChanged<double> onProgress,
+    DownloadCancel cancel,
+  ) async {
     final client = HttpClient()
       ..connectionTimeout = const Duration(seconds: 15)
       ..userAgent = 'app-updater';
     final out = file.openWrite();
     try {
-      final response = await (await client.getUrl(release.url))
+      final response = await (await client.getUrl(url))
           .close()
           .timeout(const Duration(seconds: 30));
       if (response.statusCode != HttpStatus.ok) {
@@ -241,21 +352,20 @@ class AppUpdates {
       await for (final chunk in response.timeout(const Duration(seconds: 30))) {
         if (cancel.cancelled) throw DownloadCancelled();
         received += chunk.length;
-        if (received > release.sizeBytes) break;
+        if (received > size) break;
         hash.add(chunk);
         out.add(chunk);
         // Keeps a fast download from piling up in memory.
         await out.flush();
-        onProgress(received / release.sizeBytes);
+        onProgress(received / size);
       }
       hash.close();
       if (cancel.cancelled) throw DownloadCancelled();
-      if (received != release.sizeBytes ||
-          (release.sha256 != null && digest.toString() != release.sha256)) {
+      if (received != size ||
+          (checksum != null && digest.toString() != checksum)) {
         throw const FormatException('The download is damaged');
       }
       await out.close();
-      return file;
     } on Object {
       await out.close().catchError((_) {});
       if (await file.exists()) await file.delete();

@@ -267,6 +267,12 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
               icon: Icons.system_update_rounded,
               onTap: _busy ? null : _checkUpdate,
             ),
+            _Row(
+              'Welcome pages',
+              subtitle: 'What the app can do, in three pages',
+              icon: Icons.waving_hand_rounded,
+              onTap: () => context.push(Routes.welcome),
+            ),
           ]),
           _Group('Account', [
             _Row(

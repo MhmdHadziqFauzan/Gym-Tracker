@@ -93,8 +93,12 @@ the SHA-1 of your signing key in your own Firebase project: run
 
 1. Raise `version` in `pubspec.yaml` (both the name and the build number).
 2. Build with the release key and rename the file to `gym-tracker.apk`.
-3. Publish a GitHub Release with the tag `vX.Y.Z` and that file. The download
-   button and the popup in the app pick it up.
+3. Make the small update file for people on the version before, a few MB instead
+   of the whole app (used by the app from 1.1.2 on):
+   `cd rust && cargo run --release --example make_patch -- old.apk new.apk update-from-1.1.2.patch`
+4. Publish a GitHub Release with the tag `vX.Y.Z` and both files. The download
+   button and the popup in the app pick them up. Without a fitting patch the app
+   downloads the whole APK.
 
 ## Tests
 

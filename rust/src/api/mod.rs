@@ -3,6 +3,7 @@
 pub mod backup;
 pub mod insights;
 pub mod model;
+pub mod patch;
 pub mod progression;
 pub mod session;
 pub mod simple;

@@ -12,9 +12,11 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gymtracker/app/app.dart';
+import 'package:gymtracker/app/launch_intro.dart';
 import 'package:gymtracker/app/router.dart';
 import 'package:gymtracker/app/theme.dart';
 import 'package:gymtracker/app/widgets/swipe_to_confirm.dart';
+import 'package:gymtracker/data/first_run.dart';
 import 'package:gymtracker/features/session/rest_timer.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -145,6 +147,107 @@ void main() {
     await open(tester, demo, '/login', signedIn: false);
     expect(find.text('Sign in with Google'), findsOneWidget);
     await shoot(tester, 'login');
+  });
+
+  for (final scale in [1.0, 1.3]) {
+    testWidgets('a new user gets the welcome pages once ($scale)', (
+      tester,
+    ) async {
+      final dir = Directory.systemTemp.createTempSync('welcome');
+      addTearDown(() => dir.deleteSync(recursive: true));
+      final demo = (await tester.runAsync(Demo.load))!
+        ..firstRun = FirstRun(welcomeSeen: false, dir: () async => dir);
+      final container = await open(
+        tester,
+        demo,
+        '/today',
+        signedIn: false,
+        textScale: scale,
+      );
+      expect(find.textContaining('Welcome to'), findsOneWidget);
+      if (scale == 1) await shoot(tester, 'welcome-1');
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      if (scale == 1) await shoot(tester, 'welcome-2');
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      if (scale == 1) await shoot(tester, 'welcome-3');
+      // Back goes to the page before.
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
+      expect(find.text('Know what comes next'), findsOneWidget);
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+      await tester.runAsync(() async {
+        await tester.tap(find.text('Get started'));
+        await Future<void>.delayed(const Duration(milliseconds: 100));
+      });
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in with Google'), findsOneWidget);
+      container.read(routerProvider).go('/today');
+      await tester.pumpAndSettle();
+      expect(find.text('Sign in with Google'), findsOneWidget);
+      final next = await tester.runAsync(
+        () => FirstRun.load(signedIn: false, dir: () async => dir),
+      );
+      expect(next!.welcomeSeen, isTrue);
+    });
+  }
+
+  testWidgets('the welcome pages from Settings return there', (tester) async {
+    final demo = (await tester.runAsync(Demo.load))!;
+    await open(tester, demo, '/settings');
+    await tester.scrollUntilVisible(find.text('Welcome pages'), 300);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Welcome pages'));
+    await tester.pumpAndSettle();
+    await tester.runAsync(() => tester.tap(find.text('Skip')));
+    await tester.pumpAndSettle();
+    expect(find.text('Welcome pages'), findsOneWidget);
+  });
+
+  testWidgets('the launch animation opens up to the app', (tester) async {
+    final demo = (await tester.runAsync(Demo.load))!..intro = true;
+    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.devicePixelRatio = 2.625;
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      RepaintBoundary(key: boundary, child: demo.app(UniqueKey())),
+    );
+    final logo = find.byWidgetPredicate(
+      (w) => w is CustomPaint && w.painter is LogoPainter,
+    );
+    expect(logo, findsOneWidget);
+    await shoot(tester, 'intro-0000');
+    await tester.pump();
+    for (var ms = 100; ms < 2000; ms += 100) {
+      await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 20)),
+      );
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(logo, findsOneWidget);
+      await shoot(tester, 'intro-${'$ms'.padLeft(4, '0')}');
+    }
+    await tester.pumpAndSettle();
+    expect(logo, findsNothing);
+    expect(find.text('Start workout'), findsOneWidget);
+  });
+
+  testWidgets('a tap skips the launch animation', (tester) async {
+    final demo = (await tester.runAsync(Demo.load))!..intro = true;
+    await tester.pumpWidget(demo.app(UniqueKey()));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    await tester.tapAt(const Offset(200, 200));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 500));
+    await tester.pump();
+    expect(
+      find.byWidgetPredicate(
+        (w) => w is CustomPaint && w.painter is LogoPainter,
+      ),
+      findsNothing,
+    );
   });
 
   testWidgets('full-screen rest timer', (tester) async {

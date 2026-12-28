@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/session/rest_timer.dart';
+import 'launch_intro.dart';
 import 'providers.dart';
 import 'router.dart';
 import 'theme.dart';
@@ -53,6 +54,7 @@ class GymTrackerApp extends ConsumerWidget {
       scrollBehavior: const MaterialScrollBehavior().copyWith(
         overscroll: false,
       ),
+      builder: (context, child) => LaunchIntro(child: child!),
       routerConfig: ref.watch(routerProvider),
     );
   }
