@@ -59,6 +59,14 @@ flowchart LR
 More in [docs/architecture.md](docs/architecture.md). The full specification is
 [gym-tracker-spec.md](gym-tracker-spec.md) (Indonesian).
 
+## Download
+
+[![Download APK](docs/download-button.svg)](https://github.com/MhmdHadziqFauzan/Gym-Tracker/releases/latest/download/gym-tracker.apk)
+
+Android 7.0 or newer. Open the file on your phone and allow installs from that
+source. All versions are on the
+[releases page](https://github.com/MhmdHadziqFauzan/Gym-Tracker/releases).
+
 ## Run it
 
 You need Flutter 3.50, Rust (stable) and the Android SDK with an NDK.

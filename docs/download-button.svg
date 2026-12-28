@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="300" height="64" viewBox="0 0 300 64" role="img" aria-label="Download APK for Android">
+  <rect width="300" height="64" rx="16" fill="#CCFF00"/>
+  <g fill="none" stroke="#0A0A0A" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M38 18v20M29 30l9 9 9-9M25 46h26"/>
+  </g>
+  <g fill="#0A0A0A" font-family="-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif">
+    <text x="72" y="31" font-size="20" font-weight="700">Download APK</text>
+    <text x="72" y="49" font-size="13" font-weight="500">Latest version for Android</text>
+  </g>
+</svg>
