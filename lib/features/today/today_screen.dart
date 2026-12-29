@@ -199,10 +199,9 @@ class _Header extends ConsumerWidget {
   }
 }
 
-/// Monday..Sunday of this week: today in lime, trained days with the icon
-/// of their day type (a dot when unknown).
-/// Monday to Sunday. A small badge says what was trained: Ph, Pl, L, F, or
-/// R for a rest day (owner, 2026-12-28).
+/// Monday to Sunday, today in lime. A small badge says what was trained: Ph,
+/// Pl, L, Fb, or R for a rest day (owner, 2026-12-28). Today's badge is lime
+/// as well, also for a rest day (owner, 2026-12-29).
 class _WeekStrip extends StatelessWidget {
   const _WeekStrip({required this.today, required this.trained});
 
@@ -280,13 +279,11 @@ class _WeekDay extends StatelessWidget {
             DayKind.push => ('Ph', 'Push'),
             DayKind.pull => ('Pl', 'Pull'),
             DayKind.leg => ('L', 'Leg Day'),
-            DayKind.fullBody => ('F', 'Full Body'),
+            DayKind.fullBody => ('Fb', 'Full Body'),
             null => ('C', 'cardio'),
           };
-    final (badgeColor, badgeText) = rest
+    final (badgeColor, badgeText) = rest && !isToday
         ? (AppColors.error, Colors.white)
-        : isToday
-        ? (AppColors.onPrimary, AppColors.primary)
         : (AppColors.primary, AppColors.onPrimary);
 
     return Semantics(
@@ -351,8 +348,16 @@ class _WeekDay extends StatelessWidget {
               decoration: BoxDecoration(
                 shape: BoxShape.circle,
                 color: badgeColor,
-                // Cuts the badge out of the card.
-                border: Border.all(color: AppColors.surface, width: 1.5),
+                // Cuts the badge out of the card; lime on lime needs more.
+                border: Border.all(
+                  color: AppColors.surface,
+                  width: isToday ? 2.5 : 1.5,
+                ),
+                boxShadow: isToday
+                    ? const [
+                        BoxShadow(color: AppColors.surface, spreadRadius: 1),
+                      ]
+                    : null,
               ),
               child: Text(
                 code,

@@ -455,7 +455,7 @@ void main() {
     await open(tester, demo, '/today');
     // Thursday: Full Body on Monday, Push on Tuesday, nothing on Wednesday.
     expect(find.bySemanticsLabel('Mon 21, Full Body'), findsOneWidget);
-    expect(find.text('F'), findsOneWidget);
+    expect(find.text('Fb'), findsOneWidget);
     expect(find.text('Ph'), findsOneWidget);
     expect(find.bySemanticsLabel('Wed 23, rest day'), findsOneWidget);
     expect(find.text('R'), findsOneWidget);
