@@ -601,7 +601,8 @@ Tambahan M5 (2026-12-27), `rust/src/api/insights.rs`:
 | `muscle_report`, `day_readiness` | Set efektif 7 hari dan perkiraan pemulihan per otot (otot bantu = 1/2 set); kesiapan tiap tipe hari |
 | `personal_records`, `check_record` | Rekor beban dan estimasi 1RM; cek rekor saat set disimpan |
 | `compare_sessions`, `volume_picture` | Perbandingan dengan sesi sebelumnya di hari program yang sama; volume sebagai benda nyata |
-| `consistency`, `badges` | Streak mingguan: minggu di bawah target hanya menjeda, minggu kosong mengakhiri; lencana |
+| `consistency`, `badges` | Streak mingguan: minggu di bawah target hanya menjeda, minggu kosong mengakhiri; target streak berikutnya; lencana |
+| `overload_report` | Beban set pertama/terakhir sesi terbaru, terberat, dan jumlah overload per gerakan (v1.1.3) |
 | `plates_per_side`, `warmup_sets` | Susunan plat per sisi dan set pemanasan |
 
 ## 7. Layar dan fitur
@@ -636,7 +637,8 @@ Tambahan M5 (2026-12-27), `rust/src/api/insights.rs`:
    - Isi otomatis: beban dari saran Rust (Increase/Hold/Deload; gerakan baru = langkah beban terkecil); reps = reps sesi terakhir jika beban ditahan, selain itu batas bawah rentang (deload: batas atas, set dikurangi).
 3. **Riwayat** (M4, 2026-12-24): tab sendiri. Judul + "n sesi · x kg volume", dikelompokkan per bulan ("Desember 2026 · n sesi"). Tiap kartu: blok tanggal, ikon + judul, "x gerakan · y set · treadmill z mnt · m menit", volume di kanan, tag "HARI INI" / "BELUM SELESAI" di baris sendiri. 30 sesi per halaman + "Muat lebih banyak". Kartu "Laporan terakhir" di Hari Ini juga membuka detail.
    - **Detail sesi** (`/history/:id`, di luar tab): ikon + judul, tag SELESAI/BELUM SELESAI, "tanggal · jam mulai–selesai", kartu statistik (gerakan, set, kg volume, menit), kartu per gerakan (gambar, kode, nama, volume, baris "SET n · 40 kg × 12 · RIR n"; set terakhir yang lebih berat diberi tag "TOP SET"), kartu treadmill ("20 menit · incline 3 · 3,6 km/jam · ≈ 1,2 km"), dan chip gerakan yang dilewati. Sesi yang sudah direset → "Sesi ini sudah tidak ada".
-4. **Progress** (M5, 2026-12-27): tab sendiri. Streak + cincin target minggu ini, peta tubuh (Recovery / 7 days, tap otot = rincian), volume per minggu, rekor, kotak hari latihan 16 minggu, lencana. Semua dihitung Rust.
+4. **Progress** (M5, 2026-12-27): tab sendiri. Streak dengan cincin menuju target bertahap (5, 10, 20, 30 minggu, 1 tahun, 1,5 tahun, 2 tahun, lalu tiap tahun; pemilik 2026-12-29) + batang target minggu ini, peta tubuh (Recovery / 7 days, tap otot = rincian), volume per minggu, rekor, kotak hari latihan 16 minggu, lencana. Semua dihitung Rust.
+   - **"Track your progressive overload"** (pemilik 2026-12-29, paling bawah, menggantikan grafik 1RM di tab ini; grafiknya tetap ada di detail gerakan): per alat, tiap gerakan dengan beban sekarang dan terberat. Set terakhir lebih berat dari set pertama di sesi yang sama = overload ("40 → 45 kg" lime + jumlah overload); sama atau lebih ringan = hanya beban.
    - **Detail gerakan** (`/exercise/:kode`, dari katalog, riwayat, rekor): gambar bergerak, peta otot, beban terberat, estimasi 1RM, grafik, riwayat set.
    - **Hari Ini** mendapat bar "n% rested" di tiap tile dan kartu **Protein + Water** (tangki yang terisi; tombol cepat +5/+20/+100 g dan +200/+500/+1000 ml, plus satu tombol ± untuk mengetik jumlah lalu Add / Subtract, tidak pernah di bawah 0; semua dengan UNDO; pemilik 2026-12-28).
    - **Sesi**: gambar gerakan bergerak; tombol "Warm-up" / "Plates & warm-up"; animasi **"New record!"** (sekali per gerakan, dibanding semua hari sebelum hari ini); banner timer bisa dibuka menjadi **timer layar penuh** (cairan surut, getar 3 detik terakhir); ringkasan dengan peta otot, perbandingan, rekor, dan **"Share picture"**; layar tetap menyala.

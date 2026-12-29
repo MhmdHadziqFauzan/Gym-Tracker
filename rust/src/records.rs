@@ -2,7 +2,9 @@
 
 use std::collections::{BTreeMap, HashMap};
 
-use crate::api::model::{DateError, PersonalRecord, RecordKind, SessionComparison, SetRecord};
+use crate::api::model::{
+    DateError, OverloadEntry, PersonalRecord, RecordKind, SessionComparison, SetRecord,
+};
 use crate::date;
 use crate::stats::estimate_1rm;
 
@@ -92,6 +94,47 @@ pub fn check_record(
     } else {
         None
     }
+}
+
+/// Progressive overload per exercise (owner, 2026-12-29): it counts when the
+/// last set of a session is heavier than its first. Sets without a weight are
+/// left out. Latest trained first.
+pub fn overload_report(sets: &[SetRecord]) -> Result<Vec<OverloadEntry>, DateError> {
+    // Per exercise and day: set number → weight.
+    let mut days: BTreeMap<(&str, date::DayNumber), BTreeMap<u32, f64>> = BTreeMap::new();
+    for set in sets {
+        let (Some(weight), Some(1..)) = (set.weight_kg, set.reps) else {
+            continue;
+        };
+        if weight <= 0.0 {
+            continue;
+        }
+        let key = (set.exercise_code.as_str(), date::parse(&set.date)?);
+        days.entry(key).or_default().insert(set.set_number, weight);
+    }
+    let mut entries: BTreeMap<&str, (date::DayNumber, OverloadEntry)> = BTreeMap::new();
+    // Days come oldest first, so the latest one stays.
+    for ((code, day), weights) in days {
+        let mut by_set = weights.values().copied();
+        let first_kg = by_set.next().expect("at least one set per day");
+        let last_kg = by_set.next_back().unwrap_or(first_kg);
+        let heaviest = weights.values().copied().fold(0.0, f64::max);
+        let overloaded = last_kg > first_kg + EPS;
+        let before = entries.get(code).map(|(_, e)| e);
+        let entry = OverloadEntry {
+            exercise_code: code.to_owned(),
+            date: date::format(day),
+            first_kg,
+            last_kg,
+            best_kg: before.map_or(heaviest, |e| e.best_kg.max(heaviest)),
+            overloaded,
+            overload_count: before.map_or(0, |e| e.overload_count) + u32::from(overloaded),
+        };
+        entries.insert(code, (day, entry));
+    }
+    let mut list: Vec<_> = entries.into_values().collect();
+    list.sort_by_key(|(day, _)| std::cmp::Reverse(*day));
+    Ok(list.into_iter().map(|(_, e)| e).collect())
 }
 
 /// Volume and best weights against the previous session of the same type.
@@ -237,6 +280,50 @@ mod tests {
             (records[0].kind, records[0].value_kg),
             (RecordKind::Weight, 50.0)
         );
+    }
+
+    #[test]
+    fn overload_is_a_last_set_heavier_than_the_first() {
+        let numbered = |date: &str, code: &str, weights: &[f64]| -> Vec<SetRecord> {
+            weights
+                .iter()
+                .enumerate()
+                .map(|(i, w)| SetRecord {
+                    set_number: i as u32 + 1,
+                    ..set(date, code, *w, 10)
+                })
+                .collect()
+        };
+        let mut sets = numbered("2026-12-08", "022", &[40.0, 40.0, 50.0]);
+        sets.extend(numbered("2026-12-01", "022", &[40.0, 40.0, 45.0]));
+        // Lighter and equal last sets are no overload, but keep the weights.
+        sets.extend(numbered("2026-12-15", "022", &[45.0, 45.0, 40.0]));
+        sets.extend(numbered("2026-12-16", "028", &[20.0, 20.0]));
+        sets.extend(numbered("2026-12-14", "030", &[10.0, 12.5]));
+        sets.extend(numbered("2026-12-14", "040", &[0.0]));
+        sets.reverse();
+        let report = overload_report(&sets).unwrap();
+        let summary: Vec<_> = report
+            .iter()
+            .map(|e| {
+                (
+                    e.exercise_code.as_str(),
+                    (e.first_kg, e.last_kg, e.best_kg),
+                    e.overloaded,
+                    e.overload_count,
+                )
+            })
+            .collect();
+        assert_eq!(
+            summary,
+            vec![
+                ("028", (20.0, 20.0, 20.0), false, 0),
+                ("022", (45.0, 40.0, 50.0), false, 2),
+                ("030", (10.0, 12.5, 12.5), true, 1),
+            ]
+        );
+        assert_eq!(report[1].date, "2026-12-15");
+        assert!(overload_report(&[]).unwrap().is_empty());
     }
 
     #[test]

@@ -29,6 +29,11 @@ double dayReadiness({
 Future<List<PersonalRecord>> personalRecords({required List<SetRecord> sets}) =>
     RustLib.instance.api.crateApiInsightsPersonalRecords(sets: sets);
 
+/// Current and heaviest weight per exercise, and whether the last set of a
+/// session went above its first. Latest trained first.
+Future<List<OverloadEntry>> overloadReport({required List<SetRecord> sets}) =>
+    RustLib.instance.api.crateApiInsightsOverloadReport(sets: sets);
+
 /// Whether a set beats the best values so far (live, while logging).
 RecordKind? checkRecord({
   double? bestWeightKg,

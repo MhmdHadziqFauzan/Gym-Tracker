@@ -391,6 +391,28 @@ void main() {
     ]);
   });
 
+  testWidgets('progressive overload per machine is the last section', (
+    tester,
+  ) async {
+    final demo = (await tester.runAsync(Demo.load))!;
+    await open(tester, demo, '/progress');
+    await tester.scrollUntilVisible(
+      find.textContaining('Show all'),
+      400,
+      scrollable: find.byType(Scrollable).first,
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('Track your progressive overload'), findsOneWidget);
+    expect(find.byIcon(Icons.arrow_right_alt_rounded), findsWidgets);
+    expect(find.textContaining('Heaviest '), findsWidgets);
+    await shoot(tester, 'overload');
+    await tester.ensureVisible(find.textContaining('Show all'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.textContaining('Show all'));
+    await tester.pumpAndSettle();
+    expect(find.text('Show less', skipOffstage: false), findsOneWidget);
+  });
+
   testWidgets('protein is added with one tap', (tester) async {
     final demo = (await tester.runAsync(Demo.load))!;
     await open(tester, demo, '/today');

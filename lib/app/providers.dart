@@ -325,6 +325,11 @@ final _yearRecordsProvider = Provider<List<core.SetRecord>>(
   ],
 );
 
+/// Weight per exercise and progressive overload, latest trained first.
+final overloadProvider = FutureProvider<List<core.OverloadEntry>>(
+  (ref) => insights.overloadReport(sets: ref.watch(_yearRecordsProvider)),
+);
+
 final _trainedRecordsProvider = Provider<List<core.SessionRecord>>(
   (ref) => [
     for (final s in ref.watch(trainedSessionsProvider))

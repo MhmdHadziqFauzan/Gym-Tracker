@@ -9,7 +9,7 @@ import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 import 'package:freezed_annotation/freezed_annotation.dart' hide protected;
 part 'model.freezed.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `partial_cmp`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `clone`, `cmp`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `hash`, `partial_cmp`
 
 @freezed
 sealed class BackupError with _$BackupError implements FrbException {
@@ -471,6 +471,61 @@ class MuscleLoad {
 
 /// How rested a muscle is.
 enum MuscleState { fresh, recovering, tired }
+
+/// Progressive overload of one exercise: the last set of a session heavier
+/// than its first.
+class OverloadEntry {
+  final String exerciseCode;
+
+  /// The latest session with this exercise, `YYYY-MM-DD`.
+  final String date;
+
+  /// First and last set of that session.
+  final double firstKg;
+  final double lastKg;
+
+  /// Heaviest set of all given sessions.
+  final double bestKg;
+
+  /// Whether the latest session was an overload.
+  final bool overloaded;
+
+  /// Sessions with an overload so far.
+  final int overloadCount;
+
+  const OverloadEntry({
+    required this.exerciseCode,
+    required this.date,
+    required this.firstKg,
+    required this.lastKg,
+    required this.bestKg,
+    required this.overloaded,
+    required this.overloadCount,
+  });
+
+  @override
+  int get hashCode =>
+      exerciseCode.hashCode ^
+      date.hashCode ^
+      firstKg.hashCode ^
+      lastKg.hashCode ^
+      bestKg.hashCode ^
+      overloaded.hashCode ^
+      overloadCount.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is OverloadEntry &&
+          runtimeType == other.runtimeType &&
+          exerciseCode == other.exerciseCode &&
+          date == other.date &&
+          firstKg == other.firstKg &&
+          lastKg == other.lastKg &&
+          bestKg == other.bestKg &&
+          overloaded == other.overloaded &&
+          overloadCount == other.overloadCount;
+}
 
 /// A personal record of one exercise on one date.
 class PersonalRecord {

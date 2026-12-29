@@ -1,8 +1,8 @@
 //! Progress screen and gym-floor helpers (spec section 6).
 
 use super::model::{
-    Badge, Consistency, DateError, ExerciseMuscles, LoadConfig, MuscleLoad, PersonalRecord,
-    PlateLoad, RecordKind, SessionComparison, SessionRecord, SetRecord, WarmupSet,
+    Badge, Consistency, DateError, ExerciseMuscles, LoadConfig, MuscleLoad, OverloadEntry,
+    PersonalRecord, PlateLoad, RecordKind, SessionComparison, SessionRecord, SetRecord, WarmupSet,
 };
 
 /// Work of the last 7 days and estimated recovery, one entry per muscle.
@@ -24,6 +24,12 @@ pub fn day_readiness(loads: Vec<MuscleLoad>, day: Vec<ExerciseMuscles>) -> f64 {
 /// Every personal record, newest first.
 pub fn personal_records(sets: Vec<SetRecord>) -> Result<Vec<PersonalRecord>, DateError> {
     crate::records::personal_records(&sets)
+}
+
+/// Current and heaviest weight per exercise, and whether the last set of a
+/// session went above its first. Latest trained first.
+pub fn overload_report(sets: Vec<SetRecord>) -> Result<Vec<OverloadEntry>, DateError> {
+    crate::records::overload_report(&sets)
 }
 
 /// Whether a set beats the best values so far (live, while logging).

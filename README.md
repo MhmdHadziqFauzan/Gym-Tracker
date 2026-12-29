@@ -34,8 +34,8 @@ sign-in and sync.
 - **Rest days** lock the workout card behind a padlock until you change your mind.
 - **Records** are celebrated the moment they happen; the recap compares the
   workout with the last one and makes a picture to share.
-- **Progress**: weekly streak, recovery body map, volume, estimated 1RM per
-  exercise, training days and badges.
+- **Progress**: weekly streak with growing goals, recovery body map, volume,
+  training days, badges and progressive overload per machine.
 - **Body weight, protein and water** with a tap.
 - **Updates itself**: a popup offers new releases, checks the download and hands
   it to the Android installer.

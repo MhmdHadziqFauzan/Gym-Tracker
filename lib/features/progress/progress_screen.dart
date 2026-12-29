@@ -12,13 +12,12 @@ import '../../app/widgets/motion.dart';
 import '../../app/widgets/rolling_number.dart';
 import '../../domain/catalog.dart';
 import '../../domain/format.dart';
-import '../../domain/session.dart';
 import '../../src/rust/api/model.dart' as core;
-import '../exercise/exercise_detail_screen.dart';
+import 'overload_section.dart';
 import 'progress_charts.dart';
 
-/// Progress (spec 7.4, M5): streak, muscle map, weekly volume, strength per
-/// exercise, records, training days and badges. Every number comes from Rust.
+/// Progress (spec 7.4, M5): streak, muscle map, weekly volume, records,
+/// training days, badges and progressive overload per machine. Every number comes from Rust.
 class ProgressScreen extends ConsumerWidget {
   const ProgressScreen({super.key});
 
@@ -41,6 +40,7 @@ class ProgressScreen extends ConsumerWidget {
       final weeks = ref.watch(weeksProvider).value ?? const [];
       final records = ref.watch(recordsProvider).value ?? const [];
       final badges = ref.watch(badgesProvider).value ?? const [];
+      final overload = ref.watch(overloadProvider).value ?? const [];
       final perDay = <String, int>{for (final s in trained) s.date: 0};
       for (final s in sets) {
         perDay[s.date] = (perDay[s.date] ?? 0) + 1;
@@ -53,8 +53,8 @@ class ProgressScreen extends ConsumerWidget {
           _Section(
             title: 'Charts',
             child: Text(
-              'Finish your first workout and your weekly volume, strength '
-              'curves and records start here.',
+              'Finish your first workout and your weekly volume, records and '
+              'progressive overload start here.',
               style: text.bodyMedium?.copyWith(
                 color: AppColors.onSurfaceVariant,
               ),
@@ -65,7 +65,6 @@ class ProgressScreen extends ConsumerWidget {
             title: 'Weekly volume',
             child: WeekBars(weeks: weeks),
           ),
-        if (sets.isNotEmpty) _StrengthSection(sets: sets, catalog: catalog),
         if (records.isNotEmpty)
           _RecordsSection(records: records, catalog: catalog),
         _Section(
@@ -73,6 +72,8 @@ class ProgressScreen extends ConsumerWidget {
           child: DayGrid(today: ref.watch(clockProvider)(), setsPerDay: perDay),
         ),
         if (badges.isNotEmpty) _BadgeSection(badges),
+        if (overload.isNotEmpty)
+          OverloadSection(entries: overload, catalog: catalog),
       ];
       body = ListView(
         padding: EdgeInsets.fromLTRB(
@@ -418,69 +419,6 @@ class _MuscleFacts extends StatelessWidget {
             ],
           ),
         ),
-      ],
-    );
-  }
-}
-
-/// Strength curve of one exercise; the ones trained most come first.
-class _StrengthSection extends ConsumerStatefulWidget {
-  const _StrengthSection({required this.sets, required this.catalog});
-
-  final List<LoggedSet> sets;
-  final Catalog catalog;
-
-  @override
-  ConsumerState<_StrengthSection> createState() => _StrengthSectionState();
-}
-
-class _StrengthSectionState extends ConsumerState<_StrengthSection> {
-  String? _code;
-
-  @override
-  Widget build(BuildContext context) {
-    final days = <String, Set<String>>{};
-    for (final s in widget.sets) {
-      (days[s.exerciseCode] ??= {}).add(s.date);
-    }
-    final codes = days.keys.toList()
-      ..sort((a, b) {
-        final n = days[b]!.length.compareTo(days[a]!.length);
-        return n != 0 ? n : a.compareTo(b);
-      });
-    final code = days.containsKey(_code) ? _code! : codes.first;
-    final stats = ref.watch(exerciseStatsProvider(code)).value;
-    String name(String c) => widget.catalog.exerciseByCode(c)?.name ?? c;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SizedBox(
-          height: 44,
-          child: ListView(
-            scrollDirection: Axis.horizontal,
-            children: [
-              for (final c in codes.take(12))
-                Padding(
-                  padding: const EdgeInsets.only(right: 6),
-                  child: ChoiceChip(
-                    label: Text(name(c)),
-                    selected: c == code,
-                    onSelected: (_) => setState(() => _code = c),
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 8),
-        if (stats != null && stats.points.isNotEmpty)
-          Pressable(
-            onTap: () => context.push(Routes.exercise(code)),
-            child: StrengthCard(
-              key: ValueKey(code),
-              name: name(code),
-              stats: stats,
-            ),
-          ),
       ],
     );
   }

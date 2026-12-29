@@ -157,7 +157,11 @@ class Demo {
               date: id,
               exerciseCode: e.exerciseCode,
               setNumber: n,
-              weightKg: base + (10 - week) ~/ 2 * 2.5,
+              // Some exercises end with a heavier top set.
+              weightKg:
+                  base +
+                  (10 - week) ~/ 2 * 2.5 +
+                  (n == 3 && int.parse(e.exerciseCode).isEven ? 5 : 0),
               reps: 12 - n - week % 2,
               performedAt: start.add(Duration(minutes: ++minute * 2)),
             ),

@@ -350,6 +350,24 @@ pub struct Consistency {
     pub milestone_label: String,
 }
 
+/// Progressive overload of one exercise: the last set of a session heavier
+/// than its first.
+#[derive(Debug, Clone, PartialEq)]
+pub struct OverloadEntry {
+    pub exercise_code: String,
+    /// The latest session with this exercise, `YYYY-MM-DD`.
+    pub date: String,
+    /// First and last set of that session.
+    pub first_kg: f64,
+    pub last_kg: f64,
+    /// Heaviest set of all given sessions.
+    pub best_kg: f64,
+    /// Whether the latest session was an overload.
+    pub overloaded: bool,
+    /// Sessions with an overload so far.
+    pub overload_count: u32,
+}
+
 /// A milestone with its progress. Texts are English UI text.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Badge {

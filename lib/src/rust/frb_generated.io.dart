@@ -41,6 +41,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Badge dco_decode_badge(dynamic raw);
 
   @protected
+  bool dco_decode_bool(dynamic raw);
+
+  @protected
   double dco_decode_box_autoadd_f_64(dynamic raw);
 
   @protected
@@ -125,6 +128,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MuscleLoad> dco_decode_list_muscle_load(dynamic raw);
 
   @protected
+  List<OverloadEntry> dco_decode_list_overload_entry(dynamic raw);
+
+  @protected
   List<PersonalRecord> dco_decode_list_personal_record(dynamic raw);
 
   @protected
@@ -195,6 +201,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   WeightEntry? dco_decode_opt_box_autoadd_weight_entry(dynamic raw);
+
+  @protected
+  OverloadEntry dco_decode_overload_entry(dynamic raw);
 
   @protected
   PersonalRecord dco_decode_personal_record(dynamic raw);
@@ -270,6 +279,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Badge sse_decode_badge(SseDeserializer deserializer);
+
+  @protected
+  bool sse_decode_bool(SseDeserializer deserializer);
 
   @protected
   double sse_decode_box_autoadd_f_64(SseDeserializer deserializer);
@@ -362,6 +374,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<MuscleLoad> sse_decode_list_muscle_load(SseDeserializer deserializer);
 
   @protected
+  List<OverloadEntry> sse_decode_list_overload_entry(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<PersonalRecord> sse_decode_list_personal_record(
     SseDeserializer deserializer,
   );
@@ -442,6 +459,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  OverloadEntry sse_decode_overload_entry(SseDeserializer deserializer);
+
+  @protected
   PersonalRecord sse_decode_personal_record(SseDeserializer deserializer);
 
   @protected
@@ -505,9 +525,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   WeightTrend sse_decode_weight_trend(SseDeserializer deserializer);
 
   @protected
-  bool sse_decode_bool(SseDeserializer deserializer);
-
-  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -518,6 +535,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_badge(Badge self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_bool(bool self, SseSerializer serializer);
 
   @protected
   void sse_encode_box_autoadd_f_64(double self, SseSerializer serializer);
@@ -630,6 +650,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_muscle_load(
     List<MuscleLoad> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_overload_entry(
+    List<OverloadEntry> self,
     SseSerializer serializer,
   );
 
@@ -748,6 +774,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_overload_entry(OverloadEntry self, SseSerializer serializer);
+
+  @protected
   void sse_encode_personal_record(
     PersonalRecord self,
     SseSerializer serializer,
@@ -818,9 +847,6 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_weight_trend(WeightTrend self, SseSerializer serializer);
-
-  @protected
-  void sse_encode_bool(bool self, SseSerializer serializer);
 }
 
 // Section: wire_class
