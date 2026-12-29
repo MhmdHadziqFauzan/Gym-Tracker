@@ -210,7 +210,7 @@ class _Header extends ConsumerWidget {
 
 /// Monday to Sunday, today in lime. A small badge says what was trained: Ph,
 /// Pl, L, Fb, or R for a rest day (owner, 2026-12-28). Today's badge is lime
-/// as well, also for a rest day (owner, 2026-12-29).
+/// as well, but R is always red (owner, 2026-12-29).
 class _WeekStrip extends StatelessWidget {
   const _WeekStrip({
     required this.today,
@@ -299,7 +299,7 @@ class _WeekDay extends StatelessWidget {
             DayKind.fullBody => ('Fb', 'Full Body'),
             null => ('C', 'cardio'),
           };
-    final (badgeColor, badgeText) = rest && !isToday
+    final (badgeColor, badgeText) = rest
         ? (AppColors.error, Colors.white)
         : (AppColors.primary, AppColors.onPrimary);
 
