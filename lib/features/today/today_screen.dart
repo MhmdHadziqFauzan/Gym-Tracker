@@ -76,6 +76,14 @@ class TodayScreen extends ConsumerWidget {
                       today: today,
                       trained: {
                         for (final r in reports) r.session.date: r.session.kind,
+                        // Marked as soon as the workout is started.
+                        if (ref.watch(todaySessionProvider) case final s?
+                            when s.kind != null)
+                          s.date: s.kind,
+                      },
+                      restDays: {
+                        for (final s in sessions)
+                          if (s.isRest) s.date,
                       },
                     ),
                   ),
@@ -204,12 +212,19 @@ class _Header extends ConsumerWidget {
 /// Pl, L, Fb, or R for a rest day (owner, 2026-12-28). Today's badge is lime
 /// as well, also for a rest day (owner, 2026-12-29).
 class _WeekStrip extends StatelessWidget {
-  const _WeekStrip({required this.today, required this.trained});
+  const _WeekStrip({
+    required this.today,
+    required this.trained,
+    required this.restDays,
+  });
 
   final DateTime today;
 
   /// Date → day type of the session that day (`null` = treadmill only).
   final Map<String, DayKind?> trained;
+
+  /// Dates marked with "Rest Day".
+  final Set<String> restDays;
 
   @override
   Widget build(BuildContext context) {
@@ -237,12 +252,13 @@ class _WeekStrip extends StatelessWidget {
                   isToday: iso == todayIso,
                   trained: trained.containsKey(iso),
                   kind: trained[iso],
-                  // Today can still become a workout.
+                  // Unless marked, today can still become a workout.
                   rest:
                       !trained.containsKey(iso) &&
-                      iso.compareTo(todayIso) < 0 &&
-                      first != null &&
-                      iso.compareTo(first) > 0,
+                      (restDays.contains(iso) ||
+                          iso.compareTo(todayIso) < 0 &&
+                              first != null &&
+                              iso.compareTo(first) > 0),
                 );
               },
             ),

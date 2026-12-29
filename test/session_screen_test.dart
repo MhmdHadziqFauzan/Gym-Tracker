@@ -719,6 +719,7 @@ void main() {
         ],
         sets: const [pullASet],
       );
+      expect(find.bySemanticsLabel('Fri 25, rest day'), findsOneWidget);
       expect(find.textContaining('Tap the lock to train'), findsOneWidget);
       // The locked card does not react.
       await tester.tap(find.text('Start workout'), warnIfMissed: false);
