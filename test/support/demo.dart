@@ -106,7 +106,8 @@ class Demo {
   ]);
 
   /// Ten weeks, four workouts each, a little heavier every other week.
-  /// [today] adds a session of today: `null`, 'started' or 'finished'.
+  /// [today] adds a session of today: `null`, 'started', 'finished' or
+  /// 'rest'.
   static Future<Demo> load({String? today}) async {
     final seed = SeedRepository(rootBundle);
     final catalog = await seed.loadCatalog();
@@ -167,7 +168,18 @@ class Demo {
 
     final monday = DateTime(2026, 12, 21);
     ProgramDay plan(String id) => program.days.firstWhere((d) => d.dayId == id);
-    if (today != null) {
+    if (today == 'rest') {
+      final id = formatIsoDate(demoNow);
+      sessions.add(
+        SessionInfo(
+          id: id,
+          date: id,
+          dayId: SessionInfo.restDay,
+          title: 'Rest Day',
+          dayType: SessionInfo.restDay,
+        ),
+      );
+    } else if (today != null) {
       add(demoNow, plan('thu'), 0, finished: today == 'finished');
     }
     for (var week = 0; week < 10; week++) {

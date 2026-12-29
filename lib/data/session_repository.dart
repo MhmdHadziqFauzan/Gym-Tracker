@@ -357,6 +357,23 @@ class SessionRepository {
     );
   }
 
+  /// Marks a day as rest day (owner, 2026-12-29). It takes the place of the
+  /// day's session, which has nothing logged yet; [resetSession] unlocks the
+  /// day again. Never finished and without sets, so it counts nowhere as a
+  /// workout.
+  void markRestDay(String uid, String date) {
+    unawaited(
+      _sessions(uid).doc(date).set({
+        'date': date,
+        'dayId': SessionInfo.restDay,
+        'title': 'Rest Day',
+        'dayType': SessionInfo.restDay,
+        'startedAt': null,
+        'finishedAt': null,
+      }),
+    );
+  }
+
   /// Firestore [Timestamp]s become [DateTime]s, so the domain models stay
   /// free of Firestore types.
   static Map<String, dynamic> _plain(Map<String, dynamic> data) => {

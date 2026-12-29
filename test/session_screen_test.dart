@@ -686,18 +686,48 @@ void main() {
       expect(find.textContaining('2 skipped'), findsOneWidget);
     });
 
-    testWidgets('treadmill only starts the cardio day', (tester) async {
+    testWidgets('Rest Day marks the day', (tester) async {
       final repo = await pump(
         tester,
         const TodayScreen(),
         sessions: const [pullA],
         sets: const [pullASet],
       );
-      await tester.tap(find.text('Just treadmill today'));
+      await tester.ensureVisible(find.text('Rest Day'));
       await tester.pumpAndSettle();
-      expect(repo.started, [today]);
-      expect(repo.days, ['sat']);
-      expect(find.text('SESSION'), findsOneWidget);
+      await tester.tap(find.text('Rest Day'));
+      await tester.pumpAndSettle();
+      expect(repo.restDays, [today]);
+      expect(repo.started, isEmpty);
+    });
+
+    testWidgets('a rest day locks the card until the padlock is tapped', (
+      tester,
+    ) async {
+      final repo = await pump(
+        tester,
+        const TodayScreen(),
+        sessions: const [
+          SessionInfo(
+            id: today,
+            date: today,
+            dayId: SessionInfo.restDay,
+            title: 'Rest Day',
+            dayType: SessionInfo.restDay,
+          ),
+          pullA,
+        ],
+        sets: const [pullASet],
+      );
+      expect(find.textContaining('Tap the lock to train'), findsOneWidget);
+      // The locked card does not react.
+      await tester.tap(find.text('Start workout'), warnIfMissed: false);
+      await tester.pumpAndSettle();
+      expect(repo.started, isEmpty);
+
+      await tester.tap(find.byTooltip('Unlock today'));
+      await tester.pumpAndSettle();
+      expect(repo.resets, [today]);
     });
 
     testWidgets('a started treadmill-only day is fixed', (tester) async {
@@ -705,7 +735,7 @@ void main() {
       expect(find.text('TODAY\'S WORKOUT'), findsOneWidget);
       expect(find.text('Cardio (optional)'), findsOneWidget);
       expect(find.text('0/1'), findsOneWidget);
-      expect(find.text('Just treadmill today'), findsNothing);
+      expect(find.text('Rest Day'), findsNothing);
     });
 
     testWidgets('the treadmill is one step of the day', (tester) async {

@@ -107,6 +107,7 @@ void main() {
   for (final (name, route, today) in [
     ('today', '/today', null),
     ('today-done', '/today', 'finished'),
+    ('today-rest', '/today', 'rest'),
     ('history', '/history', null),
     ('progress', '/progress', null),
     ('weight', '/weight', null),

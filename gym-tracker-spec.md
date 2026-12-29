@@ -412,10 +412,13 @@ users/{uid}/program_days/{dayId}  -- dayId = 'mon'..'sun', 'leg' (Leg Day, sejak
 users/{uid}/sessions/{sessionId}   -- sessionId = tanggal 'YYYY-MM-DD' (1 sesi per hari, bisa dilanjutkan)
   date: 'YYYY-MM-DD'
   dayId: string                    -- program_days yang dipakai (dipilih pengguna lewat tipe + varian)
-  dayType: 'full_body' | 'push' | 'pull' | 'leg'  -- tipe hari pilihan pengguna (M3; leg sejak 2026-12-24)
+  dayType: 'full_body' | 'push' | 'pull' | 'leg' | 'rest'  -- tipe hari pilihan pengguna (M3; leg sejak 2026-12-24)
   title: string                    -- salinan judul hari (untuk laporan/riwayat)
   startedAt: Timestamp
   finishedAt: Timestamp | null
+  pausedAt: Timestamp | null       -- waktu workout sedang di-pause sejak ini (v1.1.3)
+  pausedSeconds: int               -- total jeda yang sudah selesai; durasi = selesai - mulai - jeda
+                                   -- hari istirahat (v1.1.3): dayId = dayType = 'rest', title 'Rest Day', startedAt null, tanpa set; bukan latihan
   skipped: ['017', ...]            -- kode gerakan yang dilewati (Lewati / Ke treadmill / Selesaikan)
   swaps: { '001': '003' }          -- ganti variasi, hanya untuk sesi ini (kode program → kode pengganti)
   extras: { '045': { sets, repsMin, repsMax, restSeconds, addedAt } }  -- gerakan tambahan hanya untuk sesi ini ("Tambah gerakan"), urut menurut addedAt
@@ -639,7 +642,7 @@ Tambahan M5 (2026-12-27), `rust/src/api/insights.rs`:
 5. **Katalog**: daftar alat (gambar alat tampak depan), lalu detail alat berisi variasi gerakan lengkap dengan kode dan gambar gerakannya. Foto asli bisa dibuka dengan tap. Ada pencarian berdasarkan kode atau nama. Membuka detail alat memakai animasi yang sama (8.1).
 6. **Weight** (M4, 2026-12-24; tab "Berat" diganti "Weight" atas permintaan pemilik). Petunjuk "Timbang di hari dan jam yang sama, misal Sabtu pagi sebelum sarapan." **Kartu "Tren berat"** di atas: grafik garis berat badan (CustomPainter, 1 seri lime tanpa legenda, area tipis, titik per timbangan, nilai terakhir di ujung garis, grid tipis + label kg dan tanggal, jarak sumbu x sebanding waktu), tap/geser = garis bantu + tooltip "Sab, 12 Des · 133 kg". Chip rentang 1 bln / 3 bln / Semua muncul bila data > 31 hari. Lalu Kartu "HARI INI" dengan tag TERSIMPAN / BELUM DICATAT, stepper ±0,1 kg (tap angka untuk mengetik, 20-300 kg; default = berat hari ini, atau catatan terakhir, atau 70), tombol "Simpan" / "Perbarui" / "Sudah tersimpan". Di bawahnya 3 kotak tren dari Rust `weight_trend` ("Dari sebelumnya", "7 hari", "Sejak awal") + "Rata-rata 7 hari · rentang". Daftar "Catatan" (tanggal, selisih dengan catatan sebelumnya, berat; ini juga tampilan tabel grafik); tap → sheet ubah / "Hapus catatan ini". Tombol **"Tanggal lain"** → date picker (sampai hari ini) untuk mencatat timbangan lama; tanggal yang sudah ada membuka sheet ubah. Grafik per gerakan menyusul di Progres (M5).
    - **Navigasi** (M4): 4 tab bawah: Hari Ini, Riwayat, Weight, Katalog.
-   - **Treadmill** (M4): di langkah treadmill ada chip variasi alat yang sama (Incline Walk / Easy Walk / Interval Walk, 061-063); gambar ikut berganti dan kode yang dipilih yang dicatat. Perkiraan jarak "≈ x km dengan kecepatan ini" (menit × speed). Di kartu Hari Ini ada tombol **"Hari ini treadmill saja"** → sesi hari kardio ("Cardio (opsional)", tanpa gerakan, ring 0/1), dikunci setelah dimulai; bisa direset seperti biasa.
+   - **Treadmill** (M4): di langkah treadmill ada chip variasi alat yang sama (Incline Walk / Easy Walk / Interval Walk, 061-063); gambar ikut berganti dan kode yang dipilih yang dicatat. Perkiraan jarak "≈ x km dengan kecepatan ini" (menit × speed). Tombol **"Hari ini treadmill saja"** dihapus di v1.1.3 (diganti Rest Day); sesi lamanya tetap terbaca: sesi hari kardio ("Cardio (opsional)", tanpa gerakan, ring 0/1), dikunci setelah dimulai; bisa direset seperti biasa.
    - Stream yang gagal sebelum ada data menampilkan pesan "Gagal memuat ..." (bukan spinner tanpa akhir, karena Riverpod mencoba ulang di belakang).
 7. **Pengaturan** (lengkap di M5: target, pengingat, layar menyala, program, dumbbell, plat, kenaikan beban per alat, siklus, backup, akun; editor hari di `/settings/program/:dayId`: seret = urutkan, geser = hapus, tap = target, kembalikan ke bawaan): rest time 60 / 90 / 120 / 180 dtk / "Custom" (10-900 dtk, v1.1.3) / "Ikuti program" (sudah ada sejak M3, layar `/settings` dari menu beranda), edit program (tambah, hapus, urut ulang gerakan; ubah set, reps, rest), kenaikan beban per alat, daftar dumbbell, tanggal awal siklus, export dan import JSON, logout.
 

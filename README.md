@@ -29,8 +29,9 @@ sign-in and sync.
   repository. No videos and no downloads.
 - **Workout time** on top of every session, with a pause button.
 - **Rest timer** that opens full screen, counts down in the status bar (a Live
-  Update on Android 16+) and goes on with the phone locked, plus warm-up sets and the
-  plates for each side.
+  Update on Android 16+) and pops up over other apps when the rest is over, plus
+  warm-up sets and the plates for each side.
+- **Rest days** lock the workout card behind a padlock until you change your mind.
 - **Records** are celebrated the moment they happen; the recap compares the
   workout with the last one and makes a picture to share.
 - **Progress**: weekly streak, recovery body map, volume, estimated 1RM per

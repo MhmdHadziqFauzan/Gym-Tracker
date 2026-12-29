@@ -178,6 +178,11 @@ class FakeSessionRepository implements SessionRepository {
     required int pausedSeconds,
   }) => pauses.add('resume $pausedSeconds');
 
+  final restDays = <String>[];
+
+  @override
+  void markRestDay(String uid, String date) => restDays.add(date);
+
   @override
   void logCardio(
     String uid, {

@@ -174,6 +174,10 @@ class SessionInfo {
   /// 2026-12-24), done after the program's, in the order they were added.
   final List<ProgramExercise> extras;
 
+  /// [dayType], day ID of a day marked as rest day.
+  static const restDay = 'rest';
+
+  bool get isRest => dayType == restDay;
   bool get isFinished => finishedAt != null;
   bool get isPaused => pausedAt != null && !isFinished;
 

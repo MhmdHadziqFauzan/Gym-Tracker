@@ -19,6 +19,7 @@ import '../nutrition/fuel_card.dart';
 import '../session/rest_timer.dart';
 import '../settings/settings_screen.dart';
 import '../update/update_prompt.dart';
+import 'rest_day_lock.dart';
 
 /// Home ("Hari Ini"): today's training card with the day-type picker, the
 /// week strip and a report of the last sessions.
@@ -407,7 +408,9 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final program = widget.program;
-    final session = ref.watch(todaySessionProvider);
+    final marked = ref.watch(todaySessionProvider);
+    final resting = marked?.isRest ?? false;
+    final session = resting ? null : marked;
     final done = ref.watch(todayDoneCodesProvider);
     final suggestion = ref.watch(daySuggestionProvider);
     final recommended = DayKind.ofCore(suggestion.dayType);
@@ -422,9 +425,6 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
         started.treadmill != null;
     final fixed =
         finished || (session != null && (done.isNotEmpty || cardioOnly));
-    final cardioDay = program.days
-        .where((d) => d.exercises.isEmpty && d.treadmill != null)
-        .firstOrNull;
 
     String suggestedVariant(DayKind kind) => switch (kind) {
       DayKind.push => suggestion.pushVariant,
@@ -491,7 +491,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
         ? 'Continue workout'
         : 'Start workout';
 
-    return Container(
+    final card = Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
         gradient: const LinearGradient(
@@ -701,19 +701,48 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
               label: Text(label),
             ),
           ),
-          if (!fixed && cardioDay != null) ...[
+          if (!fixed) ...[
             const SizedBox(height: 4),
             Center(
               child: TextButton.icon(
-                onPressed: () => _openCardio(session, cardioDay),
-                icon: const Icon(Icons.directions_walk_rounded),
-                label: const Text('Just treadmill today'),
+                onPressed: _markRestDay,
+                icon: const Icon(Icons.bedtime_rounded),
+                label: const Text('Rest Day'),
               ),
             ),
           ],
         ],
       ),
     );
+    return RestDayLock(
+      locked: resting,
+      today: ref.watch(clockProvider)(),
+      onUnlock: () => _unlock(marked!),
+      child: card,
+    );
+  }
+
+  void _markRestDay() {
+    final uid = ref.read(uidProvider);
+    if (uid == null) return;
+    HapticFeedback.mediumImpact();
+    ref
+        .read(sessionRepositoryProvider)
+        .markRestDay(uid, ref.read(todaySessionIdProvider));
+  }
+
+  /// Takes the rest day back: the day is open again.
+  void _unlock(SessionInfo restDay) {
+    final uid = ref.read(uidProvider);
+    if (uid == null) return;
+    ref
+        .read(sessionRepositoryProvider)
+        .resetSession(
+          uid,
+          sessionId: restDay.id,
+          sets: const [],
+          cardioCodes: const [],
+        );
   }
 
   /// Deletes today's session with its sets and treadmill, after asking
@@ -788,35 +817,6 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
           title: day.title,
           dayType: kind.id,
         );
-  }
-
-  /// Treadmill only (the optional cardio day, M4). A started session
-  /// without sets switches to it.
-  void _openCardio(SessionInfo? session, ProgramDay day) {
-    final uid = ref.read(uidProvider);
-    if (uid == null) return;
-    final repo = ref.read(sessionRepositoryProvider);
-    if (session == null) {
-      final now = ref.read(clockProvider)();
-      repo.startSession(
-        uid,
-        sessionId: ref.read(todaySessionIdProvider),
-        date: formatIsoDate(now),
-        dayId: day.dayId,
-        title: day.title,
-        dayType: null,
-        now: now,
-      );
-    } else if (session.dayId != day.dayId) {
-      repo.changeDay(
-        uid,
-        sessionId: session.id,
-        dayId: day.dayId,
-        title: day.title,
-        dayType: null,
-      );
-    }
-    context.push(Routes.session);
   }
 
   void _open(SessionInfo? session, ProgramDay day, DayKind? kind) {
