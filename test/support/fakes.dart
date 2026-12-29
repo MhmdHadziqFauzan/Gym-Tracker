@@ -164,6 +164,20 @@ class FakeSessionRepository implements SessionRepository {
   void finishSession(String uid, String sessionId, DateTime now) =>
       finished.add(sessionId);
 
+  /// 'pause' and e.g. 'resume 90'.
+  final pauses = <String>[];
+
+  @override
+  void pauseSession(String uid, String sessionId, DateTime now) =>
+      pauses.add('pause');
+
+  @override
+  void resumeSession(
+    String uid,
+    String sessionId, {
+    required int pausedSeconds,
+  }) => pauses.add('resume $pausedSeconds');
+
   @override
   void logCardio(
     String uid, {

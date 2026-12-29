@@ -40,7 +40,12 @@ void main() {
     program = await seed.loadProgram();
   });
 
-  SessionInfo started(String dayId, {Set<String> skipped = const {}}) {
+  SessionInfo started(
+    String dayId, {
+    Set<String> skipped = const {},
+    DateTime? startedAt,
+    DateTime? pausedAt,
+  }) {
     final day = program.days.firstWhere((d) => d.dayId == dayId);
     return SessionInfo(
       id: today,
@@ -48,6 +53,8 @@ void main() {
       dayId: dayId,
       title: day.title,
       dayType: day.kind?.id,
+      startedAt: startedAt,
+      pausedAt: pausedAt,
       skipped: skipped,
     );
   }
@@ -166,6 +173,45 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Pick a machine'), findsOneWidget);
       expect(find.text('To treadmill'), findsOneWidget);
+    });
+
+    testWidgets('the workout time runs on top and can be paused', (
+      tester,
+    ) async {
+      final start = friday.subtract(const Duration(minutes: 12, seconds: 5));
+      var repo = await pump(
+        tester,
+        const SessionScreen(),
+        sessions: [started('fri', startedAt: start)],
+      );
+      expect(find.text('Workout time'), findsOneWidget);
+      expect(find.text('12:05'), findsOneWidget);
+      // Above everything else, also on a machine.
+      expect(
+        tester.getTopLeft(find.text('12:05')).dy,
+        lessThan(tester.getTopLeft(find.text('Pull B')).dy),
+      );
+      await tester.tap(find.byTooltip('Pause workout time'));
+      await tester.pumpAndSettle();
+      expect(repo.pauses, ['pause']);
+
+      await tester.pumpWidget(const SizedBox());
+      repo = await pump(
+        tester,
+        const SessionScreen(),
+        sessions: [
+          started(
+            'fri',
+            startedAt: start,
+            pausedAt: friday.subtract(const Duration(seconds: 90)),
+          ),
+        ],
+      );
+      expect(find.text('Paused'), findsOneWidget);
+      expect(find.text('10:35'), findsOneWidget);
+      await tester.tap(find.byTooltip('Resume workout time'));
+      await tester.pumpAndSettle();
+      expect(repo.pauses, ['resume 90']);
     });
 
     testWidgets('any machine can open the session', (tester) async {

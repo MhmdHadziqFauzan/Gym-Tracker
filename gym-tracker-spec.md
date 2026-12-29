@@ -619,6 +619,7 @@ Tambahan M5 (2026-12-27), `rust/src/api/insights.rs`:
    - **Tombol kecil "Reset"** di samping tag (selama ada sesi hari ini) + dialog konfirmasi: menghapus dokumen sesi, semua set dan treadmill hari itu, lalu kartu kembali ke "Pilih latihan" (pemilik 2026-12-24, menggantikan pertanyaan soal "Batal").
    - Ringkasan "Minggu ini" (sesi, set, kg volume) dan **"Laporan terakhir"**: 5 sesi terakhir (tanggal, ikon + judul, gerakan, set, volume).
 2. **Sesi Latihan** (layar penuh, alur diperbarui 2026-12-23 atas permintaan pemilik, lengkap di M3 2026-12-24)
+   0. **Waktu workout** (pemilik 2026-12-29): pil paling atas di semua langkah sampai ringkasan, berjalan sejak "Start workout", tombol pause/lanjut. Sumbernya dokumen sesi, jadi tetap benar setelah app ditutup. Durasi di ringkasan dan riwayat tidak menghitung jeda.
    1. **Slider alat awal** (sesi baru): "Which machine first?", 3 kartu geser dari `start_equipment` ("START HERE" / "ALSO GOOD"). Hanya saran: semua alat bebas dipilih lewat "See all machines" (pemilik 2026-12-28).
    2. **Pilih alat**: kartu alat hari itu (dikelompokkan per alat). Status dari Rust `session_choices` (bagian 6): "START HERE", tersedia, "DONE", "SKIPPED"; tidak ada yang terkunci. Petunjuk di atas (misal "Mulai dengan 2 gerakan compound selagi tenaga penuh"). Tombol bawah "Selesaikan" dan **"Ke treadmill"**. Tap alat SELESAI/DILEWATI → sheet "Batalkan" (hapus set hari ini, gerakan bisa diulang) / "Kerjakan lagi".
    3. **Animasi alat** (8.1): gambar alat muncul di tengah, lalu mengecil ke header di samping nama alat.

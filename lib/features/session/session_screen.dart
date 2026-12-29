@@ -29,6 +29,7 @@ import 'rest_focus.dart';
 import 'rest_timer.dart';
 import 'session_logic.dart';
 import 'session_recap.dart';
+import 'workout_clock.dart';
 
 /// Training session, full screen:
 /// start slider (3 best machines to open with) → equipment (intro
@@ -345,9 +346,18 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   void _finish() {
     final uid = _uid;
     if (uid != null && !_finished) {
-      ref
-          .read(sessionRepositoryProvider)
-          .finishSession(uid, _sessionId, ref.read(clockProvider)());
+      final now = ref.read(clockProvider)();
+      final session = ref.read(todaySessionProvider);
+      final repo = ref.read(sessionRepositoryProvider);
+      if (session != null && session.isPaused) {
+        // The running pause is no workout time either.
+        repo.resumeSession(
+          uid,
+          _sessionId,
+          pausedSeconds: session.pausedSecondsAt(now),
+        );
+      }
+      repo.finishSession(uid, _sessionId, now);
     }
     ref.read(restTimerProvider.notifier).stop();
     HapticFeedback.mediumImpact();
@@ -568,7 +578,10 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           bottom: false,
           child: Column(
             children: [
-              if (stage != _Stage.summary) const RestBanner(),
+              if (stage != _Stage.summary) ...const [
+                WorkoutClock(),
+                RestBanner(),
+              ],
               Expanded(
                 child: AnimatedSwitcher(
                   duration: Motion.slow,
@@ -1538,9 +1551,7 @@ class _Summary extends ConsumerWidget {
           SessionInfo(id: id, date: id, dayId: day.dayId, title: day.title),
       sets,
     );
-    final start = session?.startedAt;
-    final end = session?.finishedAt ?? ref.watch(clockProvider)();
-    final minutes = start == null ? null : end.difference(start).inMinutes;
+    final minutes = session?.workoutTime(ref.watch(clockProvider)())?.inMinutes;
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     return Padding(

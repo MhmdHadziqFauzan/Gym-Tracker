@@ -6,6 +6,7 @@ import 'package:gymtracker/data/rest_alerts.dart';
 import 'package:gymtracker/data/seed_repository.dart';
 import 'package:gymtracker/data/user_repository.dart';
 import 'package:gymtracker/domain/catalog.dart';
+import 'package:gymtracker/domain/format.dart';
 import 'package:gymtracker/domain/program.dart';
 import 'package:gymtracker/domain/session.dart';
 import 'package:gymtracker/features/session/rest_timer.dart';
@@ -242,6 +243,43 @@ void main() {
       expect(container.read(restTimerProvider), isNull);
       // The service already knows: nothing is sent back.
       expect(alerts.calls, hasLength(1));
+    });
+
+    test('the workout time leaves the pauses out', () {
+      final start = DateTime(2026, 12, 25, 18);
+      SessionInfo session({
+        DateTime? pausedAt,
+        int paused = 0,
+        DateTime? end,
+      }) => SessionInfo(
+        id: '2026-12-25',
+        date: '2026-12-25',
+        dayId: 'fri',
+        title: 'Pull B',
+        startedAt: start,
+        finishedAt: end,
+        pausedAt: pausedAt,
+        pausedSeconds: paused,
+      );
+      final now = start.add(const Duration(minutes: 70));
+      expect(session().workoutTime(now), const Duration(minutes: 70));
+      expect(
+        session(paused: 600).workoutTime(now),
+        const Duration(minutes: 60),
+      );
+      // Stands still while paused.
+      final paused = session(
+        pausedAt: start.add(const Duration(minutes: 30)),
+        paused: 60,
+      );
+      expect(paused.workoutTime(now), const Duration(minutes: 29));
+      expect(paused.pausedSecondsAt(now), 60 + 40 * 60);
+      expect(
+        session(paused: 60, end: now).workoutTime(DateTime(2027)),
+        const Duration(minutes: 69),
+      );
+      expect(formatClock(const Duration(seconds: 65)), '1:05');
+      expect(formatClock(const Duration(seconds: 3905)), '1:05:05');
     });
   });
 }

@@ -335,6 +335,28 @@ class SessionRepository {
     );
   }
 
+  /// Stops the workout time until [resumeSession].
+  void pauseSession(String uid, String sessionId, DateTime now) {
+    unawaited(
+      _sessions(uid)
+          .doc(sessionId)
+          .update({'pausedAt': Timestamp.fromDate(now)}),
+    );
+  }
+
+  /// [pausedSeconds] is the length of all pauses together.
+  void resumeSession(
+    String uid,
+    String sessionId, {
+    required int pausedSeconds,
+  }) {
+    unawaited(
+      _sessions(uid)
+          .doc(sessionId)
+          .update({'pausedAt': null, 'pausedSeconds': pausedSeconds}),
+    );
+  }
+
   /// Firestore [Timestamp]s become [DateTime]s, so the domain models stay
   /// free of Firestore types.
   static Map<String, dynamic> _plain(Map<String, dynamic> data) => {

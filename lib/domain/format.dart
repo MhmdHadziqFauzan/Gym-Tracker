@@ -88,6 +88,15 @@ String formatMonthYear(DateTime date) =>
 String formatShortDate(DateTime date) =>
     '${weekdayShort(date.weekday)}, ${monthShort(date.month)} ${date.day}';
 
+/// Running time: `4:05`, `1:04:05`.
+String formatClock(Duration time) {
+  String two(int n) => (n % 60).toString().padLeft(2, '0');
+  final h = time.inHours, m = time.inMinutes;
+  return h > 0
+      ? '$h:${two(m)}:${two(time.inSeconds)}'
+      : '$m:${two(time.inSeconds)}';
+}
+
 /// `1 set`, `3 sets`, `2 exercises`; [many] for irregular plurals.
 String plural(int count, String one, [String? many]) =>
     '$count ${count == 1 ? one : many ?? '${one}s'}';

@@ -102,6 +102,8 @@ class SessionInfo {
     this.dayType,
     this.startedAt,
     this.finishedAt,
+    this.pausedAt,
+    this.pausedSeconds = 0,
     this.skipped = const {},
     this.swaps = const {},
     this.extras = const [],
@@ -116,6 +118,8 @@ class SessionInfo {
         dayType: json['dayType'] as String?,
         startedAt: json['startedAt'] as DateTime?,
         finishedAt: json['finishedAt'] as DateTime?,
+        pausedAt: json['pausedAt'] as DateTime?,
+        pausedSeconds: (json['pausedSeconds'] as num?)?.toInt() ?? 0,
         skipped: {
           for (final c in (json['skipped'] as List?) ?? const []) c as String,
         },
@@ -154,6 +158,12 @@ class SessionInfo {
   final DateTime? startedAt;
   final DateTime? finishedAt;
 
+  /// Set while the workout time is paused (owner, 2026-12-29).
+  final DateTime? pausedAt;
+
+  /// Length of the pauses that are over.
+  final int pausedSeconds;
+
   /// Exercise codes skipped in this session.
   final Set<String> skipped;
 
@@ -165,6 +175,22 @@ class SessionInfo {
   final List<ProgramExercise> extras;
 
   bool get isFinished => finishedAt != null;
+  bool get isPaused => pausedAt != null && !isFinished;
+
+  /// Length of all pauses, with the running one.
+  int pausedSecondsAt(DateTime now) =>
+      pausedSeconds + (isPaused ? now.difference(pausedAt!).inSeconds : 0);
+
+  /// Workout time without the pauses, up to the finish or [now]; `null`
+  /// without a start.
+  Duration? workoutTime(DateTime now) {
+    final start = startedAt;
+    if (start == null) return null;
+    final time =
+        (finishedAt ?? pausedAt ?? now).difference(start) -
+        Duration(seconds: pausedSeconds);
+    return time.isNegative ? Duration.zero : time;
+  }
 
   DayKind? get kind => DayKind.ofId(dayType) ?? DayKind.ofTitle(title);
 
@@ -215,12 +241,10 @@ class HistoryEntry {
 
   int get cardioMinutes => cardio.fold(0, (sum, c) => sum + c.minutes);
 
-  /// From start to finish, `null` while unfinished.
-  int? get durationMinutes {
-    final start = session.startedAt, end = session.finishedAt;
-    if (start == null || end == null) return null;
-    return end.difference(start).inMinutes;
-  }
+  /// From start to finish without pauses, `null` while unfinished.
+  int? get durationMinutes => session.finishedAt == null
+      ? null
+      : session.workoutTime(session.finishedAt!)?.inMinutes;
 
   /// Sessions with nothing logged (opened and closed, or reset) stay out.
   bool get hasContent =>
