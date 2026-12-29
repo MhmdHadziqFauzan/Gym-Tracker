@@ -30,7 +30,7 @@ void main() {
     await pumpCatalog(tester);
     expect(find.text('Catalog'), findsOneWidget);
     expect(find.text('Lat Pulldown'), findsOneWidget);
-    expect(find.text('E01 · 001-005'), findsOneWidget);
+    expect(find.text('E01 · 001-005, 071'), findsOneWidget);
   });
 
   testWidgets('search by code shows the matching exercise', (tester) async {

@@ -25,7 +25,9 @@ const spec = readFileSync(join(root, 'gym-tracker-spec.md'), 'utf8').replace(/\r
 //   Leg Curl moves to Leg Day (owner, M4 review).
 // 5 (2026-12-24): English catalog names, notes and day titles (owner: app in
 //   English). Every program day is rewritten for existing users.
-const SEED_VERSION = 5;
+// 6 (2026-12-29): Seated Lat Pull (071) in Pull A and Pull B (owner). Added to
+//   the days of existing users, not rewritten.
+const SEED_VERSION = 6;
 
 function fail(msg) {
   console.error(`build-seed: ${msg}`);
@@ -227,7 +229,7 @@ const program = {
 // ---------------------------------------------------------------- validation
 const codes = exercises.map((e) => e.code);
 if (equipment.length !== 16) fail(`expected 16 equipment, got ${equipment.length}`);
-if (exercises.length !== 70) fail(`expected 70 exercises, got ${exercises.length}`);
+if (exercises.length !== 71) fail(`expected 71 exercises, got ${exercises.length}`);
 codes.forEach((c, i) => {
   if (c !== String(i + 1).padStart(3, '0')) fail(`exercise codes not contiguous at ${c}`);
 });

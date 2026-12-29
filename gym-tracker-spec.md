@@ -96,6 +96,7 @@ Treadmill: `061` Incline Walk, 30 menit.
 | --- | --- | --- | --- |
 | 031 | Seated Row | 3x10-12 | 90-120 dtk |
 | 002 | Seated Lat Pulldown | 3x10-12 | 90-120 dtk |
+| 071 | Seated Lat Pull | 3x10-12 | 90-120 dtk |
 | 035 | Rear Delt Fly | 3x15 | 45-60 dtk |
 | 009 | Face Pull (Rope) | 3x15 | 45-60 dtk |
 | 037 | EZ Bar Preacher Curl | 3x10-12 | 45-60 dtk |
@@ -119,6 +120,7 @@ Treadmill: `061`, 30 menit.
 | Kode | Gerakan | Set x Rep | Rest |
 | --- | --- | --- | --- |
 | 003 | Close-Grip Lat Pulldown | 3x10 | 90-120 dtk |
+| 071 | Seated Lat Pull | 3x10-12 | 90-120 dtk |
 | 007 | One-Arm Cable Row | 3x10 per side | 90-120 dtk |
 | 035 | Rear Delt Fly | 3x15 | 45-60 dtk |
 | 017 | Cable Curl (Straight Bar) | 3x10-12 | 45-60 dtk |
@@ -197,7 +199,7 @@ Aturan bersama:
 
 | ID | Alat | Kode gerakan | load_type | Foto |
 | --- | --- | --- | --- | --- |
-| E01 | Lat Pulldown (Selectorized) | 001-005 | selectorized | `001-005_Lat_Pulldown.jpg` |
+| E01 | Lat Pulldown (Selectorized) | 001-005, 071 | selectorized | `001-005_Lat_Pulldown.jpg` |
 | E02 | Cable Station (Adjustable Pulley) | 006-021 | selectorized | `006-021_Cable_Station_1.jpg`, `_2.jpg` |
 | E03 | Seated Chest Press / Chest Press Vertical (Selectorized) | 022-024 | selectorized | `022-024_Seated_Chest_Press_1.jpg`, `_2.jpg` |
 | E04 | Incline Chest Press (Plate-Loaded) | 025-027 | plate_loaded | `025-027_Incline_Chest_Press_1.jpg`, `_2.jpg`, `_3.jpg` |
@@ -301,8 +303,9 @@ Default kenaikan (bisa diedit):
 | 068 | Leg Press Calf Raise | E15 | Calves, balls of the feet on the lower platform |
 | 069 | Hack Squat (Back-Pad Mode) | E15 | Legs, shoulders under the pads |
 | 070 | Seated Leg Curl | E16 | Hamstrings, seated, heels pulled down |
+| 071 | Seated Lat Pull | E01 | Lats and mid back, low pulley, pull to the lower belly |
 
-Tipe gerakan untuk rest default: **compound** = 001, 002, 003, 007, 022, 025, 028, 030, 031, 044, 057, 058, 064-067, 069. **Core** = 021. **Cardio** = 061-063. Sisanya **isolasi**.
+Tipe gerakan untuk rest default: **compound** = 001, 002, 003, 007, 022, 025, 028, 030, 031, 044, 057, 058, 064-067, 069, 071. **Core** = 021. **Cardio** = 061-063. Sisanya **isolasi**.
 
 ### 4.3 Otot per gerakan
 
@@ -314,6 +317,7 @@ Ditambahkan 2026-12-27 untuk peta otot di Progres (bagian 7) dan kesiapan otot. 
 | 004 | lats, biceps | upperBack |
 | 005 | lats | biceps |
 | 006 | upperBack, lats | biceps, rearDelts |
+| 071 | lats, upperBack | biceps, rearDelts |
 | 007 | lats, upperBack | biceps |
 | 008 | lats | triceps |
 | 009 | rearDelts, upperBack | traps |
@@ -386,7 +390,7 @@ Semua data pengguna berada di bawah `users/{uid}`. Field waktu memakai `Timestam
 users/{uid}
   displayName: string
   createdAt: Timestamp
-  seedVersion: int                 -- versi program.json yang sudah di-seed (sekarang 5; v4 menimpa 'mon' (Full Body 7 gerakan) dan membuat 'leg'; v5 menulis ulang semua program_days untuk judul/catatan Inggris, misal 'Cardio (optional)', aman karena program belum bisa diedit sampai M5)
+  seedVersion: int                 -- versi program.json yang sudah di-seed (sekarang 6; v6 menambah `071` ke Pull A dan Pull B tanpa menimpa susunan pengguna; v4 menimpa 'mon' (Full Body 7 gerakan) dan membuat 'leg'; v5 menulis ulang semua program_days untuk judul/catatan Inggris, misal 'Cardio (optional)', aman karena program belum bisa diedit sampai M5)
   settings: {
     cycleStartDate: 'YYYY-MM-DD',  -- awal siklus 6 minggu (untuk deload)
     incrementOverrides: { E01: 5, ... },
@@ -466,6 +470,8 @@ Index komposit disimpan di `firestore.indexes.json` (minimal `sets: exerciseCode
 Seed: saat login pertama (`seedVersion` belum ada), tulis `program_days` dari `program.json` dan `settings` default dalam satu batch.
 
 Migrasi seed (M3, `seedVersion` 1 → 2): daftar dumbbell diganti ke 2,5-30 kg **hanya jika** masih kosong atau sama persis dengan default v1 (daftar yang sudah diubah pengguna tidak disentuh), lalu `seedVersion` dinaikkan.
+
+Migrasi `seedVersion` 5 → 6 (v1.1.7, 2026-12-29): `071` Seated Lat Pull ditambahkan ke `wed` (Pull A) dan `fri` (Pull B), tepat setelah gerakan terakhir di mesin Lat Pulldown, atau di akhir. Hari yang sudah diedit pengguna tetap utuh; hari yang sudah punya `071` dilewati.
 
 ### 5.3 Security Rules
 
@@ -749,7 +755,7 @@ Setelah tiap milestone: jalankan app, tulis ringkasan singkat apa yang berubah, 
 - Setelah login sekali, satu sesi penuh (Senin) bisa diselesaikan dalam **mode pesawat** dengan timer rest bekerja. Saat online kembali, data muncul di Firebase Console.
 - Beban terakhir muncul otomatis di sesi berikutnya.
 - Hapus dan pasang ulang app, lalu login: semua data kembali dari Firestore.
-- Katalog menampilkan 16 alat dan 70 gerakan dengan kode yang persis sama seperti bagian 4.
+- Katalog menampilkan 16 alat dan 71 gerakan dengan kode yang persis sama seperti bagian 4.
 - Export JSON lalu import ke akun kosong memulihkan semua data.
 - Program dan kenaikan beban bisa diedit tanpa mengubah kode.
 - CI hijau: tes Rust dan Flutter lulus.

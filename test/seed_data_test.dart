@@ -13,11 +13,11 @@ void main() {
     late Catalog catalog;
     setUpAll(() async => catalog = await repo.loadCatalog());
 
-    test('has 16 equipment and 70 exercises with fixed codes', () {
+    test('has 16 equipment and 71 exercises with fixed codes', () {
       expect(catalog.equipment, hasLength(16));
-      expect(catalog.exercises, hasLength(70));
+      expect(catalog.exercises, hasLength(71));
       expect(catalog.exercises.first.code, '001');
-      expect(catalog.exercises.last.code, '070');
+      expect(catalog.exercises.last.code, '071');
       // Seated Leg Curl, added 2026-12-24 (owner).
       expect(catalog.exerciseByCode('070')!.equipmentId, 'E16');
       expect(catalog.exerciseByCode('070')!.kind, ExerciseKind.isolation);
@@ -151,7 +151,7 @@ void main() {
     const v1Dumbbells = [2, 4, 6, 8, 10, 12.5, 15, 17.5, 20, 22.5, 25];
 
     test('v2 dumbbell rack is 2.5-30 kg (owner, 2026-12-23)', () {
-      expect(seed.seedVersion, 5);
+      expect(seed.seedVersion, 6);
       expect(seed.defaultSettings['dumbbellWeightsKg'], [
         2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, //
       ]);
@@ -166,7 +166,7 @@ void main() {
         1,
         seed,
       );
-      expect(changes['seedVersion'], 5);
+      expect(changes['seedVersion'], 6);
       expect(
         changes['settings.dumbbellWeightsKg'],
         seed.defaultSettings['dumbbellWeightsKg'],
@@ -183,12 +183,47 @@ void main() {
         1,
         seed,
       );
-      expect(changes, {'seedVersion': 5});
+      expect(changes, {'seedVersion': 6});
+    });
+
+    test('v6 adds the Seated Lat Pull to Pull A and B, edits stay', () {
+      ProgramDay day(String id) => seed.days.firstWhere((d) => d.dayId == id);
+      List<String>? codes(List<ProgramExercise>? list) =>
+          list?.map((e) => e.exerciseCode).toList();
+      List<ProgramExercise> old(String id) => [
+        for (final e in day(id).exercises)
+          if (e.exerciseCode != '071') e,
+      ];
+      expect(UserRepository.seedMigration({}, 5, seed), {'seedVersion': 6});
+      expect(UserRepository.programResets(5, seed), isEmpty);
+      for (final id in UserRepository.seatedLatPullDays) {
+        expect(day(id).kind, DayKind.pull);
+        // A default day ends up exactly like the new program.
+        final added = UserRepository.withSeatedLatPull(
+          day(id).copyWith(exercises: old(id)),
+          seed,
+        );
+        expect(codes(added), codes(day(id).exercises));
+        expect(UserRepository.withSeatedLatPull(day(id), seed), isNull);
+      }
+      // Edited: other order, no pulldown left.
+      final edited = old('fri').reversed
+          .where((e) => e.exerciseCode != '003')
+          .toList();
+      expect(
+        codes(
+          UserRepository.withSeatedLatPull(
+            day('fri').copyWith(exercises: edited),
+            seed,
+          ),
+        ),
+        [...codes(edited)!, '071'],
+      );
     });
 
     test('an up-to-date user needs nothing', () {
-      expect(UserRepository.seedMigration({}, 5, seed), isEmpty);
-      expect(UserRepository.programResets(5, seed), isEmpty);
+      expect(UserRepository.seedMigration({}, 6, seed), isEmpty);
+      expect(UserRepository.programResets(6, seed), isEmpty);
     });
 
     test(
@@ -207,7 +242,7 @@ void main() {
             'Cardio (optional)',
           );
         }
-        expect(UserRepository.seedMigration({}, 4, seed), {'seedVersion': 5});
+        expect(UserRepository.seedMigration({}, 4, seed), {'seedVersion': 6});
       },
     );
   });

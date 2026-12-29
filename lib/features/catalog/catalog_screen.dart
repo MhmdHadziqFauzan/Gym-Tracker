@@ -115,9 +115,18 @@ class _EquipmentGrid extends StatelessWidget {
     );
   }
 
-  static String _codeRange(Equipment e) => e.exerciseCodes.length == 1
-      ? e.exerciseCodes.first
-      : '${e.exerciseCodes.first}-${e.exerciseCodes.last}';
+  /// "001-005, 071".
+  static String _codeRange(Equipment e) {
+    final runs = <List<String>>[];
+    for (final code in e.exerciseCodes) {
+      final next =
+          runs.isNotEmpty && int.parse(code) == int.parse(runs.last.last) + 1;
+      next ? runs.last.add(code) : runs.add([code]);
+    }
+    return [
+      for (final r in runs) r.length == 1 ? r.first : '${r.first}-${r.last}',
+    ].join(', ');
+  }
 }
 
 class _SearchResults extends StatelessWidget {

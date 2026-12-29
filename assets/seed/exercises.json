@@ -1070,5 +1070,22 @@
         "calves"
       ]
     }
+  },
+  {
+    "code": "071",
+    "name": "Seated Lat Pull",
+    "equipmentId": "E01",
+    "note": "Lats and mid back, low pulley, pull to the lower belly",
+    "kind": "compound",
+    "muscles": {
+      "primary": [
+        "lats",
+        "upperBack"
+      ],
+      "secondary": [
+        "biceps",
+        "rearDelts"
+      ]
+    }
   }
 ]

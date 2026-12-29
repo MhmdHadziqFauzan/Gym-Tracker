@@ -1,4 +1,4 @@
-// Exercise scenes for E01 Lat Pulldown (001-005) and E02 Cable Station (006-021).
+// Exercise scenes for E01 Lat Pulldown (001-005, 071) and E02 Cable Station (006-021).
 import { PALETTE as C, P, add, sub, mul, lerp, norm, perp, bar, ngon, line, shadow, arrow } from './kit.mjs';
 import { mv, mvn, swing } from './motion.mjs';
 import { pose, figure } from './figure.mjs';
@@ -117,6 +117,27 @@ export const cableScenes = {
     const j = pose({ ...latSeat, hand: mv([240, 120], [252, 232]), farHand: [300, 330] });
     const handle = line(add(j.hand, { x: -3, y: -14 }), j.hand, C.steel, 2) + gripEnd(j.hand);
     return latMachine(j, { attach: add(j.hand, { x: -3, y: -14 }), handle, arrowPts: [[300, 140], [308, 180], [300, 214]] });
+  },
+
+  // 071 Seated Lat Pull: same machine, low pulley, feet on the foot bar, handle pulled to the lower belly.
+  '071': () => {
+    const j = pose({ hip: [176, 366], torsoAngleDeg: mvn(14, -6), hand: mv([296, 326], [218, 326]), ankle: [306, 410], toe: [326, 397], kneeBend: -1 });
+    const low = [352, 384];
+    let s = shadow(270, 440, 200, 9);
+    s += frame([84, 434], [448, 434], 12);
+    s += tower(366, 104, 56, 330);
+    s += weightStack(378, 150, 32, 264, { plates: 11, pinAt: 4, lift: mvn(0, 56) });
+    // The pulldown bar hangs unused overhead: it is the same machine.
+    s += frame([398, 110], [218, 74], 15);
+    s += pulley([228, 84], 12) + pulley([398, 112], 10);
+    s += line([228, 84], [228, 112], C.cable, 2) + wideBar({ x: 228, y: 116 });
+    s += pad([106, 378], [226, 378], 16) + frame([166, 434], [166, 386], 14);
+    s += bar([322, 432], [328, 386], 12, C.frameDark);
+    s += pulley(low, 11);
+    s += line(low, j.hand, C.cable, 2);
+    s += figure(j, { highlight: ['lats', 'upperBack'], overHead: gripEnd(j.hand) });
+    s += arrow([290, 286], [258, 274], [222, 284]);
+    return s;
   },
 
   // 006 Seated Cable Row (V-handle): low pulley, handle pulled to the belly. Mid back.

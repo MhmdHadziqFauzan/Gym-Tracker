@@ -7,6 +7,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:gymtracker/app/widgets/exercise_motion.dart';
 import 'package:gymtracker/app/providers.dart';
 import 'package:gymtracker/app/theme.dart';
 import 'package:gymtracker/app/widgets/swipe_to_confirm.dart';
@@ -28,8 +29,10 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   late Catalog catalog;
   late ProgramSeed program;
+  late List<ProgramDay> days;
   // Friday 25 Dec. Pull B: 003 lat pulldown, 007 + 017 + 018 cable station,
-  // 035 rear delt fly, treadmill 061.
+  // 035 rear delt fly, treadmill 061. Without 071, so the lat pulldown has
+  // one exercise; the test for 071 uses the whole program.
   final friday = DateTime(2026, 12, 25, 18);
   const today = '2026-12-25';
 
@@ -38,6 +41,15 @@ void main() {
     final seed = SeedRepository(rootBundle);
     catalog = await seed.loadCatalog();
     program = await seed.loadProgram();
+    days = [
+      for (final d in program.days)
+        d.copyWith(
+          exercises: [
+            for (final e in d.exercises)
+              if (e.exerciseCode != '071') e,
+          ],
+        ),
+    ];
   });
 
   SessionInfo started(
@@ -67,6 +79,7 @@ void main() {
     List<LoggedSet> sets = const [],
     Set<String> todayCardio = const {},
     Size size = const Size(1080, 2400),
+    List<ProgramDay>? programDays,
   }) async {
     tester.view.physicalSize = size;
     tester.view.devicePixelRatio = 2.625;
@@ -84,7 +97,10 @@ void main() {
           clockProvider.overrideWithValue(() => friday),
           programProvider.overrideWith(
             (ref) => Stream.value(
-              ProgramSnapshot(days: program.days, hasPendingWrites: false),
+              ProgramSnapshot(
+                days: programDays ?? days,
+                hasPendingWrites: false,
+              ),
             ),
           ),
           userSettingsProvider.overrideWith(
@@ -482,6 +498,35 @@ void main() {
       await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
       await minimizeRest(tester);
       expect(repo.logged.keys, ['002']);
+      await tester.tap(find.byTooltip('Skip rest'));
+      await settleSnackBars(tester);
+    });
+
+    testWidgets('Pull B pairs the pulldown with the Seated Lat Pull', (
+      tester,
+    ) async {
+      final repo = await pump(
+        tester,
+        const SessionScreen(),
+        sessions: [started('fri')],
+        programDays: program.days,
+      );
+      await tester.tap(find.text('Start at Lat Pulldown'));
+      await tester.pumpAndSettle();
+      expect(find.text('2 exercises today · 2 left'), findsOneWidget);
+      // The illustration stays, also with two options above it.
+      expect(
+        tester.getSize(find.byType(ExerciseMotion)).shortestSide,
+        greaterThan(90),
+      );
+      await tester.tap(find.text('Seated Lat Pull'));
+      await tester.pumpAndSettle();
+      expect(find.text('Seated Lat Pull'), findsNWidgets(2));
+      expect(find.text('3 sets × 10–12 reps'), findsOneWidget);
+
+      await tester.drag(find.byType(SwipeToConfirm), const Offset(500, 0));
+      await minimizeRest(tester);
+      expect(repo.logged.keys, ['071']);
       await tester.tap(find.byTooltip('Skip rest'));
       await settleSnackBars(tester);
     });

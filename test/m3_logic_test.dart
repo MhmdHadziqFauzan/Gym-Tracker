@@ -89,6 +89,7 @@ void main() {
       final plan = effectivePlan(day('fri'), const {}, const [extra, twice]);
       expect(plan.map((p) => p.code), [
         '003',
+        '071',
         '007',
         '035',
         '017',
@@ -157,7 +158,9 @@ void main() {
     test('a swap replaces the code and keeps the program target', () {
       final fri = day('fri');
       final plan = effectivePlan(fri, {'003': '002'});
-      expect(plan.map((p) => p.code), ['002', '007', '035', '017', '018']);
+      expect(plan.map((p) => p.code), [
+        '002', '071', '007', '035', '017', '018', //
+      ]);
       expect(plan.first.programCode, '003');
       expect(plan.first.isSwapped, isTrue);
       expect(plan.first.target.sets, 3);

@@ -68,7 +68,7 @@ void main() {
       ) as List)
         (e as Map)['code'] as String,
     ];
-    expect(codes, hasLength(70));
+    expect(codes, hasLength(71));
     for (final code in codes) {
       final text = File('assets/motion/$code.json').readAsStringSync();
       expect(() => MotionClip.parse(text), returnsNormally, reason: code);

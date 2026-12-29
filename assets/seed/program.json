@@ -1,5 +1,5 @@
 {
-  "seedVersion": 5,
+  "seedVersion": 6,
   "defaultSettings": {
     "incrementOverrides": {},
     "dumbbellWeightsKg": [
@@ -165,6 +165,13 @@
           "restSeconds": 120
         },
         {
+          "exerciseCode": "071",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
+          "restSeconds": 120
+        },
+        {
           "exerciseCode": "035",
           "sets": 3,
           "repsMin": 15,
@@ -251,6 +258,13 @@
           "sets": 3,
           "repsMin": 10,
           "repsMax": 10,
+          "restSeconds": 120
+        },
+        {
+          "exerciseCode": "071",
+          "sets": 3,
+          "repsMin": 10,
+          "repsMax": 12,
           "restSeconds": 120
         },
         {

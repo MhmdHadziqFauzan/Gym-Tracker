@@ -25,7 +25,7 @@ sign-in and sync.
   shows how rested the muscles of each day are.
 - **Logs a set in seconds**: weights and reps are filled in from last time with
   the next step already worked out, then one slide saves the exercise.
-- **Moving illustrations** for all 70 exercises, drawn by a generator in this
+- **Moving illustrations** for all 71 exercises, drawn by a generator in this
   repository. No videos and no downloads.
 - **Workout time** one tap away in every session, with a pause page for prayer and
   breaks.

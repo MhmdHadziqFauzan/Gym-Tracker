@@ -55,12 +55,30 @@ class UserRepository {
     if (seeded != null) {
       final changes = seedMigration(snapshot.data()!, seeded, seed);
       if (changes.isEmpty) return;
+      final days = userDoc.collection('program_days');
       final batch = _db.batch()..update(userDoc, changes);
+      if (seeded == 5) {
+        final Map<String, List<ProgramExercise>> added;
+        try {
+          added = {
+            for (final id in seatedLatPullDays)
+              if (await days.doc(id).get() case final doc when doc.exists)
+                id: ?withSeatedLatPull(
+                  ProgramDay.fromJson({...doc.data()!, 'dayId': id}),
+                  seed,
+                ),
+          };
+        } on FirebaseException {
+          return; // Not in the cache: try again on the next start.
+        }
+        for (final MapEntry(key: id, value: exercises) in added.entries) {
+          batch.update(days.doc(id), {
+            'exercises': [for (final e in exercises) e.toJson()],
+          });
+        }
+      }
       for (final day in programResets(seeded, seed)) {
-        batch.set(
-          userDoc.collection('program_days').doc(day.dayId),
-          day.toFirestore(),
-        );
+        batch.set(days.doc(day.dayId), day.toFirestore());
       }
       unawaited(batch.commit());
       return;
@@ -122,6 +140,31 @@ class UserRepository {
   static List<ProgramDay> programResets(int from, ProgramSeed seed) => [
     if (from < 5) ...seed.days,
   ];
+
+  /// Pull A and Pull B, which get the Seated Lat Pull in v6.
+  static const seatedLatPullDays = ['wed', 'fri'];
+
+  /// v6 (2026-12-29, owner): the exercises of [day] with the Seated Lat Pull
+  /// after the last one on the same machine, so there is no walking back and
+  /// forth. Everything the user changed stays; `null` when it is there already.
+  @visibleForTesting
+  static List<ProgramExercise>? withSeatedLatPull(
+    ProgramDay day,
+    ProgramSeed seed,
+  ) {
+    const code = '071', sameMachine = {'001', '002', '003', '004', '005'};
+    final exercises = day.exercises;
+    if (exercises.any((e) => e.exerciseCode == code)) return null;
+    final entry = seed.days
+        .firstWhere((d) => d.dayId == day.dayId)
+        .exercises
+        .firstWhere((e) => e.exerciseCode == code);
+    final last = exercises.lastIndexWhere(
+      (e) => sameMachine.contains(e.exerciseCode),
+    );
+    return [...exercises]
+      ..insert(last < 0 ? exercises.length : last + 1, entry);
+  }
 
   static const _dumbbellsV1 = [
     2.0, 4.0, 6.0, 8.0, 10.0, 12.5, 15.0, 17.5, 20.0, 22.5, 25.0, //
