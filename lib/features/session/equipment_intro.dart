@@ -22,6 +22,7 @@ class EquipmentIntro extends StatefulWidget {
     required this.subtitle,
     required this.onBack,
     required this.body,
+    this.trailing,
   });
 
   final Equipment equipment;
@@ -29,7 +30,11 @@ class EquipmentIntro extends StatefulWidget {
   final VoidCallback onBack;
   final Widget body;
 
+  /// Next to the name in the header, at most [trailingSize] wide.
+  final Widget? trailing;
+
   static const headerHeight = 84.0;
+  static const trailingSize = 48.0;
   static const _artSize = 60.0;
 
   @override
@@ -133,7 +138,9 @@ class _EquipmentIntroState extends State<EquipmentIntro>
                 ),
                 Positioned(
                   left: to.right + 14,
-                  right: 16,
+                  right: widget.trailing == null
+                      ? 16
+                      : 16 + EquipmentIntro.trailingSize + 10,
                   top: 0,
                   height: EquipmentIntro.headerHeight,
                   child: Opacity(
@@ -152,6 +159,8 @@ class _EquipmentIntroState extends State<EquipmentIntro>
                           ),
                           Text(
                             widget.subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
                             style: text.bodySmall?.copyWith(
                               color: AppColors.onSurfaceVariant,
                             ),
@@ -201,6 +210,13 @@ class _EquipmentIntroState extends State<EquipmentIntro>
                       behavior: HitTestBehavior.translucent,
                       onTap: _skip,
                     ),
+                  ),
+                if (widget.trailing case final trailing?)
+                  Positioned(
+                    right: 16,
+                    top: 0,
+                    height: EquipmentIntro.headerHeight,
+                    child: Center(child: trailing),
                   ),
               ],
             );

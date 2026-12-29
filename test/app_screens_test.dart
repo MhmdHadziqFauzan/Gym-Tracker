@@ -300,6 +300,20 @@ void main() {
   }
 
   for (final scale in [1.0, 1.6]) {
+    testWidgets('the workout clock opens at text scale $scale', (tester) async {
+      final demo = (await tester.runAsync(() => Demo.load(today: 'started')))!;
+      await open(tester, demo, '/session', textScale: scale);
+      await tester.tap(find.byTooltip('Workout time'));
+      // The dot never stops, so nothing settles.
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('01 : 05 : 00'), findsOneWidget);
+      if (scale == 1) await shoot(tester, 'clock');
+      await tester.tapAt(const Offset(20, 60));
+      await tester.pumpAndSettle();
+      expect(find.text('01 : 05 : 00'), findsNothing);
+    });
+
     testWidgets('the pause page fits at text scale $scale', (tester) async {
       final demo = (await tester.runAsync(() => Demo.load(today: 'paused')))!;
       await open(tester, demo, '/session', textScale: scale);

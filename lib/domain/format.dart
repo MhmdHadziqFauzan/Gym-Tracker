@@ -97,6 +97,13 @@ String formatClock(Duration time) {
       : '$m:${two(time.inSeconds)}';
 }
 
+/// Running time in full: `00 : 04 : 38`.
+String formatLongClock(Duration time) {
+  String two(int n) => n.toString().padLeft(2, '0');
+  return '${two(time.inHours)} : ${two(time.inMinutes % 60)} : '
+      '${two(time.inSeconds % 60)}';
+}
+
 /// `1 set`, `3 sets`, `2 exercises`; [many] for irregular plurals.
 String plural(int count, String one, [String? many]) =>
     '$count ${count == 1 ? one : many ?? '${one}s'}';

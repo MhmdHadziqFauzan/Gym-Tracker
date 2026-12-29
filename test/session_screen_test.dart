@@ -175,7 +175,7 @@ void main() {
       expect(find.text('To treadmill'), findsOneWidget);
     });
 
-    testWidgets('the workout time runs on top and can be paused', (
+    testWidgets('the workout time is a round button that opens the clock', (
       tester,
     ) async {
       final start = friday.subtract(const Duration(minutes: 12, seconds: 5));
@@ -184,16 +184,21 @@ void main() {
         const SessionScreen(),
         sessions: [started('fri', startedAt: start)],
       );
-      expect(find.text('Workout time'), findsOneWidget);
-      expect(find.text('12:05'), findsOneWidget);
-      // Above everything else, also on a machine.
+      expect(find.text('12'), findsOneWidget);
+      // Next to the title, not above it.
       expect(
-        tester.getTopLeft(find.text('12:05')).dy,
-        lessThan(tester.getTopLeft(find.text('Pull B')).dy),
+        tester.getCenter(find.byTooltip('Workout time')).dy,
+        closeTo(tester.getCenter(find.byTooltip('Close')).dy, 12),
       );
-      await tester.tap(find.byTooltip('Pause workout time'));
+      await tester.tap(find.byTooltip('Workout time'));
+      await tester.pump();
+      await tester.pump(const Duration(seconds: 1));
+      expect(find.text('00 : 12 : 05'), findsOneWidget);
+      await tester.tap(find.byTooltip('Pause workout'));
+      await tester.pump();
       await tester.pumpAndSettle();
       expect(repo.pauses, ['pause']);
+      expect(find.text('00 : 12 : 05'), findsNothing);
 
       await tester.pumpWidget(const SizedBox());
       repo = await pump(
@@ -207,8 +212,10 @@ void main() {
           ),
         ],
       );
+      // A page of its own, with the length of this pause.
       expect(find.text('Paused for'), findsOneWidget);
       expect(find.text('1:30'), findsOneWidget);
+      expect(find.text('Workout time stopped at 10:35'), findsOneWidget);
       await tester.tap(find.byTooltip('Resume workout'));
       await tester.pumpAndSettle();
       expect(repo.pauses, ['resume 90']);

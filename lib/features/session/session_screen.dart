@@ -581,10 +581,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
           child: PauseCover(
             child: Column(
               children: [
-                if (stage != _Stage.summary) ...const [
-                  WorkoutClock(),
-                  RestBanner(),
-                ],
+                if (stage != _Stage.summary) const RestBanner(),
                 Expanded(
                   child: AnimatedSwitcher(
                     duration: Motion.slow,
@@ -727,9 +724,11 @@ class _SessionHeader extends StatelessWidget {
               ],
             ),
           ),
+          const WorkoutClock(),
+          const SizedBox(width: 8),
           ProgressRing(
             value: total == 0 ? 0 : doneCount / total,
-            size: 44,
+            size: 48,
             stroke: 5,
             child: Text(
               '${total == 0 ? 0 : (doneCount * 100 / total).round()}%',
@@ -972,36 +971,54 @@ class _StartCard extends StatelessWidget {
                 ]
               : null,
         ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            recommended
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            final tag = recommended
                 ? const Tag.primary('START HERE', icon: Icons.star_rounded)
-                : const Tag('ALSO GOOD', icon: Icons.check_rounded),
-            Expanded(
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                child: Center(child: SvgPicture.asset(equipment.artAsset)),
-              ),
-            ),
-            Text(
+                : const Tag('ALSO GOOD', icon: Icons.check_rounded);
+            final name = Text(
               equipment.name,
               style: text.headlineSmall,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-            ),
-            const SizedBox(height: 4),
-            for (final x in choice.exercises.take(3))
-              Text(
-                '${x.exerciseCode} · '
-                '${catalog.exerciseByCode(x.exerciseCode)?.name ?? ''}',
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: text.bodySmall?.copyWith(
-                  color: AppColors.onSurfaceVariant,
+            );
+            // Large text on a short screen: only the tag and the name.
+            if (constraints.maxHeight < 190) {
+              return Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [tag, const SizedBox(height: 6), name],
+                  ),
                 ),
-              ),
-          ],
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                tag,
+                Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Center(child: SvgPicture.asset(equipment.artAsset)),
+                  ),
+                ),
+                name,
+                const SizedBox(height: 4),
+                for (final x in choice.exercises.take(3))
+                  Text(
+                    '${x.exerciseCode} · '
+                    '${catalog.exerciseByCode(x.exerciseCode)?.name ?? ''}',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: text.bodySmall?.copyWith(
+                      color: AppColors.onSurfaceVariant,
+                    ),
+                  ),
+              ],
+            );
+          },
         ),
       ),
     );
@@ -1399,6 +1416,7 @@ class _CardioStageState extends State<_CardioStage> {
       equipment: equipment,
       subtitle: 'Finisher: cardio',
       onBack: widget.onBack,
+      trailing: const WorkoutClock(),
       body: Column(
         children: [
           Expanded(

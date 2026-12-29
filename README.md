@@ -27,7 +27,8 @@ sign-in and sync.
   the next step already worked out, then one slide saves the exercise.
 - **Moving illustrations** for all 70 exercises, drawn by a generator in this
   repository. No videos and no downloads.
-- **Workout time** on top of every session, with a pause button.
+- **Workout time** one tap away in every session, with a pause page for prayer and
+  breaks.
 - **Rest timer** that opens full screen, counts down in the status bar (a Live
   Update on Android 16+) and pops up over other apps when the rest is over, plus
   warm-up sets and the plates for each side.

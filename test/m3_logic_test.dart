@@ -280,6 +280,7 @@ void main() {
       );
       expect(formatClock(const Duration(seconds: 65)), '1:05');
       expect(formatClock(const Duration(seconds: 3905)), '1:05:05');
+      expect(formatLongClock(const Duration(seconds: 278)), '00 : 04 : 38');
     });
   });
 }

@@ -21,6 +21,7 @@ import 'equipment_intro.dart';
 import 'load_helper.dart';
 import 'record_burst.dart';
 import 'session_logic.dart';
+import 'workout_clock.dart';
 
 /// An exercise of today's plan on the current equipment.
 class StageExercise {
@@ -348,6 +349,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
           ? '1 exercise today'
           : '$count exercises today · $remaining left',
       onBack: widget.onBack,
+      trailing: const WorkoutClock(),
       body: Column(
         children: [
           if (count > 1) _options(),
