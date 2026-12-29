@@ -22,6 +22,30 @@ class MainActivity : FlutterActivity() {
                     result.notImplemented()
                 }
             }
+        // Rest timer outside the app (lib/data/rest_alerts.dart).
+        val rest = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gymtracker/rest")
+        rest.setMethodCallHandler { call, result ->
+            try {
+                when (call.method) {
+                    "start" -> {
+                        RestService.start(
+                            applicationContext,
+                            call.argument<Number>("endsAt")!!.toLong(),
+                            call.argument<String>("next")!!,
+                        )
+                        result.success(null)
+                    }
+                    "stop" -> {
+                        RestService.stop(applicationContext)
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            } catch (e: Exception) {
+                result.error("rest", e.message, null)
+            }
+        }
+        RestService.onChanged = { endsAt -> rest.invokeMethod("changed", endsAt) }
         // In-app updates (lib/data/app_updates.dart).
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "gymtracker/update")
             .setMethodCallHandler { call, result ->
@@ -41,6 +65,11 @@ class MainActivity : FlutterActivity() {
                     result.error("update", e.message, null)
                 }
             }
+    }
+
+    override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {
+        RestService.onChanged = null
+        super.cleanUpFlutterEngine(flutterEngine)
     }
 
     /** Android asks for confirmation, and for the permission the first time. */

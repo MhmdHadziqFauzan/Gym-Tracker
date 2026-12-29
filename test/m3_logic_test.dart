@@ -13,10 +13,10 @@ import 'package:gymtracker/features/session/session_logic.dart';
 
 /// Records what the rest timer asks the notification layer to do.
 class _Alerts implements RestAlerts {
-  late ValueChanged<RestAction> tap;
+  late ValueChanged<DateTime?> change;
 
   @override
-  void listen(ValueChanged<RestAction> onAction) => tap = onAction;
+  void listen(ValueChanged<DateTime?> onChanged) => change = onChanged;
 
   @override
   Future<void> setReminder(GymReminder reminder) async {}
@@ -234,24 +234,14 @@ void main() {
       addTearDown(container.dispose);
       container.read(restTimerProvider.notifier).start(90, next: 'set 2');
 
-      alerts.tap(RestAction.addTime);
-      expect(
-        container.read(restTimerProvider)!.remaining(now),
-        const Duration(seconds: 120),
-      );
-      alerts.tap(RestAction.skip);
+      alerts.change(now.add(const Duration(seconds: 120)));
+      final state = container.read(restTimerProvider)!;
+      expect(state.remaining(now), const Duration(seconds: 120));
+      expect(state.totalSeconds, 120);
+      alerts.change(null);
       expect(container.read(restTimerProvider), isNull);
-      expect(alerts.calls.last, 'cancel');
-    });
-
-    test('the countdown payload survives without the app', () {
-      final endsAt = DateTime(2026, 12, 25, 18, 2);
-      final back = LocalRestAlerts.decodePayload(
-        LocalRestAlerts.encodePayload(endsAt, 'set 2 Row'),
-      );
-      expect(back.endsAt, endsAt);
-      expect(back.next, 'set 2 Row');
-      expect(LocalRestAlerts.decodePayload('junk').next, 'next set');
+      // The service already knows: nothing is sent back.
+      expect(alerts.calls, hasLength(1));
     });
   });
 }

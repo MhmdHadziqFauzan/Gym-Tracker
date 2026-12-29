@@ -1,11 +1,15 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
-    <!-- Rest timer alerts (flutter_local_notifications). USE_EXACT_ALARM is
+    <!-- Rest timer (RestService) and gym reminders. USE_EXACT_ALARM is
          granted without a prompt on Android 13+; the APK ships through GitHub
          Releases, not the Play Store. Older versions use SCHEDULE_EXACT_ALARM. -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     <!-- Rest countdown as a Live Update (Android 16+): the status bar chip,
          or the "island" on phones that have one. Granted at install. -->
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
+    <!-- RestService: keeps the rest running while another app is open. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE"/>
+    <uses-permission android:name="android.permission.WAKE_LOCK"/>
     <!-- In-app updates from GitHub Releases. Android still asks every time. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
@@ -50,10 +54,17 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/update_paths" />
         </provider>
-        <!-- "+30 s" and "Skip rest" on the countdown, without opening the app. -->
-        <receiver
+        <!-- Rest countdown with "+30 s" and "Skip rest", and the alert at its
+             end, also while another app is open. -->
+        <service
+            android:name=".RestService"
             android:exported="false"
-            android:name="com.dexterous.flutterlocalnotifications.ActionBroadcastReceiver" />
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Rest countdown between two sets of a workout" />
+        </service>
+        <!-- Weekly gym reminders. -->
         <receiver
             android:exported="false"
             android:name="com.dexterous.flutterlocalnotifications.ScheduledNotificationReceiver" />

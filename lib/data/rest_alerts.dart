@@ -1,19 +1,13 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:isolate';
-import 'dart:ui';
-
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/data/latest.dart' as tzdata;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../domain/session.dart';
 
-/// Buttons on the countdown notification.
-enum RestAction { addTime, skip }
-
-/// Seconds added by [RestAction.addTime].
+/// Seconds added by "+30 s", in the app and on the countdown notification
+/// (`RestService.ADD_SECONDS`).
 const restAddSeconds = 30;
 
 /// Rest timer alerts outside the app (spec 8.2): a silent countdown while
@@ -21,8 +15,9 @@ const restAddSeconds = 30;
 /// or the phone's "island") and an alert at `endsAt`. The in-app timer works
 /// without them, so every failure here is ignored.
 abstract interface class RestAlerts {
-  /// Called when a button on the countdown was tapped.
-  void listen(ValueChanged<RestAction> onAction);
+  /// Called when a button on the countdown changed the rest: its new end, or
+  /// `null` when it was skipped. The notification is already up to date.
+  void listen(ValueChanged<DateTime?> onChanged);
 
   /// Weekly gym reminders; no weekdays = none.
   Future<void> setReminder(GymReminder reminder);
@@ -36,7 +31,7 @@ class NoRestAlerts implements RestAlerts {
   const NoRestAlerts();
 
   @override
-  void listen(ValueChanged<RestAction> onAction) {}
+  void listen(ValueChanged<DateTime?> onChanged) {}
 
   @override
   Future<void> setReminder(GymReminder reminder) async {}
@@ -48,106 +43,28 @@ class NoRestAlerts implements RestAlerts {
   Future<void> cancel() async {}
 }
 
-/// The running app listens here; the buttons arrive on another isolate.
-const _portName = 'gymtracker.rest_actions';
-
-/// A button on the countdown was tapped. Android runs this on a background
-/// isolate, also while the app is open: hand it to the app, or do the work
-/// here when the app is gone.
-@pragma('vm:entry-point')
-Future<void> onRestAction(NotificationResponse response) async {
-  final action = RestAction.values.asNameMap()[response.actionId];
-  if (action == null) return;
-  if (IsolateNameServer.lookupPortByName(_portName) case final app?) {
-    final reply = ReceivePort();
-    // Another engine: only lists of simple values can be sent, no records.
-    app.send([action.name, reply.sendPort]);
-    try {
-      await reply.first.timeout(const Duration(milliseconds: 800));
-      return;
-    } on TimeoutException {
-      // The app was closed; its port is still registered.
-    } finally {
-      reply.close();
-    }
-  }
-  final alerts = LocalRestAlerts.background();
-  await alerts.cancel();
-  if (action == RestAction.addTime) {
-    final (:endsAt, :next) = LocalRestAlerts.decodePayload(response.payload);
-    final now = DateTime.now();
-    await alerts.start(
-      endsAt: (endsAt.isAfter(now) ? endsAt : now).add(
-        const Duration(seconds: restAddSeconds),
-      ),
-      next: next,
-    );
-  }
-}
-
+/// The rest runs in a native foreground service (`RestService.kt`), so it also
+/// alerts while another app is open; the reminders use the plugin.
 class LocalRestAlerts implements RestAlerts {
   LocalRestAlerts(this._plugin);
-
-  /// For [onRestAction]: the app already set the plugin up and asked for
-  /// permission, which needs a visible app.
-  LocalRestAlerts.background() : _plugin = FlutterLocalNotificationsPlugin() {
-    tzdata.initializeTimeZones();
-    _ready = Future.value(true);
-  }
 
   final FlutterLocalNotificationsPlugin _plugin;
   Future<bool>? _ready;
 
-  static const _countdownId = 1;
-  static const _doneId = 2;
+  static const _service = MethodChannel('gymtracker/rest');
 
   /// + weekday 1..7.
   static const _reminderId = 10;
 
-  static const _icon = 'ic_rest_timer';
-
-  static const _done = AndroidNotificationDetails(
-    'rest_done',
-    'Rest over',
-    icon: _icon,
-    channelDescription: 'Alerts when your rest time is up',
-    importance: Importance.high,
-    priority: Priority.high,
-    category: AndroidNotificationCategory.alarm,
-  );
-
-  static String encodePayload(DateTime endsAt, String next) =>
-      jsonEncode({'endsAt': endsAt.millisecondsSinceEpoch, 'next': next});
-
-  static ({DateTime endsAt, String next}) decodePayload(String? payload) {
-    try {
-      final json = jsonDecode(payload ?? '') as Map<String, dynamic>;
-      return (
-        endsAt: DateTime.fromMillisecondsSinceEpoch(json['endsAt'] as int),
-        next: json['next'] as String,
-      );
-    } on Object {
-      return (endsAt: DateTime.now(), next: 'next set');
-    }
-  }
-
-  ReceivePort? _port;
-
   @override
-  void listen(ValueChanged<RestAction> onAction) {
-    _port?.close();
-    final port = _port = ReceivePort();
-    IsolateNameServer.removePortNameMapping(_portName);
-    IsolateNameServer.registerPortWithName(port.sendPort, _portName);
-    port.listen((message) {
-      if (message case [final String name, final SendPort reply]) {
-        reply.send(true);
-        if (RestAction.values.asNameMap()[name] case final action?) {
-          onAction(action);
-        }
-      }
-    });
-  }
+  void listen(ValueChanged<DateTime?> onChanged) =>
+      _service.setMethodCallHandler((call) async {
+        if (call.method != 'changed') return;
+        final endsAt = call.arguments as int?;
+        onChanged(
+          endsAt == null ? null : DateTime.fromMillisecondsSinceEpoch(endsAt),
+        );
+      });
 
   Future<bool> _init() async {
     if (defaultTargetPlatform != TargetPlatform.android) return false;
@@ -159,7 +76,6 @@ class LocalRestAlerts implements RestAlerts {
             '@mipmap/ic_launcher_foreground',
           ),
         ),
-        onDidReceiveBackgroundNotificationResponse: onRestAction,
       );
       final android = _plugin
           .resolvePlatformSpecificImplementation<
@@ -178,63 +94,12 @@ class LocalRestAlerts implements RestAlerts {
   Future<void> start({required DateTime endsAt, required String next}) async {
     if (!await (_ready ??= _init())) return;
     try {
-      final remaining = endsAt.difference(DateTime.now());
-      await _plugin.show(
-        id: _countdownId,
-        title: 'Rest',
-        body: 'Next: $next',
-        payload: encodePayload(endsAt, next),
-        notificationDetails: NotificationDetails(
-          // Silent countdown, gone when the rest is over. As a Live Update
-          // it needs: ongoing, a title, no custom view. The chip counts down
-          // by itself from `when` as long as there is no short text.
-          android: AndroidNotificationDetails(
-            'rest_countdown',
-            'Rest timer',
-            channelDescription: 'Rest countdown between sets',
-            icon: _icon,
-            color: const Color(0xFFCCFF00),
-            ongoing: true,
-            autoCancel: false,
-            requestPromotedOngoing: true,
-            actions: [
-              AndroidNotificationAction(
-                RestAction.addTime.name,
-                '+$restAddSeconds s',
-                cancelNotification: false,
-              ),
-              AndroidNotificationAction(RestAction.skip.name, 'Skip rest'),
-            ],
-            importance: Importance.low,
-            priority: Priority.low,
-            playSound: false,
-            enableVibration: false,
-            onlyAlertOnce: true,
-            usesChronometer: true,
-            chronometerCountDown: true,
-            when: endsAt.millisecondsSinceEpoch,
-            timeoutAfter: remaining.inMilliseconds.clamp(1, 1 << 31),
-            category: AndroidNotificationCategory.stopwatch,
-          ),
-        ),
-      );
-      final android = _plugin
-          .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin
-          >();
-      final exact = await android?.canScheduleExactNotifications() ?? false;
-      await _plugin.zonedSchedule(
-        id: _doneId,
-        title: 'Rest over',
-        body: 'Time to go: $next',
-        scheduledDate: tz.TZDateTime.from(endsAt, tz.UTC),
-        notificationDetails: const NotificationDetails(android: _done),
-        androidScheduleMode: exact
-            ? AndroidScheduleMode.exactAllowWhileIdle
-            : AndroidScheduleMode.inexactAllowWhileIdle,
-      );
+      await _service.invokeMethod<void>('start', {
+        'endsAt': endsAt.millisecondsSinceEpoch,
+        'next': next,
+      });
     } on Object catch (e) {
-      debugPrint('Rest alert not scheduled: $e');
+      debugPrint('Rest alert not started: $e');
     }
   }
 
@@ -287,8 +152,7 @@ class LocalRestAlerts implements RestAlerts {
   Future<void> cancel() async {
     if (_ready == null || !await _ready!) return;
     try {
-      await _plugin.cancel(id: _countdownId);
-      await _plugin.cancel(id: _doneId);
+      await _service.invokeMethod<void>('stop');
     } on Object catch (e) {
       debugPrint('Rest alert not cancelled: $e');
     }

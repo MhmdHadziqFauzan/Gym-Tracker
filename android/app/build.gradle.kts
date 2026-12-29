@@ -75,5 +75,8 @@ flutter {
 }
 
 dependencies {
+    // Live Updates for the rest countdown; same version as
+    // flutter_local_notifications.
+    implementation("androidx.core:core:1.19.0")
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
 }

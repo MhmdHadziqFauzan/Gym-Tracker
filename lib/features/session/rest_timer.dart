@@ -39,15 +39,22 @@ class RestState {
 class RestTimer extends Notifier<RestState?> {
   @override
   RestState? build() {
-    ref
-        .read(restAlertsProvider)
-        .listen(
-          (action) => switch (action) {
-            RestAction.addTime => addSeconds(restAddSeconds),
-            RestAction.skip => stop(),
-          },
-        );
+    ref.read(restAlertsProvider).listen(_changedOutside);
     return null;
+  }
+
+  /// "+30 s" or "Skip rest" on the notification, which is up to date itself.
+  void _changedOutside(DateTime? endsAt) {
+    final s = state;
+    if (s == null) return;
+    state = endsAt == null
+        ? null
+        : RestState(
+            endsAt: endsAt,
+            totalSeconds:
+                s.totalSeconds + endsAt.difference(s.endsAt).inSeconds,
+            next: s.next,
+          );
   }
 
   DateTime _now() => ref.read(clockProvider)();
