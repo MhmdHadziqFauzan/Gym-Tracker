@@ -11,6 +11,7 @@ import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gymtracker/app/widgets/exercise_motion.dart';
 import 'package:gymtracker/app/app.dart';
 import 'package:gymtracker/app/launch_intro.dart';
 import 'package:gymtracker/app/router.dart';
@@ -65,8 +66,9 @@ void main() {
     String route, {
     bool signedIn = true,
     double textScale = 1,
+    double height = 2400,
   }) async {
-    tester.view.physicalSize = const Size(1080, 2400);
+    tester.view.physicalSize = Size(1080, height);
     tester.view.devicePixelRatio = 2.625;
     tester.platformDispatcher.textScaleFactorTestValue = textScale;
     addTearDown(tester.view.reset);
@@ -296,6 +298,20 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('001 · Lat Pulldown'), findsOneWidget);
       if (scale == 1) await shoot(tester, 'add-variation');
+    });
+  }
+
+  for (final height in [2400.0, 2180.0, 1950.0]) {
+    testWidgets('the moving illustration stays on a $height px screen', (
+      tester,
+    ) async {
+      final demo = (await tester.runAsync(() => Demo.load(today: 'started')))!;
+      await open(tester, demo, '/session', height: height);
+      await tester.tap(find.textContaining('Start at'));
+      await tester.pumpAndSettle();
+      final motion = tester.getSize(find.byType(ExerciseMotion));
+      expect(motion.shortestSide, greaterThan(90));
+      await shoot(tester, 'stage-${height.round()}');
     });
   }
 

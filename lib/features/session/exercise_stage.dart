@@ -474,10 +474,11 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
           : Padding(
               key: ValueKey(item.exercise.code),
               padding: const EdgeInsets.symmetric(horizontal: 24),
-              // On short screens the illustration gives way to the inputs.
+              // The moving illustration always stays (owner, 2026-12-29): with
+              // little height it stands beside the name instead of above it.
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  final roomy = constraints.maxHeight >= 200;
+                  final roomy = constraints.maxHeight >= 250;
                   final info = Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
@@ -493,11 +494,13 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                           ],
                         ],
                       ),
-                      const SizedBox(height: 6),
+                      const SizedBox(height: 4),
                       Text(
                         item.exercise.name,
                         textAlign: TextAlign.center,
-                        style: text.headlineSmall,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.titleLarge,
                       ),
                       Text(
                         item.exercise.note,
@@ -514,6 +517,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                           icon: const Icon(Icons.swap_horiz, size: 18),
                           label: const Text('Switch variation'),
                           style: TextButton.styleFrom(
+                            textStyle: text.labelLarge,
                             visualDensity: VisualDensity.compact,
                           ),
                         )
@@ -522,8 +526,20 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                     ],
                   );
                   if (!roomy) {
-                    return Center(
-                      child: FittedBox(fit: BoxFit.scaleDown, child: info),
+                    return Row(
+                      children: [
+                        Expanded(child: ExerciseMotion(item.exercise)),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: ConstrainedBox(
+                              constraints: const BoxConstraints(maxWidth: 220),
+                              child: info,
+                            ),
+                          ),
+                        ),
+                      ],
                     );
                   }
                   return Column(
