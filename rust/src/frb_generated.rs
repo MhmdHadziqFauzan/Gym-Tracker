@@ -993,12 +993,16 @@ impl SseDecode for crate::api::model::Consistency {
         let mut var_thisWeek = <u32>::sse_decode(deserializer);
         let mut var_weeklyGoal = <u32>::sse_decode(deserializer);
         let mut var_message = <String>::sse_decode(deserializer);
+        let mut var_milestoneWeeks = <u32>::sse_decode(deserializer);
+        let mut var_milestoneLabel = <String>::sse_decode(deserializer);
         return crate::api::model::Consistency {
             streak_weeks: var_streakWeeks,
             best_streak_weeks: var_bestStreakWeeks,
             this_week: var_thisWeek,
             weekly_goal: var_weeklyGoal,
             message: var_message,
+            milestone_weeks: var_milestoneWeeks,
+            milestone_label: var_milestoneLabel,
         };
     }
 }
@@ -2020,6 +2024,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::model::Consistency {
             self.this_week.into_into_dart().into_dart(),
             self.weekly_goal.into_into_dart().into_dart(),
             self.message.into_into_dart().into_dart(),
+            self.milestone_weeks.into_into_dart().into_dart(),
+            self.milestone_label.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2798,6 +2804,8 @@ impl SseEncode for crate::api::model::Consistency {
         <u32>::sse_encode(self.this_week, serializer);
         <u32>::sse_encode(self.weekly_goal, serializer);
         <String>::sse_encode(self.message, serializer);
+        <u32>::sse_encode(self.milestone_weeks, serializer);
+        <String>::sse_encode(self.milestone_label, serializer);
     }
 }
 

@@ -151,12 +151,20 @@ class Consistency {
   final int weeklyGoal;
   final String message;
 
+  /// The next streak goal in weeks: 5, 10, 20, 30, then years.
+  final int milestoneWeeks;
+
+  /// The same goal in words, e.g. "1 year 6 months".
+  final String milestoneLabel;
+
   const Consistency({
     required this.streakWeeks,
     required this.bestStreakWeeks,
     required this.thisWeek,
     required this.weeklyGoal,
     required this.message,
+    required this.milestoneWeeks,
+    required this.milestoneLabel,
   });
 
   @override
@@ -165,7 +173,9 @@ class Consistency {
       bestStreakWeeks.hashCode ^
       thisWeek.hashCode ^
       weeklyGoal.hashCode ^
-      message.hashCode;
+      message.hashCode ^
+      milestoneWeeks.hashCode ^
+      milestoneLabel.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -176,7 +186,9 @@ class Consistency {
           bestStreakWeeks == other.bestStreakWeeks &&
           thisWeek == other.thisWeek &&
           weeklyGoal == other.weeklyGoal &&
-          message == other.message;
+          message == other.message &&
+          milestoneWeeks == other.milestoneWeeks &&
+          milestoneLabel == other.milestoneLabel;
 }
 
 /// A date string was not `YYYY-MM-DD` or not a real calendar date.

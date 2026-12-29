@@ -40,13 +40,37 @@ pub fn consistency(
         (n, 0) => format!("{n} workouts to go this week."),
         (n, _) => format!("{n} workouts to go to grow your streak."),
     };
+    let milestone_weeks = next_milestone(streak);
     Ok(Consistency {
         streak_weeks: streak,
         best_streak_weeks: best,
         this_week,
         weekly_goal: goal,
         message,
+        milestone_weeks,
+        milestone_label: weeks_label(milestone_weeks),
     })
+}
+
+/// Weeks in a year, for streak goals.
+const YEAR: u32 = 52;
+
+/// The streak goal after `streak` weeks (owner, 2026-12-29): 5, 10, 20, 30,
+/// 1 year, 1.5 years, 2 years, then every year.
+fn next_milestone(streak: u32) -> u32 {
+    [5, 10, 20, 30, YEAR, YEAR * 3 / 2]
+        .into_iter()
+        .find(|goal| *goal > streak)
+        .unwrap_or_else(|| (streak / YEAR + 1).max(2) * YEAR)
+}
+
+fn weeks_label(weeks: u32) -> String {
+    match (weeks / YEAR, weeks % YEAR) {
+        (0, _) => format!("{weeks} weeks"),
+        (1, 0) => "1 year".to_owned(),
+        (1, _) => "1 year 6 months".to_owned(),
+        (years, _) => format!("{years} years"),
+    }
 }
 
 type Weeks = BTreeMap<date::DayNumber, BTreeSet<date::DayNumber>>;
@@ -266,6 +290,24 @@ mod tests {
         let c = consistency(&done, 2, "2026-12-22").unwrap();
         assert_eq!((c.streak_weeks, c.this_week), (1, 0));
         assert_eq!(c.message, "2 workouts to go to grow your streak.");
+    }
+
+    #[test]
+    fn streak_goals_grow() {
+        let goals: Vec<u32> = [0, 4, 5, 10, 20, 30, 51, 52, 78, 104, 156, 500]
+            .into_iter()
+            .map(next_milestone)
+            .collect();
+        assert_eq!(
+            goals,
+            vec![5, 5, 10, 20, 30, 52, 52, 78, 104, 156, 208, 520]
+        );
+        assert_eq!(weeks_label(10), "10 weeks");
+        assert_eq!(weeks_label(52), "1 year");
+        assert_eq!(weeks_label(78), "1 year 6 months");
+        assert_eq!(weeks_label(104), "2 years");
+        let c = consistency(&dates(&["2026-12-21"]), 1, "2026-12-27").unwrap();
+        assert_eq!((c.streak_weeks, c.milestone_weeks), (1, 5));
     }
 
     #[test]

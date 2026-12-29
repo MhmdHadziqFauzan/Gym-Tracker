@@ -344,6 +344,10 @@ pub struct Consistency {
     pub this_week: u32,
     pub weekly_goal: u32,
     pub message: String,
+    /// The next streak goal in weeks: 5, 10, 20, 30, then years.
+    pub milestone_weeks: u32,
+    /// The same goal in words, e.g. "1 year 6 months".
+    pub milestone_label: String,
 }
 
 /// A milestone with its progress. Texts are English UI text.

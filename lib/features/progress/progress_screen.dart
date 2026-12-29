@@ -150,46 +150,89 @@ class _StreakCard extends StatelessWidget {
         ),
         border: Border.all(color: AppColors.primary.withValues(alpha: 0.25)),
       ),
-      child: Row(
+      child: Column(
         children: [
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
+          Row(
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    CountUp(
-                      data.streakWeeks.toDouble(),
-                      format: (v) => '${v.round()}',
-                      style: text.displayMedium?.copyWith(
-                        color: AppColors.primary,
-                      ),
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        CountUp(
+                          data.streakWeeks.toDouble(),
+                          format: (v) => '${v.round()}',
+                          style: text.displayMedium?.copyWith(
+                            color: AppColors.primary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Flexible(
+                          child: Text(
+                            '${data.streakWeeks == 1 ? 'week' : 'weeks'} in a row',
+                            style: text.titleMedium,
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        '${data.streakWeeks == 1 ? 'week' : 'weeks'} in a row',
-                        style: text.titleMedium,
-                      ),
-                    ),
+                    Text('Next goal: ${data.milestoneLabel}', style: muted),
+                    if (data.bestStreakWeeks > data.streakWeeks)
+                      Text('Your best: ${data.bestStreakWeeks}', style: muted),
                   ],
                 ),
-                Text(data.message, style: muted),
-                if (data.bestStreakWeeks > data.streakWeeks)
-                  Text('Your best: ${data.bestStreakWeeks}', style: muted),
+              ),
+              const SizedBox(width: 12),
+              ProgressRing(
+                value: data.streakWeeks / data.milestoneWeeks,
+                size: 84,
+                stroke: 9,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 14),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      '${data.streakWeeks}/${data.milestoneWeeks}',
+                      style: text.titleLarge,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          // This week, one step per workout of the weekly goal.
+          Semantics(
+            label: 'This week: ${data.thisWeek} of ${data.weeklyGoal} workouts',
+            child: Row(
+              children: [
+                for (var i = 0; i < data.weeklyGoal; i++)
+                  Expanded(
+                    child: AnimatedContainer(
+                      duration: Motion.slow,
+                      height: 6,
+                      margin: EdgeInsets.only(left: i == 0 ? 0 : 5),
+                      decoration: BoxDecoration(
+                        color: i < data.thisWeek
+                            ? AppColors.primary
+                            : AppColors.surfaceMuted,
+                        borderRadius: BorderRadius.circular(3),
+                      ),
+                    ),
+                  ),
               ],
             ),
           ),
-          const SizedBox(width: 12),
-          ProgressRing(
-            value: data.thisWeek / data.weeklyGoal,
-            size: 84,
-            stroke: 9,
+          const SizedBox(height: 8),
+          Align(
+            alignment: Alignment.centerLeft,
             child: Text(
-              '${data.thisWeek}/${data.weeklyGoal}',
-              style: text.titleLarge,
+              'This week ${data.thisWeek}/${data.weeklyGoal}. ${data.message}',
+              style: text.bodySmall?.copyWith(
+                color: AppColors.onSurfaceVariant,
+              ),
             ),
           ),
         ],

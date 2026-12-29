@@ -1058,14 +1058,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Consistency dco_decode_consistency(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
-    if (arr.length != 5)
-      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
     return Consistency(
       streakWeeks: dco_decode_u_32(arr[0]),
       bestStreakWeeks: dco_decode_u_32(arr[1]),
       thisWeek: dco_decode_u_32(arr[2]),
       weeklyGoal: dco_decode_u_32(arr[3]),
       message: dco_decode_String(arr[4]),
+      milestoneWeeks: dco_decode_u_32(arr[5]),
+      milestoneLabel: dco_decode_String(arr[6]),
     );
   }
 
@@ -1783,12 +1785,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var var_thisWeek = sse_decode_u_32(deserializer);
     var var_weeklyGoal = sse_decode_u_32(deserializer);
     var var_message = sse_decode_String(deserializer);
+    var var_milestoneWeeks = sse_decode_u_32(deserializer);
+    var var_milestoneLabel = sse_decode_String(deserializer);
     return Consistency(
       streakWeeks: var_streakWeeks,
       bestStreakWeeks: var_bestStreakWeeks,
       thisWeek: var_thisWeek,
       weeklyGoal: var_weeklyGoal,
       message: var_message,
+      milestoneWeeks: var_milestoneWeeks,
+      milestoneLabel: var_milestoneLabel,
     );
   }
 
@@ -2651,6 +2657,8 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_u_32(self.thisWeek, serializer);
     sse_encode_u_32(self.weeklyGoal, serializer);
     sse_encode_String(self.message, serializer);
+    sse_encode_u_32(self.milestoneWeeks, serializer);
+    sse_encode_String(self.milestoneLabel, serializer);
   }
 
   @protected
