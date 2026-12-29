@@ -726,7 +726,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(repo.started, isEmpty);
 
+      // Asks first; staying in bed is fine too.
       await tester.tap(find.byTooltip('Unlock today'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Nah, keep resting'));
+      await tester.pumpAndSettle();
+      expect(repo.resets, isEmpty);
+      await tester.tap(find.byTooltip('Unlock today'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text("Yes, let's train"));
       await tester.pumpAndSettle();
       expect(repo.resets, [today]);
     });

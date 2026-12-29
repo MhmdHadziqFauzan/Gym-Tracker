@@ -748,9 +748,30 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
   }
 
   /// Takes the rest day back: the day is open again.
-  void _unlock(SessionInfo restDay) {
+  Future<void> _unlock(SessionInfo restDay) async {
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        backgroundColor: AppColors.surfaceAlt,
+        title: const Text('Feeling like training after all?'),
+        content: const Text(
+          'Today is still your day off, no pressure. Unlock it and your '
+          'workout is ready when you are.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Nah, keep resting'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Yes, let\'s train'),
+          ),
+        ],
+      ),
+    );
     final uid = ref.read(uidProvider);
-    if (uid == null) return;
+    if (ok != true || uid == null || !mounted) return;
     ref
         .read(sessionRepositoryProvider)
         .resetSession(
