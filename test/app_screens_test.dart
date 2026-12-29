@@ -117,6 +117,7 @@ void main() {
     ('settings', '/settings', null),
     ('program-day', '/settings/program/thu', null),
     ('session', '/session', 'started'),
+    ('paused', '/session', 'paused'),
     ('summary', '/session', 'finished'),
     ('session-detail', '/history/2026-12-22', null),
   ]) {
@@ -295,6 +296,15 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('001 · Lat Pulldown'), findsOneWidget);
       if (scale == 1) await shoot(tester, 'add-variation');
+    });
+  }
+
+  for (final scale in [1.0, 1.6]) {
+    testWidgets('the pause page fits at text scale $scale', (tester) async {
+      final demo = (await tester.runAsync(() => Demo.load(today: 'paused')))!;
+      await open(tester, demo, '/session', textScale: scale);
+      expect(find.text('8:04'), findsOneWidget);
+      expect(find.byTooltip('Resume workout'), findsOneWidget);
     });
   }
 

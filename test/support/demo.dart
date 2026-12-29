@@ -106,8 +106,8 @@ class Demo {
   ]);
 
   /// Ten weeks, four workouts each, a little heavier every other week.
-  /// [today] adds a session of today: `null`, 'started', 'finished' or
-  /// 'rest'.
+  /// [today] adds a session of today: `null`, 'started', 'paused',
+  /// 'finished' or 'rest'.
   static Future<Demo> load({String? today}) async {
     final seed = SeedRepository(rootBundle);
     final catalog = await seed.loadCatalog();
@@ -116,7 +116,13 @@ class Demo {
     final sets = <LoggedSet>[];
     final cardio = <CardioEntry>[];
 
-    void add(DateTime day, ProgramDay plan, int week, {bool finished = true}) {
+    void add(
+      DateTime day,
+      ProgramDay plan,
+      int week, {
+      bool finished = true,
+      DateTime? pausedAt,
+    }) {
       final id = formatIsoDate(day);
       final start = DateTime(day.year, day.month, day.day, 18);
       sessions.add(
@@ -130,6 +136,7 @@ class Demo {
           finishedAt: finished
               ? start.add(Duration(minutes: 52 + week % 4 * 3))
               : null,
+          pausedAt: pausedAt,
         ),
       );
       if (!finished) return;
@@ -184,7 +191,15 @@ class Demo {
         ),
       );
     } else if (today != null) {
-      add(demoNow, plan('thu'), 0, finished: today == 'finished');
+      add(
+        demoNow,
+        plan('thu'),
+        0,
+        finished: today == 'finished',
+        pausedAt: today == 'paused'
+            ? demoNow.subtract(const Duration(minutes: 8, seconds: 4))
+            : null,
+      );
     }
     for (var week = 0; week < 10; week++) {
       for (final (offset, id) in const [

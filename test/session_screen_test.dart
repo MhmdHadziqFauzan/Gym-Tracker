@@ -207,9 +207,9 @@ void main() {
           ),
         ],
       );
-      expect(find.text('Paused'), findsOneWidget);
-      expect(find.text('10:35'), findsOneWidget);
-      await tester.tap(find.byTooltip('Resume workout time'));
+      expect(find.text('Paused for'), findsOneWidget);
+      expect(find.text('1:30'), findsOneWidget);
+      await tester.tap(find.byTooltip('Resume workout'));
       await tester.pumpAndSettle();
       expect(repo.pauses, ['resume 90']);
     });

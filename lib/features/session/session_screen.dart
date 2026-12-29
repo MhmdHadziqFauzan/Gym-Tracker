@@ -26,6 +26,7 @@ import 'add_exercise_sheet.dart';
 import 'equipment_intro.dart';
 import 'exercise_stage.dart';
 import 'rest_focus.dart';
+import 'pause_cover.dart';
 import 'rest_timer.dart';
 import 'session_logic.dart';
 import 'session_recap.dart';
@@ -569,35 +570,38 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     };
 
     return PopScope(
-      canPop: stage != _Stage.equipment,
+      // From the pause page back goes home; the machine stays open.
+      canPop: stage != _Stage.equipment || (session?.isPaused ?? false),
       onPopInvokedWithResult: (didPop, _) {
         if (!didPop) setState(() => _equipmentId = null);
       },
       child: Scaffold(
         body: SafeArea(
           bottom: false,
-          child: Column(
-            children: [
-              if (stage != _Stage.summary) ...const [
-                WorkoutClock(),
-                RestBanner(),
-              ],
-              Expanded(
-                child: AnimatedSwitcher(
-                  duration: Motion.slow,
-                  switchInCurve: Motion.curve,
-                  switchOutCurve: Motion.curve,
-                  transitionBuilder: (child, a) => FadeTransition(
-                    opacity: a,
-                    child: ScaleTransition(
-                      scale: Tween(begin: 0.98, end: 1.0).animate(a),
-                      child: child,
+          child: PauseCover(
+            child: Column(
+              children: [
+                if (stage != _Stage.summary) ...const [
+                  WorkoutClock(),
+                  RestBanner(),
+                ],
+                Expanded(
+                  child: AnimatedSwitcher(
+                    duration: Motion.slow,
+                    switchInCurve: Motion.curve,
+                    switchOutCurve: Motion.curve,
+                    transitionBuilder: (child, a) => FadeTransition(
+                      opacity: a,
+                      child: ScaleTransition(
+                        scale: Tween(begin: 0.98, end: 1.0).animate(a),
+                        child: child,
+                      ),
                     ),
+                    child: child,
                   ),
-                  child: child,
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),
