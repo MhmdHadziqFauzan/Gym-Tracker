@@ -377,6 +377,19 @@ void main() {
     ]);
   });
 
+  testWidgets('a custom rest time', (tester) async {
+    final demo = (await tester.runAsync(Demo.load))!;
+    await open(tester, demo, '/settings');
+    await tester.tap(find.text('Custom'));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), '75');
+    await tester.tap(find.text('Save'));
+    await tester.pumpAndSettle();
+    expect(demo.users.settings, [
+      {'restSeconds': 75},
+    ]);
+  });
+
   testWidgets('protein is added with one tap', (tester) async {
     final demo = (await tester.runAsync(Demo.load))!;
     await open(tester, demo, '/today');

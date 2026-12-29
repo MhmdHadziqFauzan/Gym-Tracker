@@ -57,6 +57,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     }
     final version = ref.watch(installedVersionProvider).value;
     final rest = settings.restSeconds;
+    final custom = rest != null && !UserSettings.restChoices.contains(rest);
     final reminder = settings.reminder;
     final today = ref.watch(clockProvider)();
     final cycle = settings.cycleStartDate;
@@ -128,6 +129,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       selected: rest == s,
                       onSelected: (_) => _save({'restSeconds': s}),
                     ),
+                  ChoiceChip(
+                    label: Text(custom ? 'Custom · $rest s' : 'Custom'),
+                    selected: custom,
+                    onSelected: (_) => _pickNumber(
+                      'Rest between sets (seconds)',
+                      (rest ?? 90).toDouble(),
+                      'restSeconds',
+                      UserSettings.minRestSeconds.toDouble(),
+                      UserSettings.maxRestSeconds.toDouble(),
+                    ),
+                  ),
                   ChoiceChip(
                     label: const Text('Follow program'),
                     selected: rest == null,

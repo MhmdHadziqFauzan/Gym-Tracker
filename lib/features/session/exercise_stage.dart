@@ -7,6 +7,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/widgets/exercise_motion.dart';
 import '../../app/widgets/motion.dart';
+import '../../app/widgets/number_dialog.dart';
 import '../../app/widgets/stepper.dart';
 import '../../app/widgets/swipe_to_confirm.dart';
 import '../../domain/catalog.dart';
@@ -284,39 +285,13 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
     }
   }
 
-  Future<double?> _typeWeight(double current) async {
-    final controller = TextEditingController(text: formatNumber(current));
-    final value = await showDialog<double>(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: AppColors.surfaceAlt,
-        title: const Text('Weight (kg)'),
-        content: TextField(
-          controller: controller,
-          autofocus: true,
-          keyboardType: const TextInputType.numberWithOptions(decimal: true),
-          decoration: const InputDecoration(
-            suffixText: 'kg',
-            helperText: 'Plates can be combined, e.g. 5 + 2.5 = 7.5',
-          ),
-          onSubmitted: (t) => Navigator.pop(context, parseNumber(t)),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () =>
-                Navigator.pop(context, parseNumber(controller.text)),
-            child: const Text('Save'),
-          ),
-        ],
-      ),
-    );
-    controller.dispose();
-    return value != null && value >= 0 ? value : null;
-  }
+  Future<double?> _typeWeight(double current) => showNumberDialog(
+    context,
+    title: 'Weight (kg)',
+    initial: current,
+    suffix: 'kg',
+    helper: 'Plates can be combined, e.g. 5 + 2.5 = 7.5',
+  );
 
   Future<void> _chooseSwap(StageExercise item) async {
     final catalog = ref.read(catalogProvider).requireValue;

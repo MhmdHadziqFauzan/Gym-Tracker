@@ -283,8 +283,11 @@ class UserSettings {
     );
   }
 
-  /// Choices in Pengaturan (owner, 2026-12-23).
+  /// Choices in Pengaturan (owner, 2026-12-23), next to a custom time
+  /// (owner, 2026-12-29).
   static const restChoices = [60, 90, 120, 180];
+  static const minRestSeconds = 10;
+  static const maxRestSeconds = 900;
 
   static const defaultPlates = [2.5, 5.0, 10.0, 15.0, 20.0, 25.0];
   static const defaultWeeklyGoal = 4;
