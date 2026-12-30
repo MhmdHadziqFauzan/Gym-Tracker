@@ -89,6 +89,9 @@ void main() {
     expect(isNewerVersion('1.1.0', '1.1.0'), isFalse);
     expect(isNewerVersion('1.0.9', '1.1.0'), isFalse);
     expect(isNewerVersion('nightly', '1.1.0'), isFalse);
+    expect(isNewerVersion('1.1.7.1', '1.1.7'), isTrue);
+    expect(isNewerVersion('1.1.8', '1.1.7.1'), isTrue);
+    expect(isNewerVersion('1.1.7', '1.1.7.1'), isFalse);
   });
 
   test('finds a newer release with readable notes', () async {

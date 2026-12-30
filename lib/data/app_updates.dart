@@ -135,17 +135,21 @@ class AppPatch {
 /// The patch does not fit the installed app: the full APK still works.
 class PatchFailed implements Exception {}
 
-/// "v1.2.0" or "1.2.0" → [1, 2, 0]; `null` when it is no plain version.
+/// "v1.2.0" or "1.2.0" → [1, 2, 0, 0]; a fourth number is a bug fix
+/// ("1.2.0.1"). `null` when it is no plain version.
 List<int>? parseVersion(String text) {
-  final m = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)$').firstMatch(text.trim());
-  return m == null ? null : [for (var i = 1; i <= 3; i++) int.parse(m[i]!)];
+  final m = RegExp(r'^v?(\d+)\.(\d+)\.(\d+)(?:\.(\d+))?$')
+      .firstMatch(text.trim());
+  return m == null
+      ? null
+      : [for (var i = 1; i <= 4; i++) int.parse(m[i] ?? '0')];
 }
 
 bool isNewerVersion(String candidate, String installed) {
   final a = parseVersion(candidate);
   final b = parseVersion(installed);
   if (a == null || b == null) return false;
-  for (var i = 0; i < 3; i++) {
+  for (var i = 0; i < 4; i++) {
     if (a[i] != b[i]) return a[i] > b[i];
   }
   return false;
