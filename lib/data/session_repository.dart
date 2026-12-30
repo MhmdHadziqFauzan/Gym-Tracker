@@ -159,6 +159,8 @@ class SessionRepository {
         'dayType': dayType,
         'startedAt': Timestamp.fromDate(now),
         'finishedAt': null,
+        'restSeconds': 0,
+        'overRestSeconds': 0,
         'skipped': <String>[],
         'swaps': <String, String>{},
         'extras': <String, Object?>{},
@@ -362,6 +364,27 @@ class SessionRepository {
       _sessions(uid)
           .doc(sessionId)
           .update({'pausedAt': null, 'pausedSeconds': pausedSeconds}),
+    );
+  }
+
+  /// Keeps the running rest, in case the phone closes the app.
+  void saveRunningRest(String uid, String sessionId, RunningRest rest) {
+    unawaited(_sessions(uid).doc(sessionId).update({'rest': rest.toJson()}));
+  }
+
+  /// The rest is over: adds what was used of it to the session.
+  void addRest(
+    String uid,
+    String sessionId, {
+    required int restSeconds,
+    required int overRestSeconds,
+  }) {
+    unawaited(
+      _sessions(uid).doc(sessionId).update({
+        'rest': null,
+        'restSeconds': FieldValue.increment(restSeconds),
+        'overRestSeconds': FieldValue.increment(overRestSeconds),
+      }),
     );
   }
 

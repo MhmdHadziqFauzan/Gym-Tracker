@@ -33,6 +33,7 @@ import 'rest_access_sheet.dart';
 import 'rest_timer.dart';
 import 'session_logic.dart';
 import 'session_recap.dart';
+import 'time_split_card.dart';
 import 'workout_clock.dart';
 
 /// Training session, full screen:
@@ -95,6 +96,23 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
       _keepScreenOn(true);
     }
     _explainPopUp();
+    // In here is training: every rest stops (owner, 2026-12-30).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(restTimerProvider.notifier).stop();
+    });
+    _lifecycle = AppLifecycleListener(onResume: _backInFront);
+  }
+
+  late final AppLifecycleListener _lifecycle;
+
+  /// Back from another app or the lock screen. A look at the time left does
+  /// not end the rest; once it is over, training starts.
+  void _backInFront() {
+    final rest = ref.read(restTimerProvider);
+    if (rest == null) return;
+    if (rest.overtime(ref.read(clockProvider)()) > Duration.zero) {
+      ref.read(restTimerProvider.notifier).stop();
+    }
   }
 
   /// Once per install: "Rest over" on top of other apps needs permission.
@@ -108,6 +126,7 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   @override
   void dispose() {
+    _lifecycle.dispose();
     _keepScreenOn(false);
     super.dispose();
   }
@@ -1855,6 +1874,10 @@ class _Summary extends ConsumerWidget {
       sets,
     );
     final minutes = session?.workoutTime(ref.watch(clockProvider)())?.inMinutes;
+    final time = HistoryEntry(
+      report,
+      ref.watch(sessionCardioProvider(id)).value ?? const [],
+    ).time;
     final bottom = MediaQuery.paddingOf(context).bottom;
 
     return Padding(
@@ -1905,6 +1928,10 @@ class _Summary extends ConsumerWidget {
                     ],
                   ),
                 ),
+                if (time != null) ...[
+                  const SizedBox(height: 22),
+                  FadeSlideIn(index: 5, child: TimeSplitCard(time)),
+                ],
                 if (skipped > 0) ...[
                   const SizedBox(height: 14),
                   FadeSlideIn(

@@ -379,6 +379,17 @@ class AppUpdates {
     }
   }
 
+  /// Deletes the APK of the last update, which Android keeps no use for once
+  /// it is installed. Call when the app starts.
+  Future<void> clearDownloads() async {
+    try {
+      final dir = Directory('${(await cacheDir()).path}/updates');
+      if (await dir.exists()) await dir.delete(recursive: true);
+    } on Object catch (e) {
+      debugPrint('Old update not deleted: $e');
+    }
+  }
+
   /// Opens the Android installer, which asks for confirmation.
   Future<void> install(File apk) =>
       _channel.invokeMethod<void>('install', apk.path);

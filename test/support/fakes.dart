@@ -184,6 +184,26 @@ class FakeSessionRepository implements SessionRepository {
     required int pausedSeconds,
   }) => pauses.add('resume $pausedSeconds');
 
+  RunningRest? runningRest;
+
+  /// (rest, over-rest) in seconds.
+  final rests = <(int, int)>[];
+
+  @override
+  void saveRunningRest(String uid, String sessionId, RunningRest rest) =>
+      runningRest = rest;
+
+  @override
+  void addRest(
+    String uid,
+    String sessionId, {
+    required int restSeconds,
+    required int overRestSeconds,
+  }) {
+    runningRest = null;
+    rests.add((restSeconds, overRestSeconds));
+  }
+
   final restDays = <String>[];
 
   @override

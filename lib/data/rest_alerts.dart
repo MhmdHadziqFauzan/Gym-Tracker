@@ -29,6 +29,13 @@ abstract interface class RestAlerts {
   /// battery optimisation).
   Future<bool> background();
 
+  /// Whether the countdown may show in the status bar (Android 16+), which is
+  /// also what "islands" of phone makers can use; `null` on older phones.
+  Future<bool?> statusBar();
+
+  /// Whether "Rest over" was tapped to get here. True once per tap.
+  Future<bool> openedByAlert();
+
   /// Open the phone's own page for a permission.
   Future<void> openAccess(RestAccessPage page);
 
@@ -39,7 +46,7 @@ abstract interface class RestAlerts {
   Future<String?> lastAlert();
 }
 
-enum RestAccessPage { allowBackground, appInfo }
+enum RestAccessPage { allowBackground, statusBar, appInfo }
 
 /// Does nothing (tests, platforms without notifications).
 class NoRestAlerts implements RestAlerts {
@@ -59,6 +66,12 @@ class NoRestAlerts implements RestAlerts {
 
   @override
   Future<bool> background() async => true;
+
+  @override
+  Future<bool?> statusBar() async => null;
+
+  @override
+  Future<bool> openedByAlert() async => false;
 
   @override
   Future<void> openAccess(RestAccessPage page) async {}
@@ -137,6 +150,25 @@ class LocalRestAlerts implements RestAlerts {
       return now?['background'] ?? false;
     } on Object catch (e) {
       debugPrint('Rest access unknown: $e');
+      return false;
+    }
+  }
+
+  @override
+  Future<bool?> statusBar() async {
+    try {
+      final now = await _service.invokeMapMethod<String, bool>('access');
+      return now?['statusBar'];
+    } on Object {
+      return null;
+    }
+  }
+
+  @override
+  Future<bool> openedByAlert() async {
+    try {
+      return await _service.invokeMethod<bool>('openedByAlert') ?? false;
+    } on Object {
       return false;
     }
   }
@@ -227,7 +259,8 @@ class LocalRestAlerts implements RestAlerts {
 
   @override
   Future<void> cancel() async {
-    if (_ready == null || !await _ready!) return;
+    // Also for a rest from before the app was restarted.
+    if (defaultTargetPlatform != TargetPlatform.android) return;
     try {
       await _service.invokeMethod<void>('stop');
     } on Object catch (e) {

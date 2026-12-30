@@ -64,6 +64,18 @@ android {
     }
 }
 
+// The released APK is for 64-bit ARM phones only: the code for emulators and
+// old 32-bit phones was two thirds of it. Debug builds keep all of them.
+androidComponents {
+    onVariants(selector().withBuildType("release")) { variant ->
+        variant.packaging.jniLibs.excludes.addAll(
+            "lib/x86/**", "lib/x86_64/**", "lib/armeabi-v7a/**",
+        )
+        // Only descriptions of the Firebase protocol; never read by the app.
+        variant.packaging.resources.excludes.add("google/**/*.proto")
+    }
+}
+
 kotlin {
     compilerOptions {
         jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17

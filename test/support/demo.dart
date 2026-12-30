@@ -96,6 +96,7 @@ class Demo {
 
   /// Set to offer an update on Today.
   FakeAppUpdates? updates;
+  RestAlerts alerts = const NoRestAlerts();
   final nutrition = FakeNutritionRepository();
   final weights = FakeBodyWeightRepository([
     for (var w = 0; w < 10; w++)
@@ -137,6 +138,9 @@ class Demo {
               ? start.add(Duration(minutes: 52 + week % 4 * 3))
               : null,
           pausedAt: pausedAt,
+          pausedSeconds: finished ? 240 : 0,
+          restSeconds: finished ? 14 * 60 : 0,
+          overRestSeconds: finished ? 95 : 0,
         ),
       );
       if (!finished) return;
@@ -245,7 +249,7 @@ class Demo {
       sessionRepositoryProvider.overrideWithValue(repo),
       bodyWeightRepositoryProvider.overrideWithValue(weights),
       nutritionRepositoryProvider.overrideWithValue(nutrition),
-      restAlertsProvider.overrideWithValue(const NoRestAlerts()),
+      restAlertsProvider.overrideWithValue(alerts),
       programProvider.overrideWith(
         (ref) => Stream.value(
           ProgramSnapshot(days: program.days, hasPendingWrites: false),

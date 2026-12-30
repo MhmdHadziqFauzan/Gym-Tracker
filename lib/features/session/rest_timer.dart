@@ -9,6 +9,7 @@ import '../../app/providers.dart';
 import '../../app/theme.dart';
 import '../../app/widgets/motion.dart';
 import '../../data/rest_alerts.dart';
+import '../../domain/session.dart';
 import 'rest_focus.dart';
 
 final restAlertsProvider = Provider<RestAlerts>(
@@ -19,11 +20,13 @@ final restAlertsProvider = Provider<RestAlerts>(
 /// still right after the app was in the background (spec 8.2).
 class RestState {
   const RestState({
+    required this.startedAt,
     required this.endsAt,
     required this.totalSeconds,
     required this.next,
   });
 
+  final DateTime startedAt;
   final DateTime endsAt;
   final int totalSeconds;
 
@@ -33,6 +36,12 @@ class RestState {
   Duration remaining(DateTime now) {
     final left = endsAt.difference(now);
     return left.isNegative ? Duration.zero : left;
+  }
+
+  /// Rest used up to [now], without the overtime.
+  Duration taken(DateTime now) {
+    final used = (now.isBefore(endsAt) ? now : endsAt).difference(startedAt);
+    return used.isNegative ? Duration.zero : used;
   }
 
   /// Time since the end; zero while resting.
@@ -56,33 +65,112 @@ class RestState {
   }
 }
 
+/// Runs one rest at a time. However it ends, what was used of it is added to
+/// the session: up to the planned end as rest, after it as over-rest.
 class RestTimer extends Notifier<RestState?> {
+  /// Today's session was looked at for a rest from before a restart.
+  bool _restored = false;
+
   @override
   RestState? build() {
     ref.read(restAlertsProvider).listen(_changedOutside);
-    return null;
+    ref.listen(todaySessionProvider, (_, session) {
+      final rest = _left(session);
+      if (rest != null && state == null) state = rest;
+    });
+    return _left(ref.read(todaySessionProvider));
+  }
+
+  /// The rest that was running when the phone closed the app.
+  RestState? _left(SessionInfo? session) {
+    if (_restored || session == null) return null;
+    _restored = true;
+    final rest = session.runningRest;
+    if (rest == null || session.isFinished || session.isPaused) return null;
+    return RestState(
+      startedAt: rest.startedAt,
+      endsAt: rest.endsAt,
+      totalSeconds: rest.endsAt.difference(rest.startedAt).inSeconds,
+      next: rest.next,
+    );
   }
 
   /// "+30 s" or "Skip rest" on the notification, which is up to date itself.
   void _changedOutside(DateTime? endsAt) {
     final s = state;
     if (s == null) return;
-    state = endsAt == null
-        ? null
-        : RestState(
-            endsAt: endsAt,
-            totalSeconds:
-                s.totalSeconds + endsAt.difference(s.endsAt).inSeconds,
-            next: s.next,
-          );
+    endsAt == null ? _settle() : _extend(s, endsAt);
+  }
+
+  void _extend(RestState s, DateTime endsAt) {
+    final now = _now();
+    // After its end it is a new rest; the over-rest in between counts.
+    final again = s.overtime(now) > Duration.zero;
+    if (again) _settle();
+    _run(
+      RestState(
+        startedAt: again ? now : s.startedAt,
+        endsAt: endsAt,
+        totalSeconds: s.totalSeconds + endsAt.difference(s.endsAt).inSeconds,
+        next: s.next,
+      ),
+    );
+  }
+
+  void _run(RestState rest) {
+    _restored = true;
+    state = rest;
+    final uid = ref.read(uidProvider);
+    if (uid == null) return;
+    ref
+        .read(sessionRepositoryProvider)
+        .saveRunningRest(
+          uid,
+          ref.read(todaySessionIdProvider),
+          RunningRest(
+            startedAt: rest.startedAt,
+            endsAt: rest.endsAt,
+            next: rest.next,
+          ),
+        );
+  }
+
+  /// Ends the rest and adds it to the session.
+  void _settle() {
+    final s = state;
+    if (s == null) return;
+    state = null;
+    final uid = ref.read(uidProvider);
+    if (uid == null) return;
+    final now = _now();
+    final over = s.overtime(now);
+    ref
+        .read(sessionRepositoryProvider)
+        .addRest(
+          uid,
+          ref.read(todaySessionIdProvider),
+          restSeconds: s.taken(now).inSeconds,
+          overRestSeconds:
+              (over > RestState.maxOvertime ? RestState.maxOvertime : over)
+                  .inSeconds,
+        );
   }
 
   DateTime _now() => ref.read(clockProvider)();
 
   void start(int seconds, {required String next}) {
     if (seconds <= 0) return;
-    final endsAt = _now().add(Duration(seconds: seconds));
-    state = RestState(endsAt: endsAt, totalSeconds: seconds, next: next);
+    _settle();
+    final now = _now();
+    final endsAt = now.add(Duration(seconds: seconds));
+    _run(
+      RestState(
+        startedAt: now,
+        endsAt: endsAt,
+        totalSeconds: seconds,
+        next: next,
+      ),
+    );
     unawaited(ref.read(restAlertsProvider).start(endsAt: endsAt, next: next));
   }
 
@@ -92,16 +180,23 @@ class RestTimer extends Notifier<RestState?> {
     // Extending a finished rest restarts it from now.
     final base = s.endsAt.isAfter(_now()) ? s.endsAt : _now();
     final endsAt = base.add(Duration(seconds: seconds));
-    state = RestState(
-      endsAt: endsAt,
-      totalSeconds: s.totalSeconds + seconds,
-      next: s.next,
-    );
+    _extend(s, endsAt);
     unawaited(ref.read(restAlertsProvider).start(endsAt: endsAt, next: s.next));
   }
 
-  /// Skip the rest, or stop counting its overtime.
+  /// Skip the rest, or stop counting its overtime: training goes on.
   void stop() {
+    if (state == null) return;
+    _settle();
+    unawaited(ref.read(restAlertsProvider).cancel());
+  }
+
+  /// The rest ran out with the training page open, so there is no over-rest.
+  /// "Rest over" still rings.
+  void endInView() => _settle();
+
+  /// The session is deleted: nothing to add the rest to.
+  void discard() {
     if (state == null) return;
     state = null;
     unawaited(ref.read(restAlertsProvider).cancel());
@@ -136,12 +231,23 @@ class _RestBannerState extends ConsumerState<RestBanner> {
 
   DateTime get _now => ref.read(clockProvider)();
 
+  /// With the screen off or another app open the rest goes on as over-rest.
+  static bool get _inFront => switch (WidgetsBinding.instance.lifecycleState) {
+    null || AppLifecycleState.resumed || AppLifecycleState.inactive => true,
+    _ => false,
+  };
+
   void _sync(RestState? state) {
     if (state == null || state.remaining(_now) == Duration.zero) {
       _ticker?.cancel();
       _ticker = null;
       if (state != null && _running) HapticFeedback.heavyImpact();
       _running = false;
+      if (state != null && _inFront) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) ref.read(restTimerProvider.notifier).endInView();
+        });
+      }
       return;
     }
     _running = true;

@@ -102,7 +102,7 @@ class RestService : Service() {
             .setColor(LIME)
             .setContentTitle("Rest over")
             .setContentText("Time to go: ${done.next}")
-            .setContentIntent(openApp())
+            .setContentIntent(openWorkout())
             .setAutoCancel(true)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setDefaults(NotificationCompat.DEFAULT_ALL)
@@ -110,7 +110,7 @@ class RestService : Service() {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
         // Like an alarm: while the phone is in use this stays a pop-up, on top
         // of every app. Not on the lock screen, where it would open the app.
-        if (where == "sent") alert.setFullScreenIntent(openApp(), true)
+        if (where == "sent") alert.setFullScreenIntent(openWorkout(), true)
         getSystemService(NotificationManager::class.java).notify(DONE_ID, alert.build())
     }
 
@@ -180,6 +180,16 @@ class RestService : Service() {
     private fun button(action: String, shown: Rest) = pending(this, action, shown)
 
     private fun openApp() = openApp(this)
+
+    /** "Rest over" leads to the training page, not just to the app. */
+    private fun openWorkout(): PendingIntent = PendingIntent.getActivity(
+        this,
+        1,
+        Intent(this, MainActivity::class.java)
+            .setAction(MainActivity.OPEN_WORKOUT)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+    )
 
     companion object {
         private const val START = "com.gymtracker.rest.START"

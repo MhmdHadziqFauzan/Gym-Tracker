@@ -33,6 +33,16 @@ abstract final class AppColors {
   ];
 }
 
+/// Where the workout time went. Told apart also with colour blindness on
+/// [AppColors.surfaceAlt]; always shown with a label.
+abstract final class TimeColors {
+  static const training = Color(0xFF7A9900);
+  static const cardio = Color(0xFF3987E5);
+  static const rest = Color(0xFFC98500);
+  static const overRest = Color(0xFFD55181);
+  static const pause = Color(0xFF6B7280);
+}
+
 /// Scale from "just trained" to "rested" on the body map; always shown with
 /// a label, never as the only sign.
 abstract final class RecoveryColors {

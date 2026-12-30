@@ -2,6 +2,7 @@
 library;
 
 import '../src/rust/api/model.dart' as core;
+import 'format.dart';
 import 'program.dart';
 
 /// A set in `users/{uid}/sets`.
@@ -91,6 +92,36 @@ class CardioEntry {
       distanceKm ?? (speedKmh == null ? null : speedKmh! * minutes / 60);
 }
 
+/// A rest that is running, kept in the session document so it is still
+/// counted when the phone closed the app (owner, 2026-12-30).
+class RunningRest {
+  const RunningRest({
+    required this.startedAt,
+    required this.endsAt,
+    required this.next,
+  });
+
+  /// `null` for anything that is not a rest.
+  static RunningRest? fromJson(Object? json) => switch (json) {
+    {'startedAt': final num start, 'endsAt': final num end} => RunningRest(
+      startedAt: DateTime.fromMillisecondsSinceEpoch(start.toInt()),
+      endsAt: DateTime.fromMillisecondsSinceEpoch(end.toInt()),
+      next: json['next'] as String? ?? 'next set',
+    ),
+    _ => null,
+  };
+
+  final DateTime startedAt;
+  final DateTime endsAt;
+  final String next;
+
+  Map<String, Object?> toJson() => {
+    'startedAt': startedAt.millisecondsSinceEpoch,
+    'endsAt': endsAt.millisecondsSinceEpoch,
+    'next': next,
+  };
+}
+
 /// A document in `users/{uid}/sessions`. The ID is the date (one session per
 /// day), so a session can be resumed after closing the app.
 class SessionInfo {
@@ -104,6 +135,9 @@ class SessionInfo {
     this.finishedAt,
     this.pausedAt,
     this.pausedSeconds = 0,
+    this.restSeconds,
+    this.overRestSeconds = 0,
+    this.runningRest,
     this.skipped = const {},
     this.swaps = const {},
     this.extras = const [],
@@ -121,6 +155,9 @@ class SessionInfo {
         finishedAt: json['finishedAt'] as DateTime?,
         pausedAt: json['pausedAt'] as DateTime?,
         pausedSeconds: (json['pausedSeconds'] as num?)?.toInt() ?? 0,
+        restSeconds: (json['restSeconds'] as num?)?.toInt(),
+        overRestSeconds: (json['overRestSeconds'] as num?)?.toInt() ?? 0,
+        runningRest: RunningRest.fromJson(json['rest']),
         skipped: {
           for (final c in (json['skipped'] as List?) ?? const []) c as String,
         },
@@ -165,6 +202,14 @@ class SessionInfo {
 
   /// Length of the pauses that are over.
   final int pausedSeconds;
+
+  /// Rest between sets, up to the planned end. `null` before 1.2.0, when it
+  /// was not counted.
+  final int? restSeconds;
+
+  /// Over-rest: rest beyond the planned end, until the next training.
+  final int overRestSeconds;
+  final RunningRest? runningRest;
 
   /// Exercise codes skipped in this session.
   final Set<String> skipped;
@@ -240,6 +285,63 @@ class SessionReport {
   }
 }
 
+/// Where the time of a finished workout went (owner, 2026-12-30). Machines
+/// are training, the treadmill is cardio.
+class TimeSplit {
+  const TimeSplit._({
+    required this.total,
+    required this.paused,
+    required this.rest,
+    required this.overRest,
+    required this.net,
+    required this.cardio,
+  });
+
+  /// `null` while the workout is not finished.
+  static TimeSplit? of(SessionInfo session, {required int cardioMinutes}) {
+    final start = session.startedAt, end = session.finishedAt;
+    if (start == null || end == null || end.isBefore(start)) return null;
+    final total = end.difference(start);
+    final paused = Duration(seconds: session.pausedSeconds);
+    final rest = session.restSeconds == null
+        ? null
+        : Duration(seconds: session.restSeconds!);
+    final overRest = Duration(seconds: session.overRestSeconds);
+    final left = total - paused - (rest ?? Duration.zero) - overRest;
+    final net = left.isNegative ? Duration.zero : left;
+    // The minutes are typed in, so they may be more than there was.
+    final cardio = Duration(minutes: cardioMinutes);
+    return TimeSplit._(
+      total: total,
+      paused: paused,
+      rest: rest,
+      overRest: overRest,
+      net: net,
+      cardio: cardio > net ? net : cardio,
+    );
+  }
+
+  final Duration total;
+  final Duration paused;
+
+  /// `null` when it was not counted (before 1.2.0).
+  final Duration? rest;
+  final Duration overRest;
+
+  /// Without rest and pauses.
+  final Duration net;
+  final Duration cardio;
+  Duration get training => net - cardio;
+
+  /// Training to cardio, "2 : 1" or "1 : 1.5"; `null` without one of them.
+  String? get ratio {
+    final a = training.inSeconds, b = cardio.inSeconds;
+    if (a == 0 || b == 0) return null;
+    String times(double x) => formatNumber(x, maxDecimals: 1);
+    return a >= b ? '${times(a / b)} : 1' : '1 : ${times(b / a)}';
+  }
+}
+
 /// One session of the history list: its sets report and its treadmill.
 class HistoryEntry {
   HistoryEntry(this.report, this.cardio);
@@ -250,6 +352,8 @@ class HistoryEntry {
   SessionInfo get session => report.session;
 
   int get cardioMinutes => cardio.fold(0, (sum, c) => sum + c.minutes);
+
+  TimeSplit? get time => TimeSplit.of(session, cardioMinutes: cardioMinutes);
 
   /// From start to finish without pauses, `null` while unfinished.
   int? get durationMinutes => session.finishedAt == null

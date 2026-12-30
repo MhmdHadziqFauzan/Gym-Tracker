@@ -31,6 +31,7 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
 
   late final AppLifecycleListener _lifecycle;
   bool? _background;
+  bool? _statusBar;
   String? _last;
   bool _testing = false;
 
@@ -52,10 +53,12 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
 
   Future<void> _check() async {
     final background = await _alerts.background();
+    final statusBar = await _alerts.statusBar();
     final last = await _alerts.lastAlert();
     if (!mounted) return;
     setState(() {
       _background = background;
+      _statusBar = statusBar;
       _last = last;
     });
   }
@@ -104,6 +107,13 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
           on: background,
           page: RestAccessPage.allowBackground,
         ),
+        if (_statusBar case final on?)
+          _permission(
+            title: 'Countdown in the status bar',
+            why: 'Shows the time left at the top of the screen.',
+            on: on,
+            page: RestAccessPage.statusBar,
+          ),
         const SizedBox(height: 4),
         Text(
           'Still no pop-up? In App info, also turn on background usage and '

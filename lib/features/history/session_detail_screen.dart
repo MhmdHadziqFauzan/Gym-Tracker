@@ -13,6 +13,7 @@ import '../../domain/catalog.dart';
 import '../../domain/format.dart';
 import '../../domain/session.dart';
 import '../session/rest_bubble.dart';
+import '../session/time_split_card.dart';
 
 /// One session from the history (M4): every set per exercise, the treadmill
 /// and what was skipped.
@@ -185,6 +186,10 @@ class _Detail extends StatelessWidget {
             ),
           ),
         ),
+        if (entry.time case final time?) ...[
+          const SizedBox(height: 14),
+          FadeSlideIn(index: i++, child: TimeSplitCard(time)),
+        ],
         if (byExercise.isNotEmpty) ...[
           const SizedBox(height: 24),
           FadeSlideIn(

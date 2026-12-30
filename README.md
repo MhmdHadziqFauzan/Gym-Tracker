@@ -95,7 +95,9 @@ the SHA-1 of your signing key in your own Firebase project: run
 ### Publishing an update
 
 1. Raise `version` in `pubspec.yaml` (both the name and the build number).
-2. Build with the release key and rename the file to `gym-tracker.apk`.
+2. Build with the release key (`flutter build apk --release --target-platform
+   android-arm64`) and rename the file to `gym-tracker.apk`. Release builds are
+   for 64-bit ARM phones only, which keeps the download small.
 3. Make the small update file for people on the version before, a few MB instead
    of the whole app (used by the app from 1.1.2 on):
    `cd rust && cargo run --release --example make_patch -- old.apk new.apk update-from-1.1.2.patch`

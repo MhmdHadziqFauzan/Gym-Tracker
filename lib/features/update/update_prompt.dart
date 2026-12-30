@@ -38,7 +38,7 @@ class _UpdatePromptState extends ConsumerState<UpdatePrompt> {
   void initState() {
     super.initState();
     _lifecycle = AppLifecycleListener(onResume: _check);
-    WidgetsBinding.instance.addPostFrameCallback((_) => _check());
+    WidgetsBinding.instance.addPostFrameCallback((_) => _start());
   }
 
   @override
@@ -46,6 +46,18 @@ class _UpdatePromptState extends ConsumerState<UpdatePrompt> {
     _lifecycle.dispose();
     super.dispose();
   }
+
+  Future<void> _start() async {
+    if (!mounted || !ref.read(autoUpdateCheckProvider)) return;
+    if (!_cleared) {
+      _cleared = true;
+      unawaited(ref.read(appUpdatesProvider).clearDownloads());
+    }
+    await _check();
+  }
+
+  /// Once per start: later an update may wait for the installer.
+  static bool _cleared = false;
 
   bool get _onToday =>
       mounted &&

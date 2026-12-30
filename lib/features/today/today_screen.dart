@@ -820,7 +820,7 @@ class _TodayCardState extends ConsumerState<_TodayCard> {
               if (e.kind == ExerciseKind.cardio) e.code,
           ],
         );
-    ref.read(restTimerProvider.notifier).stop();
+    ref.read(restTimerProvider.notifier).discard();
     HapticFeedback.mediumImpact();
     setState(() {
       _kind = null;

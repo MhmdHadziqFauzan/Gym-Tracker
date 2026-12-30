@@ -174,12 +174,19 @@ void main() {
         find.text('Monday, December 21, 2026 · 18:00–18:52'),
         findsOneWidget,
       );
+      // 32 minutes on machines, 20 on the treadmill.
+      expect(find.text('Training : Cardio'), findsOneWidget);
+      expect(find.text('1.6 : 1'), findsOneWidget);
       expect(find.text('45-Degree Leg Press'), findsOneWidget);
       expect(find.text('40 kg × 12'), findsNWidgets(2));
       expect(find.text('50 kg × 8'), findsOneWidget);
       expect(find.text('TOP SET'), findsOneWidget);
       expect(find.text('RIR 0'), findsOneWidget);
-      expect(find.text('Seated Chest Press'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Seated Chest Press'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
 
       await tester.scrollUntilVisible(
         find.text('1 exercise skipped'),

@@ -97,6 +97,14 @@ String formatClock(Duration time) {
       : '$m:${two(time.inSeconds)}';
 }
 
+/// Length of time in words: `45 s`, `25 min`, `1 h 5 min`.
+String formatDuration(Duration time) {
+  if (time.inSeconds < 60) return '${time.inSeconds} s';
+  final minutes = (time.inSeconds / 60).round();
+  final h = minutes ~/ 60, m = minutes % 60;
+  return [if (h > 0) '$h h', if (m > 0) '$m min'].join(' ');
+}
+
 /// Running time in full: `00 : 04 : 38`.
 String formatLongClock(Duration time) {
   String two(int n) => n.toString().padLeft(2, '0');

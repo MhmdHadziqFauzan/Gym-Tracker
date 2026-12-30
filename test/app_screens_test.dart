@@ -18,7 +18,9 @@ import 'package:gymtracker/app/router.dart';
 import 'package:gymtracker/app/theme.dart';
 import 'package:gymtracker/app/widgets/swipe_to_confirm.dart';
 import 'package:gymtracker/data/first_run.dart';
+import 'package:gymtracker/data/rest_alerts.dart';
 import 'package:gymtracker/features/session/rest_timer.dart';
+import 'package:gymtracker/features/session/session_screen.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'support/demo.dart';
@@ -26,6 +28,17 @@ import 'support/fakes.dart';
 import 'support/rust_host.dart';
 
 final _folder = Platform.environment['SCREENSHOTS'];
+
+class _TappedAlert extends NoRestAlerts {
+  bool tapped = false;
+
+  @override
+  Future<bool> openedByAlert() async {
+    final was = tapped;
+    tapped = false;
+    return was;
+  }
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -252,6 +265,33 @@ void main() {
       ),
       findsNothing,
     );
+  });
+
+  testWidgets('a tap on "Rest over" opens the workout and ends the rest', (
+    tester,
+  ) async {
+    final demo = (await tester.runAsync(() => Demo.load(today: 'started')))!;
+    final alerts = _TappedAlert();
+    demo.alerts = alerts;
+    final container = await open(tester, demo, '/today');
+    expect(find.byType(SessionScreen), findsNothing);
+    container.read(restTimerProvider.notifier).start(60, next: 'set 2');
+    await tester.pump(const Duration(seconds: 1));
+
+    alerts.tapped = true;
+    for (final state in [
+      AppLifecycleState.inactive,
+      AppLifecycleState.hidden,
+      AppLifecycleState.paused,
+      AppLifecycleState.hidden,
+      AppLifecycleState.inactive,
+      AppLifecycleState.resumed,
+    ]) {
+      tester.binding.handleAppLifecycleStateChanged(state);
+    }
+    await tester.pumpAndSettle();
+    expect(find.byType(SessionScreen), findsOneWidget);
+    expect(container.read(restTimerProvider), isNull);
   });
 
   testWidgets('full-screen rest timer', (tester) async {
