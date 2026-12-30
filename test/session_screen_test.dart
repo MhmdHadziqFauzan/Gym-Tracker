@@ -252,7 +252,8 @@ void main() {
       await minimizeRest(tester);
       expect(repo.logged.keys, ['035']);
       // The compound is still what the app recommends next.
-      expect(find.text('START HERE'), findsOneWidget);
+      expect(find.text('Which machine next?'), findsOneWidget);
+      expect(find.text('BEST NEXT'), findsOneWidget);
       await tester.tap(find.byTooltip('Skip rest'));
       await settleSnackBars(tester);
     });
@@ -290,7 +291,7 @@ void main() {
       await minimizeRest(tester);
       expect(repo.logged['003']!.map((s) => s.weightKg), [45, 45, 50]);
       expect(repo.logged['003']!.map((s) => s.rir), [null, null, 0]);
-      // Back on the picker; the rest timer runs before the next equipment.
+      // Back on the slider; the rest timer runs before the next equipment.
       expect(find.text('Best next: 1 more compound exercise'), findsOneWidget);
       expect(find.text('Rest 2:00'), findsOneWidget);
       expect(find.text('Close-Grip Lat Pulldown saved (3 sets)'), findsOne);
@@ -336,13 +337,21 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(repo.skipped, {'003'});
-      expect(find.text('SKIPPED'), findsOneWidget);
       // One compound skipped: the opening shrinks to the other one.
       expect(
         find.text('Best start: 1 compound exercise while you are fresh'),
         findsOneWidget,
       );
 
+      // The last card leads to every machine.
+      for (var i = 0; i < 2; i++) {
+        await tester.drag(find.byType(PageView), const Offset(-300, 0));
+        await tester.pumpAndSettle();
+      }
+      expect(find.text('Choose another machine'), findsOneWidget);
+      await tester.tap(find.text('See all machines'));
+      await tester.pumpAndSettle();
+      expect(find.text('SKIPPED'), findsOneWidget);
       await tester.tap(find.text('Lat Pulldown'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Do it again'));

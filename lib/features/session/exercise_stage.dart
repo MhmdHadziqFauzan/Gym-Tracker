@@ -61,6 +61,8 @@ class ExerciseStage extends ConsumerStatefulWidget {
     required this.onUnskip,
     required this.onSwap,
     required this.onBack,
+    required this.onChangeMachine,
+    this.resumed = false,
   });
 
   final Equipment equipment;
@@ -79,10 +81,32 @@ class ExerciseStage extends ConsumerStatefulWidget {
   /// Swap to [code], or back to the program exercise with `null`.
   final void Function(StageExercise item, String? code) onSwap;
   final VoidCallback onBack;
+  final VoidCallback onChangeMachine;
+
+  /// Opened again after leaving the session: no intro animation.
+  final bool resumed;
 
   @override
   ConsumerState<ExerciseStage> createState() => _ExerciseStageState();
 }
+
+/// What was typed and ticked off but not saved yet, for the running session.
+/// Outlives the page, so leaving for another menu during a rest loses
+/// nothing. Gone after a reset (new [SessionInfo.startedAt]).
+class StageDrafts {
+  final _inputs = <String, _Inputs>{};
+
+  /// Equipment ID → chosen exercise code.
+  final _selected = <String, String>{};
+}
+
+final stageDraftsProvider = Provider<StageDrafts>((ref) {
+  ref
+    ..watch(uidProvider)
+    ..watch(todaySessionIdProvider)
+    ..watch(todaySessionProvider.select((s) => (s?.startedAt, s?.dayId)));
+  return StageDrafts();
+});
 
 /// Inputs of one exercise, kept while switching between options.
 class _Inputs {
@@ -94,7 +118,7 @@ class _Inputs {
     required this.reps,
   });
 
-  final core.LoadConfig load;
+  core.LoadConfig load;
   final core.Suggestion suggestion;
   final List<LoggedSet> last;
 
@@ -130,12 +154,20 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
 
   /// Program code of the selected slot, kept across a swap.
   String? _selectedProgram;
-  final _inputs = <String, _Inputs>{};
+  late final _drafts = ref.read(stageDraftsProvider);
+  Map<String, _Inputs> get _inputs => _drafts._inputs;
 
   @override
   void initState() {
     super.initState();
-    _selectDefault();
+    final before = _drafts._selected[widget.equipment.id];
+    final item = widget.exercises
+        .where((e) => e.selectable && e.exercise.code == before)
+        .firstOrNull;
+    if (item == null) return _selectDefault();
+    _selected = before;
+    _selectedProgram = item.entry.programCode;
+    _load(item);
   }
 
   @override
@@ -177,13 +209,18 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
 
   Future<void> _load(StageExercise item) async {
     final code = item.exercise.code;
-    if (_inputs.containsKey(code)) return;
+    _drafts._selected[widget.equipment.id] = code;
     final uid = ref.read(uidProvider);
     final catalog = ref.read(catalogProvider).requireValue;
     final settings =
         ref.read(userSettingsProvider).value ?? const UserSettings();
     final today = ref.read(clockProvider)();
     final load = loadConfig(item.exercise, widget.equipment, catalog, settings);
+    if (_inputs[code] case final kept?) {
+      // The plates may have changed in Settings meanwhile.
+      kept.load = load;
+      return;
+    }
 
     final last = uid == null
         ? const <LoggedSet>[]
@@ -349,6 +386,7 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
           ? '1 exercise today'
           : '$count exercises today · $remaining left',
       onBack: widget.onBack,
+      animate: !widget.resumed,
       trailing: const WorkoutClock(),
       body: Column(
         children: [
@@ -525,6 +563,9 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                         const SizedBox(height: 10),
                     ],
                   );
+                  final change = _ChangeMachineButton(
+                    onTap: widget.onChangeMachine,
+                  );
                   if (!roomy) {
                     return Row(
                       children: [
@@ -539,6 +580,8 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                             ),
                           ),
                         ),
+                        const SizedBox(width: 8),
+                        change,
                       ],
                     );
                   }
@@ -547,7 +590,14 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                       const SizedBox(height: 4),
                       Expanded(child: ExerciseMotion(item.exercise)),
                       const SizedBox(height: 8),
-                      info,
+                      Row(
+                        children: [
+                          // Keeps the name in the middle.
+                          const SizedBox(width: _ChangeMachineButton.size),
+                          Expanded(child: info),
+                          change,
+                        ],
+                      ),
                     ],
                   );
                 },
@@ -811,6 +861,38 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
     final date = parseIsoDate(last.first.date);
     return 'Last time ${formatDayMonth(date)}: $weight × $reps';
   }
+}
+
+/// Machine taken? Opens the machine list without losing this one.
+class _ChangeMachineButton extends StatelessWidget {
+  const _ChangeMachineButton({required this.onTap});
+
+  static const size = 48.0;
+
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: 'Change machine',
+    child: Pressable(
+      onTap: onTap,
+      semanticLabel: 'Change machine',
+      child: Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: AppColors.surfaceAlt,
+          border: Border.all(color: AppColors.primary.withValues(alpha: 0.45)),
+        ),
+        child: const Icon(
+          Icons.sync_rounded,
+          size: 24,
+          color: AppColors.primary,
+        ),
+      ),
+    ),
+  );
 }
 
 class _WeightBox extends StatelessWidget {

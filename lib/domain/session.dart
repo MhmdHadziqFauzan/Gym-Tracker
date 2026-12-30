@@ -107,6 +107,7 @@ class SessionInfo {
     this.skipped = const {},
     this.swaps = const {},
     this.extras = const [],
+    this.currentEquipment,
   });
 
   factory SessionInfo.fromJson(String id, Map<String, dynamic> json) =>
@@ -128,6 +129,7 @@ class SessionInfo {
             e.key as String: e.value as String,
         },
         extras: _extrasFromJson(json['extras'] as Map?),
+        currentEquipment: json['currentEquipment'] as String?,
       );
 
   /// `extras.{code}` = target + `addedAt` (ms), in the order they were added.
@@ -173,6 +175,10 @@ class SessionInfo {
   /// Exercises added during this session ("Tambah latihan", owner
   /// 2026-12-24), done after the program's, in the order they were added.
   final List<ProgramExercise> extras;
+
+  /// Machine picked last (owner, 2026-12-29): "Continue workout" opens it
+  /// again while it has open exercises.
+  final String? currentEquipment;
 
   /// [dayType], day ID of a day marked as rest day.
   static const restDay = 'rest';

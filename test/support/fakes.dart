@@ -71,6 +71,12 @@ class FakeSessionRepository implements SessionRepository {
     required String? dayType,
   }) => days.add(dayId);
 
+  String? currentEquipment;
+
+  @override
+  void setCurrentEquipment(String uid, String sessionId, String equipmentId) =>
+      currentEquipment = equipmentId;
+
   @override
   void setSkipped(
     String uid,

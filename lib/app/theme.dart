@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:material_ui/material_ui.dart';
 
 /// Palette chosen by the owner (2026-12-23): neon lime on near-black.
@@ -68,9 +70,25 @@ abstract final class Motion {
     ratio: 0.72,
   );
 
+  /// The same feel as a curve: runs a little past the end, then settles.
+  static const springy = SpringyCurve();
+
   /// `true` when the system asks for reduced motion (spec 8.1).
   static bool reduced(BuildContext context) =>
       MediaQuery.maybeDisableAnimationsOf(context) ?? false;
+}
+
+/// Damped spring from 0 to 1, about 5% overshoot.
+class SpringyCurve extends Curve {
+  const SpringyCurve();
+
+  @override
+  double transformInternal(double t) {
+    const damping = 6.0, wave = 6.3;
+    return 1 -
+        math.exp(-damping * t) *
+            (math.cos(wave * t) + damping / wave * math.sin(wave * t));
+  }
 }
 
 abstract final class AppRadii {

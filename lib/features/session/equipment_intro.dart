@@ -23,7 +23,11 @@ class EquipmentIntro extends StatefulWidget {
     required this.onBack,
     required this.body,
     this.trailing,
+    this.animate = true,
   });
+
+  /// False when returning to a machine that was already open.
+  final bool animate;
 
   final Equipment equipment;
   final String subtitle;
@@ -64,7 +68,7 @@ class _EquipmentIntroState extends State<EquipmentIntro>
   void didChangeDependencies() {
     super.didChangeDependencies();
     if (_controller.isAnimating || _controller.isCompleted) return;
-    if (Motion.reduced(context)) {
+    if (!widget.animate || Motion.reduced(context)) {
       _controller.value = 1;
     } else {
       _controller.forward();
@@ -131,7 +135,7 @@ class _EquipmentIntroState extends State<EquipmentIntro>
                   child: Center(
                     child: IconButton(
                       onPressed: widget.onBack,
-                      tooltip: 'Back to machine list',
+                      tooltip: 'Back to home',
                       icon: const Icon(Icons.arrow_back_rounded),
                     ),
                   ),

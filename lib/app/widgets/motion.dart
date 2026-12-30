@@ -14,9 +14,25 @@ class FadeSlideIn extends StatefulWidget {
     this.index = 0,
     this.offset = const Offset(0, 16),
     this.duration = Motion.slow,
+    this.scale = 1,
+    this.curve = Motion.curve,
   });
 
+  /// Pops in like an iOS card: grows on a spring.
+  const FadeSlideIn.spring({
+    super.key,
+    required this.child,
+    this.index = 0,
+    this.offset = const Offset(0, 36),
+    this.scale = 0.86,
+  }) : duration = const Duration(milliseconds: 700),
+       curve = Motion.springy;
+
   final Widget child;
+
+  /// Size at the start.
+  final double scale;
+  final Curve curve;
   final int index;
   final Offset offset;
   final Duration duration;
@@ -41,7 +57,7 @@ class _FadeSlideInState extends State<FadeSlideIn>
       curve: Interval(
         delay.inMicroseconds / total.inMicroseconds,
         1,
-        curve: Motion.curve,
+        curve: widget.curve,
       ),
     );
   }
@@ -68,10 +84,13 @@ class _FadeSlideInState extends State<FadeSlideIn>
     animation: _t,
     child: widget.child,
     builder: (context, child) => Opacity(
-      opacity: _t.value,
+      opacity: _t.value.clamp(0, 1),
       child: Transform.translate(
         offset: widget.offset * (1 - _t.value),
-        child: child,
+        child: Transform.scale(
+          scale: widget.scale + (1 - widget.scale) * _t.value,
+          child: child,
+        ),
       ),
     ),
   );

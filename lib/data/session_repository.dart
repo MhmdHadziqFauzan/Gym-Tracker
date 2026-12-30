@@ -182,7 +182,15 @@ class SessionRepository {
         'dayType': dayType,
         'skipped': <String>[],
         'swaps': <String, String>{},
+        'currentEquipment': null,
       }),
+    );
+  }
+
+  /// The machine the user is on now.
+  void setCurrentEquipment(String uid, String sessionId, String equipmentId) {
+    unawaited(
+      _sessions(uid).doc(sessionId).update({'currentEquipment': equipmentId}),
     );
   }
 

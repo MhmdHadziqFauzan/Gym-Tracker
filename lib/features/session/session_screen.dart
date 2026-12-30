@@ -1,4 +1,6 @@
+import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -27,15 +29,19 @@ import 'equipment_intro.dart';
 import 'exercise_stage.dart';
 import 'rest_focus.dart';
 import 'pause_cover.dart';
+import 'rest_access_sheet.dart';
 import 'rest_timer.dart';
 import 'session_logic.dart';
 import 'session_recap.dart';
 import 'workout_clock.dart';
 
 /// Training session, full screen:
-/// start slider (3 best machines to open with) → equipment (intro
-/// animation, exercise options, inputs, swipe) → picker for the next free
-/// equipment → treadmill → summary. A rest timer runs between sets.
+/// start slider (best machines to open with) → equipment (intro animation,
+/// exercise options, inputs, swipe) → the slider again for the next one →
+/// treadmill → summary. "Choose another machine" and the change button on the
+/// equipment page open the picker with every machine. Back on the equipment
+/// page goes home, and the session opens there again (owner, 2026-12-29).
+/// A rest timer runs between sets.
 class SessionScreen extends ConsumerStatefulWidget {
   const SessionScreen({super.key});
 
@@ -55,6 +61,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   /// Show every equipment instead of the start slider.
   bool _allEquipment = false;
+
+  /// The picker is open to leave a machine that is not finished.
+  bool _changing = false;
+
+  /// Back on the same machine after [_changing]: no intro again.
+  bool _sameMachine = false;
 
   // Local overlays on Firestore, so the UI moves on at once even before the
   // local snapshot arrives.
@@ -81,6 +93,16 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     super.initState();
     if (ref.read(userSettingsProvider).value?.keepScreenOn ?? true) {
       _keepScreenOn(true);
+    }
+    _explainPopUp();
+  }
+
+  /// Once per install: "Rest over" on top of other apps needs permission.
+  Future<void> _explainPopUp() async {
+    final session = ref.read(todaySessionProvider);
+    if (session == null || session.isFinished) return;
+    if (await ref.read(restAlertsProvider).firstAsk() && mounted) {
+      await showRestAccessSheet(context);
     }
   }
 
@@ -137,6 +159,31 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
   // ----------------------------------------------------------- actions ----
 
+  /// Opens a machine and remembers it, so "Continue workout" returns to it.
+  void _setMachine(String id) {
+    final uid = _uid;
+    final before =
+        _equipmentId ?? ref.read(todaySessionProvider)?.currentEquipment;
+    if (uid != null && id != before) {
+      ref
+          .read(sessionRepositoryProvider)
+          .setCurrentEquipment(uid, _sessionId, id);
+    }
+    setState(() {
+      _sameMachine = _changing && id == before;
+      _equipmentId = id;
+      _allEquipment = false;
+      _changing = false;
+    });
+  }
+
+  /// From the picker back to the machine, or else to the slider.
+  void _leavePicker() => setState(() {
+    _sameMachine = _changing;
+    _allEquipment = false;
+    _changing = false;
+  });
+
   void _onLogged(StageExercise item, List<SetEntry> sets, int openAfter) {
     final uid = _uid;
     if (uid == null) return;
@@ -158,10 +205,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     });
     void saved() => _snack(
       '${item.exercise.name} saved (${plural(sets.length, 'set')})',
+      lifted: true,
       action: SnackBarAction(
         label: 'UNDO',
-        onPressed: () =>
-            _undo(item, [for (var i = 1; i <= sets.length; i++) i]),
+        onPressed: () {
+          if (mounted) _undo(item, [for (var i = 1; i <= sets.length; i++) i]);
+        },
       ),
     );
     if (openAfter == 0) return saved();
@@ -197,8 +246,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     setState(() {
       _doneLocal.remove(code);
       _undoneLocal.add(code);
-      _equipmentId = item.exercise.equipmentId;
     });
+    _setMachine(item.exercise.equipmentId);
   }
 
   Future<void> _reopen(StageExercise item) async {
@@ -250,10 +299,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         .read(sessionRepositoryProvider)
         .addExtra(uid, _sessionId, target, ref.read(clockProvider)());
     HapticFeedback.selectionClick();
-    setState(() {
-      _extrasLocal[exercise.code] = target;
-      _equipmentId = exercise.equipmentId;
-    });
+    setState(() => _extrasLocal[exercise.code] = target);
+    _setMachine(exercise.equipmentId);
     _snack('${exercise.name} added (${target.targetLabel})');
   }
 
@@ -266,22 +313,18 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ref
         .read(sessionRepositoryProvider)
         .removeExtra(uid, _sessionId, target.exerciseCode);
-    setState(() {
-      _extrasLocal[target.exerciseCode] = null;
-      _equipmentId = null;
-    });
+    setState(() => _extrasLocal[target.exerciseCode] = null);
     _snack(
       '${item.exercise.name} removed from session',
       action: SnackBarAction(
         label: 'UNDO',
         onPressed: () {
+          if (!mounted) return;
           ref
               .read(sessionRepositoryProvider)
               .addExtra(uid, _sessionId, target, ref.read(clockProvider)());
-          setState(() {
-            _extrasLocal[target.exerciseCode] = target;
-            _equipmentId = item.exercise.equipmentId;
-          });
+          setState(() => _extrasLocal[target.exerciseCode] = target);
+          _setMachine(item.exercise.equipmentId);
         },
       ),
     );
@@ -292,13 +335,19 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     _setSkipped([item.exercise.code], skipped: true);
     _snack(
       '${item.exercise.name} skipped',
-      action: SnackBarAction(label: 'UNDO', onPressed: () => _unskip(item)),
+      lifted: true,
+      action: SnackBarAction(
+        label: 'UNDO',
+        onPressed: () {
+          if (mounted) _unskip(item);
+        },
+      ),
     );
   }
 
   void _unskip(StageExercise item) {
     _setSkipped([item.exercise.code], skipped: false);
-    setState(() => _equipmentId = item.exercise.equipmentId);
+    _setMachine(item.exercise.equipmentId);
   }
 
   void _swap(StageExercise item, String? code) {
@@ -326,8 +375,6 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     );
     if (!ok) return;
     _setSkipped(open, skipped: true);
-    ref.read(restTimerProvider.notifier).stop();
-    setState(() => _equipmentId = null);
   }
 
   Future<void> _confirmFinish(List<String> open) async {
@@ -366,6 +413,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   }
 
   void _close() {
+    // UNDO only works in here.
+    ScaffoldMessenger.of(context).hideCurrentSnackBar();
     if (context.canPop()) {
       context.pop();
     } else {
@@ -399,13 +448,16 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     return ok ?? false;
   }
 
-  void _snack(String message, {SnackBarAction? action}) {
+  /// [lifted]: above the main button of the slider, which comes next.
+  void _snack(String message, {SnackBarAction? action, bool lifted = false}) {
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(
         SnackBar(
           content: Text(message),
           action: action,
+          behavior: lifted ? SnackBarBehavior.floating : null,
+          margin: lifted ? const EdgeInsets.fromLTRB(16, 0, 16, 96) : null,
           duration: const Duration(seconds: 6),
           // With an action the snackbar would stay until tapped and cover
           // the bottom buttons.
@@ -442,7 +494,9 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     ];
     final allDone = open.isEmpty;
     final current = choices.equipment
-        .where((e) => e.equipmentId == _equipmentId)
+        .where(
+          (e) => e.equipmentId == (_equipmentId ?? session?.currentEquipment),
+        )
         .firstOrNull;
     // Leave the equipment once everything on it is done or skipped.
     final stay =
@@ -458,15 +512,22 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
     final stage = _finished || (session?.isFinished ?? false)
         ? _Stage.summary
-        : stay
-        ? _Stage.equipment
         : allDone && day.treadmill != null && !_cardioDone
         ? _Stage.cardio
         : allDone
         ? _Stage.summary
-        : fresh && !_allEquipment
-        ? _Stage.start
-        : _Stage.picker;
+        : stay && !_changing
+        ? _Stage.equipment
+        : _allEquipment || _changing
+        ? _Stage.picker
+        : _Stage.start;
+
+    // Nothing left to rest for.
+    if (allDone && ref.watch(restTimerProvider) != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) ref.read(restTimerProvider.notifier).stop();
+      });
+    }
 
     if (stage == _Stage.summary &&
         !_finished &&
@@ -494,11 +555,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
 
     final Widget child = switch (stage) {
       _Stage.start => _StartSlider(
-        key: const ValueKey('start'),
+        key: ValueKey(fresh ? 'start' : 'next'),
+        fresh: fresh,
         day: day,
         catalog: catalog,
         choices: choices,
-        onPick: (id) => setState(() => _equipmentId = id),
+        onPick: _setMachine,
         onShowAll: () => setState(() => _allEquipment = true),
         onClose: _close,
       ),
@@ -507,9 +569,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         day: day,
         catalog: catalog,
         choices: choices,
-        onPick: (id) => setState(() => _equipmentId = id),
+        fresh: fresh,
+        current: stay ? current.equipmentId : null,
+        onPick: _setMachine,
         onFinishedTap: showEquipment,
-        onClose: _close,
+        onBack: _leavePicker,
         onFinish: () => _confirmFinish(open),
         onCardio: day.treadmill == null ? null : () => _jumpToCardio(open),
         onAdd: () => _addExercise(catalog, plan),
@@ -528,7 +592,12 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
         onSkip: _skip,
         onUnskip: _unskip,
         onSwap: _swap,
-        onBack: () => setState(() => _equipmentId = null),
+        onBack: _close,
+        onChangeMachine: () {
+          ScaffoldMessenger.of(context).hideCurrentSnackBar();
+          setState(() => _changing = true);
+        },
+        resumed: _equipmentId == null || _sameMachine,
       ),
       _Stage.cardio => _CardioStage(
         key: const ValueKey('cardio'),
@@ -570,11 +639,11 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
     };
 
     return PopScope(
-      // From the pause page back goes home; the machine stays open.
-      canPop: stage != _Stage.equipment || (session?.isPaused ?? false),
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) setState(() => _equipmentId = null);
-      },
+      // Everything but the picker goes home, also the pause page.
+      canPop: stage != _Stage.picker || (session?.isPaused ?? false),
+      onPopInvokedWithResult: (didPop, _) => didPop
+          ? ScaffoldMessenger.of(context).hideCurrentSnackBar()
+          : _leavePicker(),
       child: Scaffold(
         body: SafeArea(
           bottom: false,
@@ -587,13 +656,8 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
                     duration: Motion.slow,
                     switchInCurve: Motion.curve,
                     switchOutCurve: Motion.curve,
-                    transitionBuilder: (child, a) => FadeTransition(
-                      opacity: a,
-                      child: ScaleTransition(
-                        scale: Tween(begin: 0.98, end: 1.0).animate(a),
-                        child: child,
-                      ),
-                    ),
+                    transitionBuilder: (child, a) =>
+                        _FocusTransition(animation: a, child: child),
                     child: child,
                   ),
                 ),
@@ -669,18 +733,50 @@ class _SessionScreenState extends ConsumerState<SessionScreen> {
   }
 }
 
-/// Header shared by the start slider and the picker: close, day title,
-/// progress ring.
+/// Pages come into focus: they fade in while a blur and a small zoom clear.
+class _FocusTransition extends AnimatedWidget {
+  const _FocusTransition({
+    required Animation<double> animation,
+    required this.child,
+  }) : super(listenable: animation);
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = (listenable as Animation<double>).value.clamp(0.0, 1.0);
+    final still = t == 1 || Motion.reduced(context);
+    final blur = still ? 0.0 : 9 * (1 - t);
+    return Opacity(
+      opacity: t,
+      child: Transform.scale(
+        scale: still ? 1 : 0.94 + 0.06 * t,
+        child: ImageFiltered(
+          enabled: blur > 0.1,
+          imageFilter: ImageFilter.blur(sigmaX: blur, sigmaY: blur),
+          child: child,
+        ),
+      ),
+    );
+  }
+}
+
+/// Header shared by the start slider and the picker: close (or back), day
+/// title, progress ring.
 class _SessionHeader extends StatelessWidget {
   const _SessionHeader({
     required this.day,
     required this.choices,
     required this.onClose,
+    this.back = false,
   });
 
   final ProgramDay day;
   final core.SessionChoices choices;
   final VoidCallback onClose;
+
+  /// One step back instead of closing the session.
+  final bool back;
 
   @override
   Widget build(BuildContext context) {
@@ -701,8 +797,8 @@ class _SessionHeader extends StatelessWidget {
         children: [
           IconButton(
             onPressed: onClose,
-            tooltip: 'Close',
-            icon: const Icon(Icons.close_rounded),
+            tooltip: back ? 'Back' : 'Close',
+            icon: Icon(back ? Icons.arrow_back_rounded : Icons.close_rounded),
           ),
           if (kind != null) ...[
             DayIcon(kind: kind, size: 26),
@@ -778,12 +874,14 @@ class _Hint extends StatelessWidget {
   }
 }
 
-/// First equipment of the session as a card slider: the 3 best machines to
-/// open with (Rust `start_equipment`). Only a suggestion (owner,
-/// 2026-12-28): "See all machines" lists the rest, and none is locked.
+/// The next equipment as a card slider (Rust `start_equipment`). The first
+/// time: the 3 best machines to open with. After that (owner, 2026-12-29):
+/// the recommended one, another good one, and "Choose another machine". Only
+/// a suggestion: the picker lists the rest, and none is locked.
 class _StartSlider extends StatefulWidget {
   const _StartSlider({
     super.key,
+    required this.fresh,
     required this.day,
     required this.catalog,
     required this.choices,
@@ -792,6 +890,8 @@ class _StartSlider extends StatefulWidget {
     required this.onClose,
   });
 
+  /// Nothing done or skipped yet.
+  final bool fresh;
   final ProgramDay day;
   final Catalog catalog;
   final core.SessionChoices choices;
@@ -814,7 +914,7 @@ class _StartSliderState extends State<_StartSlider> {
   }
 
   List<core.EquipmentChoice> get _cards => [
-    for (final id in widget.choices.startEquipment)
+    for (final id in widget.choices.startEquipment.take(widget.fresh ? 3 : 2))
       ?widget.choices.equipment.where((e) => e.equipmentId == id).firstOrNull,
   ];
 
@@ -823,17 +923,30 @@ class _StartSliderState extends State<_StartSlider> {
     widget.onPick(choice.equipmentId);
   }
 
+  void _showAll() {
+    HapticFeedback.selectionClick();
+    widget.onShowAll();
+  }
+
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final cards = _cards;
     final bottom = MediaQuery.paddingOf(context).bottom;
-    final current = cards.isEmpty
-        ? null
-        : cards[_page.clamp(0, cards.length - 1)];
+    final fresh = widget.fresh;
+    // The last card opens the picker.
+    final count = cards.length + (fresh ? 0 : 1);
+    final page = math.min(_page, count - 1);
+    final current = page < cards.length ? cards[page] : null;
     final currentName = current == null
         ? ''
         : widget.catalog.equipmentById(current.equipmentId)?.name ?? '';
+    final shown = {for (final c in cards) c.equipmentId};
+    final others = [
+      for (final e in widget.choices.equipment)
+        if (!shown.contains(e.equipmentId) && !_finishedStatus(e.status))
+          widget.catalog.equipmentById(e.equipmentId)!,
+    ];
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -849,12 +962,17 @@ class _StartSliderState extends State<_StartSlider> {
         ),
         Padding(
           padding: const EdgeInsets.fromLTRB(20, 18, 20, 2),
-          child: Text('Which machine first?', style: text.headlineSmall),
+          child: Text(
+            fresh ? 'Which machine first?' : 'Which machine next?',
+            style: text.headlineSmall,
+          ),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 20),
           child: Text(
-            'Our top picks. Any other machine is fine too.',
+            fresh
+                ? 'Our top picks. Any other machine is fine too.'
+                : 'Nice work. Swipe to see your options.',
             style: text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant),
           ),
         ),
@@ -862,7 +980,7 @@ class _StartSliderState extends State<_StartSlider> {
         Expanded(
           child: PageView.builder(
             controller: _pages,
-            itemCount: cards.length,
+            itemCount: count,
             onPageChanged: (i) => setState(() => _page = i),
             itemBuilder: (context, i) => AnimatedBuilder(
               animation: _pages,
@@ -873,13 +991,18 @@ class _StartSliderState extends State<_StartSlider> {
                 final t = (1 - (page - i).abs()).clamp(0.0, 1.0);
                 return Transform.scale(scale: 0.9 + 0.1 * t, child: child);
               },
-              child: FadeSlideIn(
+              child: FadeSlideIn.spring(
                 index: i,
-                child: _StartCard(
-                  choice: cards[i],
-                  catalog: widget.catalog,
-                  onTap: () => _pick(cards[i]),
-                ),
+                child: i == cards.length
+                    ? _OtherCard(others: others, onTap: _showAll)
+                    : _StartCard(
+                        choice: cards[i],
+                        catalog: widget.catalog,
+                        fresh: fresh,
+                        pages: _pages,
+                        page: i,
+                        onTap: () => _pick(cards[i]),
+                      ),
               ),
             ),
           ),
@@ -888,16 +1011,14 @@ class _StartSliderState extends State<_StartSlider> {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            for (var i = 0; i < cards.length; i++)
+            for (var i = 0; i < count; i++)
               AnimatedContainer(
                 duration: Motion.normal,
                 margin: const EdgeInsets.symmetric(horizontal: 3),
-                width: i == _page ? 22 : 8,
+                width: i == page ? 22 : 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: i == _page
-                      ? AppColors.primary
-                      : AppColors.surfaceMuted,
+                  color: i == page ? AppColors.primary : AppColors.surfaceMuted,
                   borderRadius: BorderRadius.circular(4),
                 ),
               ),
@@ -908,39 +1029,170 @@ class _StartSliderState extends State<_StartSlider> {
           child: SizedBox(
             width: double.infinity,
             child: FilledButton.icon(
-              onPressed: current == null ? null : () => _pick(current),
-              icon: const Icon(Icons.play_arrow_rounded, size: 26),
+              onPressed: current == null ? _showAll : () => _pick(current),
+              icon: Icon(
+                current == null
+                    ? Icons.grid_view_rounded
+                    : Icons.play_arrow_rounded,
+                size: 26,
+              ),
               label: Text(
-                'Start at $currentName',
+                current == null
+                    ? 'See all machines'
+                    : fresh
+                    ? 'Start at $currentName'
+                    : 'Go to $currentName',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
               ),
             ),
           ),
         ),
-        Padding(
-          padding: EdgeInsets.fromLTRB(20, 0, 20, 8 + bottom),
-          child: Center(
+        if (fresh)
+          Center(
             child: TextButton(
-              onPressed: widget.onShowAll,
+              onPressed: _showAll,
               child: const Text('See all machines'),
             ),
           ),
-        ),
+        SizedBox(height: (fresh ? 8 : 16) + bottom),
       ],
     );
   }
+}
+
+/// Moves the art a little slower than its card while swiping.
+class _Parallax extends AnimatedWidget {
+  const _Parallax({
+    required PageController pages,
+    required this.page,
+    required this.child,
+  }) : super(listenable: pages);
+
+  final int page;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final pages = listenable as PageController;
+    final at = pages.hasClients && pages.position.haveDimensions
+        ? pages.page ?? 0
+        : 0.0;
+    final away = Motion.reduced(context) ? 0.0 : (page - at).clamp(-1.0, 1.0);
+    return Transform.translate(offset: Offset(44 * away, 0), child: child);
+  }
+}
+
+/// Last card after the first machine: opens the picker.
+class _OtherCard extends StatelessWidget {
+  const _OtherCard({required this.others, required this.onTap});
+
+  /// Open machines that have no card of their own.
+  final List<Equipment> others;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final name = Text(
+      'Choose another machine',
+      style: text.headlineSmall,
+      maxLines: 2,
+    );
+    return Pressable(
+      onTap: onTap,
+      semanticLabel: 'Choose another machine',
+      child: Container(
+        margin: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(28),
+          border: Border.all(color: AppColors.border),
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            if (constraints.maxHeight < 190) {
+              return Center(
+                child: FittedBox(fit: BoxFit.scaleDown, child: name),
+              );
+            }
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Tag('YOUR CALL', icon: Icons.grid_view_rounded),
+                Expanded(
+                  child: Center(
+                    child: FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: SizedBox(
+                        width: 176,
+                        child: Wrap(
+                          spacing: 12,
+                          runSpacing: 12,
+                          alignment: WrapAlignment.center,
+                          children: [
+                            for (final e in others.take(3))
+                              _tile(SvgPicture.asset(e.artAsset)),
+                            _tile(
+                              const Icon(
+                                Icons.add_rounded,
+                                size: 34,
+                                color: AppColors.primary,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                name,
+                const SizedBox(height: 4),
+                Text(
+                  others.isEmpty
+                      ? 'Or add an exercise, or finish here'
+                      : '${others.length} more today, or add an exercise',
+                  maxLines: 2,
+                  style: text.bodySmall?.copyWith(
+                    color: AppColors.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _tile(Widget child) => Container(
+    width: 82,
+    height: 82,
+    padding: const EdgeInsets.all(12),
+    decoration: BoxDecoration(
+      color: AppColors.surfaceMuted,
+      borderRadius: BorderRadius.circular(22),
+    ),
+    child: Center(child: child),
+  );
 }
 
 class _StartCard extends StatelessWidget {
   const _StartCard({
     required this.choice,
     required this.catalog,
+    required this.fresh,
+    required this.pages,
+    required this.page,
     required this.onTap,
   });
 
   final core.EquipmentChoice choice;
   final Catalog catalog;
+  final bool fresh;
+  final PageController pages;
+  final int page;
   final VoidCallback onTap;
 
   @override
@@ -974,7 +1226,7 @@ class _StartCard extends StatelessWidget {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final tag = recommended
-                ? const Tag.primary('START HERE', icon: Icons.star_rounded)
+                ? Tag.primary(_topTag(fresh), icon: Icons.star_rounded)
                 : const Tag('ALSO GOOD', icon: Icons.check_rounded);
             final name = Text(
               equipment.name,
@@ -1001,7 +1253,13 @@ class _StartCard extends StatelessWidget {
                 Expanded(
                   child: Padding(
                     padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Center(child: SvgPicture.asset(equipment.artAsset)),
+                    child: Center(
+                      child: _Parallax(
+                        pages: pages,
+                        page: page,
+                        child: SvgPicture.asset(equipment.artAsset),
+                      ),
+                    ),
                   ),
                 ),
                 name,
@@ -1025,6 +1283,8 @@ class _StartCard extends StatelessWidget {
   }
 }
 
+String _topTag(bool fresh) => fresh ? 'START HERE' : 'BEST NEXT';
+
 String _statusLabel(core.ChoiceStatus status) => switch (status) {
   core.ChoiceStatus.recommended => 'recommended',
   core.ChoiceStatus.available => 'available',
@@ -1032,16 +1292,19 @@ String _statusLabel(core.ChoiceStatus status) => switch (status) {
   core.ChoiceStatus.skipped => 'skipped',
 };
 
-/// Choose the next equipment. The Rust core decides what is recommended.
+/// Every machine of today, compact. The Rust core decides what is recommended.
+/// Also opens from a machine that is taken ([current]).
 class _Picker extends StatelessWidget {
   const _Picker({
     super.key,
     required this.day,
     required this.catalog,
     required this.choices,
+    required this.fresh,
+    required this.current,
     required this.onPick,
     required this.onFinishedTap,
-    required this.onClose,
+    required this.onBack,
     required this.onFinish,
     required this.onCardio,
     required this.onAdd,
@@ -1050,11 +1313,15 @@ class _Picker extends StatelessWidget {
   final ProgramDay day;
   final Catalog catalog;
   final core.SessionChoices choices;
+  final bool fresh;
+
+  /// The machine to change; `null` when none is open.
+  final String? current;
   final ValueChanged<String> onPick;
 
   /// A done or skipped equipment was tapped.
   final ValueChanged<core.EquipmentChoice> onFinishedTap;
-  final VoidCallback onClose;
+  final VoidCallback onBack;
   final VoidCallback onFinish;
 
   /// Jump straight to the treadmill; `null` without a treadmill step.
@@ -1071,20 +1338,20 @@ class _Picker extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _SessionHeader(day: day, choices: choices, onClose: onClose),
+        _SessionHeader(day: day, choices: choices, onClose: onBack, back: true),
         Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 4),
-          child: _Hint(choices.hint),
-        ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 18, 20, 10),
+          padding: const EdgeInsets.fromLTRB(20, 14, 20, 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Pick a machine', style: text.headlineSmall),
-              const SizedBox(height: 2),
               Text(
-                'Any order you like. Machine taken? Pick another one.',
+                current == null ? 'Pick a machine' : 'Change machine',
+                style: text.titleLarge,
+              ),
+              Text(
+                current == null
+                    ? 'Any order you like.'
+                    : 'Machine taken? What you filled in is kept.',
                 style: text.bodySmall?.copyWith(
                   color: AppColors.onSurfaceVariant,
                 ),
@@ -1095,25 +1362,28 @@ class _Picker extends StatelessWidget {
         Expanded(
           child: GridView.builder(
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
               crossAxisCount: 2,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: 0.82,
+              mainAxisSpacing: 10,
+              crossAxisSpacing: 10,
+              // Room for larger text.
+              mainAxisExtent: 96 + MediaQuery.textScalerOf(context).scale(56),
             ),
             itemCount: choices.equipment.length + 1,
             itemBuilder: (context, i) {
               if (i == choices.equipment.length) {
-                return FadeSlideIn(
+                return FadeSlideIn.spring(
                   index: i,
                   child: _AddCard(onTap: onAdd),
                 );
               }
               final choice = choices.equipment[i];
-              return FadeSlideIn(
+              return FadeSlideIn.spring(
                 index: i,
                 child: _EquipmentCard(
                   choice: choice,
+                  fresh: fresh,
+                  current: choice.equipmentId == current,
                   catalog: catalog,
                   onTap: () => switch (choice.status) {
                     core.ChoiceStatus.done ||
@@ -1156,11 +1426,17 @@ class _Picker extends StatelessWidget {
 class _EquipmentCard extends StatelessWidget {
   const _EquipmentCard({
     required this.choice,
+    required this.fresh,
+    required this.current,
     required this.catalog,
     required this.onTap,
   });
 
   final core.EquipmentChoice choice;
+  final bool fresh;
+
+  /// The machine the user is on.
+  final bool current;
   final Catalog catalog;
   final VoidCallback onTap;
 
@@ -1206,20 +1482,22 @@ class _EquipmentCard extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const SizedBox(height: 26),
+                  const SizedBox(height: 24),
                   Expanded(
                     child: Center(child: SvgPicture.asset(equipment.artAsset)),
                   ),
-                  const SizedBox(height: 8),
+                  const SizedBox(height: 4),
                   Text(
                     equipment.name,
-                    style: text.titleMedium,
+                    style: text.titleSmall?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                   ),
                   Text(
                     names.join(' · '),
-                    maxLines: 2,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: text.bodySmall?.copyWith(
                       color: AppColors.onSurfaceVariant,
@@ -1233,8 +1511,12 @@ class _EquipmentCard extends StatelessWidget {
               left: 0,
               top: 0,
               child: switch (status) {
-                core.ChoiceStatus.recommended => const Tag.primary(
-                  'START HERE',
+                _ when current => const Tag(
+                  'YOU ARE HERE',
+                  icon: Icons.place_rounded,
+                ),
+                core.ChoiceStatus.recommended => Tag.primary(
+                  _topTag(fresh),
                   icon: Icons.star_rounded,
                 ),
                 core.ChoiceStatus.done => const Tag(
@@ -1262,7 +1544,6 @@ class _EquipmentCard extends StatelessWidget {
   }
 }
 
-/// Treadmill after the weights (spec 3), prefilled from the plan.
 /// Last card of the equipment grid: add an exercise outside the program.
 class _AddCard extends StatelessWidget {
   const _AddCard({required this.onTap});
@@ -1282,24 +1563,24 @@ class _AddCard extends StatelessWidget {
           color: AppColors.primary.withValues(alpha: 0.05),
         ),
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.all(12),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               Container(
-                width: 52,
-                height: 52,
+                width: 40,
+                height: 40,
                 decoration: const BoxDecoration(
                   shape: BoxShape.circle,
                   color: AppColors.primary,
                 ),
                 child: const Icon(
                   Icons.add_rounded,
-                  size: 30,
+                  size: 24,
                   color: AppColors.onPrimary,
                 ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 8),
               Text(
                 'Add exercise',
                 textAlign: TextAlign.center,
