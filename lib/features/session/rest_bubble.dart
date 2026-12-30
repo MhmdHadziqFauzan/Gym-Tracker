@@ -17,7 +17,7 @@ import 'rest_timer.dart';
 class RestBubble extends ConsumerStatefulWidget {
   const RestBubble({super.key});
 
-  static const size = 60.0;
+  static const size = 54.0;
 
   @override
   ConsumerState<RestBubble> createState() => _RestBubbleState();
@@ -73,7 +73,8 @@ class _Bubble extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     final over = rest.remaining(now) == Duration.zero;
     final ink = over ? Colors.white : AppColors.onPrimary;
-    final fill = over ? const Color(0xFFC9241B) : AppColors.primary;
+    // Solid ring on a see-through fill (owner, 2026-12-30).
+    final color = over ? const Color(0xFFE02B20) : AppColors.primary;
     final left = rest.totalSeconds == 0
         ? 0.0
         : rest.remaining(now).inMilliseconds / (rest.totalSeconds * 1000);
@@ -88,18 +89,15 @@ class _Bubble extends StatelessWidget {
         height: RestBubble.size,
         decoration: BoxDecoration(
           shape: BoxShape.circle,
-          color: fill,
-          boxShadow: [
-            BoxShadow(color: fill.withValues(alpha: 0.35), blurRadius: 18),
-          ],
+          color: color.withValues(alpha: 0.65),
         ),
         child: CustomPaint(
           painter: _RestRingPainter(
             left: over ? 1 : left.clamp(0, 1),
-            color: ink,
+            color: color,
             label: text.labelSmall!.copyWith(
               color: ink,
-              fontSize: 9,
+              fontSize: 8.5,
               height: 1,
               letterSpacing: 0,
               fontWeight: FontWeight.w900,
@@ -108,7 +106,7 @@ class _Bubble extends StatelessWidget {
           child: ExcludeSemantics(
             child: Padding(
               // Inside the ring; a little lower, clear of the word.
-              padding: const EdgeInsets.fromLTRB(12, 14, 12, 11),
+              padding: const EdgeInsets.fromLTRB(10, 13, 10, 10),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -143,7 +141,7 @@ class _RestRingPainter extends CustomPainter {
   final TextStyle label;
 
   static const _stroke = 3.0;
-  static const _inset = 7.5;
+  static const _inset = 6.0;
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -189,7 +187,7 @@ class _RestRingPainter extends CustomPainter {
       start,
       sweep,
       false,
-      pen..color = color.withValues(alpha: 0.18),
+      pen..color = Colors.black.withValues(alpha: 0.28),
     );
     if (left <= 0) return;
     canvas.drawArc(arc, start, sweep * left, false, pen..color = color);
