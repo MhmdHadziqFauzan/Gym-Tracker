@@ -19,6 +19,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.util.Locale
 
 /**
  * The rest between sets, outside the app (spec 8.2).
@@ -56,6 +57,15 @@ class RestService : Service() {
                 val stale = rest?.let { it.endsAt != sent.endsAt } ?: (sent.endsAt <= lastEnded)
                 if (!stale) finish(sent) else if (rest == null) close()
             }
+            TICK -> when {
+                // On its way while the rest was skipped or ended.
+                rest == null && sent.endsAt <= lastEnded -> close()
+                else -> {
+                    // Gone when the phone closed the app in the meantime.
+                    if (rest == null) rest = sent
+                    run()
+                }
+            }
             ADD -> {
                 val base = maxOf(rest?.endsAt ?: sent.endsAt, System.currentTimeMillis())
                 val longer = Rest(base + ADD_SECONDS * 1000L, rest?.next ?: sent.next)
@@ -80,10 +90,40 @@ class RestService : Service() {
         val left = (now.endsAt - System.currentTimeMillis()).coerceAtLeast(0)
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ finish(now) }, left)
+        if (TEXT_ISLAND) {
+            tick(now)
+            stayAwake(now)
+        }
         wakeLock?.takeIf { it.isHeld }?.release()
         wakeLock = getSystemService(PowerManager::class.java)
             .newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "gymtracker:rest")
             .apply { acquire(left + 5_000) }
+    }
+
+    /**
+     * XOS freezes the app 5 seconds after the last alarm clock, and the text
+     * of the island with it (seen in its log, 2026-12-30). So the next one is
+     * due just then, only until the rest ends.
+     */
+    private fun stayAwake(now: Rest) {
+        val next = System.currentTimeMillis() + AWAKE_MS
+        if (next >= now.endsAt) return
+        try {
+            getSystemService(AlarmManager::class.java).setAlarmClock(
+                AlarmManager.AlarmClockInfo(next, openApp()),
+                pending(this, TICK, now),
+            )
+        } catch (e: SecurityException) {
+            Log.w("RestService", "The island may stop counting", e)
+        }
+    }
+
+    /** New text for the island at every full second. */
+    private fun tick(shown: Rest) {
+        val left = shown.endsAt - System.currentTimeMillis()
+        if (left <= 0) return
+        getSystemService(NotificationManager::class.java).notify(COUNTDOWN_ID, countdown(shown))
+        handler.postDelayed({ tick(shown) }, (left - 1) % 1000 + 1)
     }
 
     private fun finish(done: Rest) {
@@ -141,14 +181,20 @@ class RestService : Service() {
         super.onDestroy()
     }
 
-    /** Silent; the chip counts down by itself from `when`. */
     private fun showCountdown(shown: Rest) {
         createChannels(this)
-        val countdown = NotificationCompat.Builder(this, COUNTDOWN_CHANNEL)
+        foreground(COUNTDOWN_ID, countdown(shown))
+    }
+
+    /** Silent; the chip counts down by itself from `when`. */
+    private fun countdown(shown: Rest): Notification {
+        val builder = NotificationCompat.Builder(this, COUNTDOWN_CHANNEL)
             .setSmallIcon(R.drawable.ic_rest_timer)
             .setColor(LIME)
             .setContentTitle("Rest")
             .setContentText("Next: ${shown.next}")
+            // XOS takes no Live Update without a style into its Dynamic Bar.
+            .setStyle(NotificationCompat.BigTextStyle().bigText("Next: ${shown.next}"))
             .setContentIntent(openApp())
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -164,8 +210,12 @@ class RestService : Service() {
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .addAction(0, "+$ADD_SECONDS s", button(ADD, shown))
             .addAction(0, "Skip rest", button(SKIP, shown))
-            .build()
-        foreground(COUNTDOWN_ID, countdown)
+        if (TEXT_ISLAND) {
+            val seconds = (shown.endsAt - System.currentTimeMillis()).coerceAtLeast(0).plus(999) / 1000
+            val clock = "%d:%02d".format(Locale.ROOT, seconds / 60, seconds % 60)
+            builder.setContentTitle("Rest $clock").setShortCriticalText(clock)
+        }
+        return builder.build()
     }
 
     private fun foreground(id: Int, shown: Notification) {
@@ -194,6 +244,7 @@ class RestService : Service() {
     companion object {
         private const val START = "com.gymtracker.rest.START"
         private const val FINISH = "com.gymtracker.rest.FINISH"
+        private const val TICK = "com.gymtracker.rest.TICK"
         private const val ADD = "com.gymtracker.rest.ADD"
         private const val SKIP = "com.gymtracker.rest.SKIP"
         private const val ENDS_AT = "endsAt"
@@ -211,7 +262,19 @@ class RestService : Service() {
 
         /** Same as `restAddSeconds` in Dart. */
         private const val ADD_SECONDS = 30
+
+        /** Android takes no alarm of an app sooner than this. */
+        private const val AWAKE_MS = 5_000L
         private const val LIME = 0xFFCCFF00.toInt()
+
+        /**
+         * Infinix, Tecno and itel: their Dynamic Bar shows only plain text of a
+         * Live Update and does not count down by itself.
+         */
+        private val TEXT_ISLAND =
+            Build.MANUFACTURER.lowercase(Locale.ROOT).let { m ->
+                listOf("infinix", "tecno", "itel").any { it in m }
+            }
 
         private var instance: RestService? = null
         private var rest: Rest? = null
@@ -236,6 +299,11 @@ class RestService : Service() {
             ContextCompat.startForegroundService(context, intent(context, START, wanted))
         }
 
+        /** The app was left: XOS counts its 5 seconds from here. */
+        fun leftApp() {
+            if (TEXT_ISLAND) rest?.let { instance?.stayAwake(it) }
+        }
+
         /** Skipped in the app. */
         fun stop(context: Context) {
             end(context)
@@ -247,8 +315,10 @@ class RestService : Service() {
         private fun end(context: Context) {
             rest?.let { lastEnded = maxOf(lastEnded, it.endsAt) }
             rest = null
-            context.getSystemService(AlarmManager::class.java)
-                .cancel(pending(context, FINISH, Rest(0, "")))
+            val alarms = context.getSystemService(AlarmManager::class.java)
+            for (action in listOf(FINISH, TICK)) {
+                alarms.cancel(pending(context, action, Rest(0, "")))
+            }
         }
 
         private fun setAlarm(context: Context, wanted: Rest) {

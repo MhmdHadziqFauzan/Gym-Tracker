@@ -150,6 +150,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onPause() {
         visible = false
+        RestService.leftApp()
         super.onPause()
     }
 
