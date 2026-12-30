@@ -520,17 +520,21 @@ class _ExerciseStageState extends ConsumerState<ExerciseStage> {
                   final info = Column(
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Tag.primary(item.exercise.code),
-                          const SizedBox(width: 6),
-                          Tag(item.exercise.kind.label.toUpperCase()),
-                          if (item.entry.isSwapped) ...[
+                      // Shrinks beside the change button with three labels.
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Tag.primary(item.exercise.code),
                             const SizedBox(width: 6),
-                            const Tag('VARIATION', icon: Icons.swap_horiz),
+                            Tag(item.exercise.kind.label.toUpperCase()),
+                            if (item.entry.isSwapped) ...[
+                              const SizedBox(width: 6),
+                              const Tag('VARIATION', icon: Icons.swap_horiz),
+                            ],
                           ],
-                        ],
+                        ),
                       ),
                       const SizedBox(height: 4),
                       Text(
