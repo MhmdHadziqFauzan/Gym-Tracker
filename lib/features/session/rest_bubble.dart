@@ -17,7 +17,7 @@ import 'rest_timer.dart';
 class RestBubble extends ConsumerStatefulWidget {
   const RestBubble({super.key});
 
-  static const size = 54.0;
+  static const size = 60.0;
 
   @override
   ConsumerState<RestBubble> createState() => _RestBubbleState();
@@ -97,7 +97,7 @@ class _Bubble extends StatelessWidget {
             color: color,
             label: text.labelSmall!.copyWith(
               color: ink,
-              fontSize: 8.5,
+              fontSize: 9.5,
               height: 1,
               letterSpacing: 0,
               fontWeight: FontWeight.w900,
@@ -106,7 +106,7 @@ class _Bubble extends StatelessWidget {
           child: ExcludeSemantics(
             child: Padding(
               // Inside the ring; a little lower, clear of the word.
-              padding: const EdgeInsets.fromLTRB(10, 13, 10, 10),
+              padding: const EdgeInsets.fromLTRB(11, 14.5, 11, 11),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(
@@ -140,8 +140,8 @@ class _RestRingPainter extends CustomPainter {
   final Color color;
   final TextStyle label;
 
-  static const _stroke = 3.0;
-  static const _inset = 6.0;
+  static const _stroke = 3.3;
+  static const _inset = 6.7;
 
   @override
   void paint(Canvas canvas, Size size) {
