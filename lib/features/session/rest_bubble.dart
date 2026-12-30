@@ -12,7 +12,7 @@ import '../../app/widgets/motion.dart';
 import 'rest_timer.dart';
 
 /// The running rest on every page outside the session (owner, 2026-12-29): a
-/// lime circle above the navigation, red with the overtime once the rest is
+/// yellow circle above the navigation, red with the overtime once the rest is
 /// over. A tap returns to the workout. Used as `floatingActionButton`.
 class RestBubble extends ConsumerStatefulWidget {
   const RestBubble({super.key});
@@ -74,7 +74,7 @@ class _Bubble extends StatelessWidget {
     final over = rest.remaining(now) == Duration.zero;
     final ink = over ? Colors.white : AppColors.onPrimary;
     // Solid ring on a see-through fill (owner, 2026-12-30).
-    final color = over ? const Color(0xFFE02B20) : AppColors.primary;
+    final color = over ? const Color(0xFFE02B20) : const Color(0xFFFFD60A);
     final left = rest.totalSeconds == 0
         ? 0.0
         : rest.remaining(now).inMilliseconds / (rest.totalSeconds * 1000);

@@ -17,11 +17,14 @@ import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
 import android.view.WindowManager
+import android.window.TrustedPresentationThresholds
 import android.view.animation.OvershootInterpolator
 import android.widget.FrameLayout
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.RequiresApi
+import java.util.function.Consumer
 import kotlin.math.abs
 
 /**
@@ -29,16 +32,22 @@ import kotlin.math.abs
  * XOS) does not pop up the notification outside the app, so this does not
  * depend on it. Needs "Display over other apps". A tap opens the app, a swipe
  * up or [SHOW_MS] closes it.
+ *
+ * Apps may tell Android to hide such windows (YouTube, Settings and file
+ * managers do). Adding one still succeeds then, so [onSeen] reports whether it
+ * really is on screen.
  */
 class RestPopup(
     private val context: Context,
     private val next: String,
+    private val onSeen: (Boolean) -> Unit,
     private val onTap: () -> Unit,
     private val onGone: () -> Unit,
 ) {
     private val windows = context.getSystemService(WindowManager::class.java)
     private val handler = Handler(Looper.getMainLooper())
     private var root: FrameLayout? = null
+    private var presented: Consumer<Boolean>? = null
 
     /** False when the phone refuses the window. */
     fun show(): Boolean {
@@ -76,12 +85,47 @@ class RestPopup(
         card.alpha = 0f
         move(card, 0f, 1f, 420, OvershootInterpolator(1.1f))
         handler.postDelayed({ leave(card) }, SHOW_MS)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            watch(window)
+        } else {
+            // No way to know.
+            handler.post { onSeen(true) }
+        }
         return true
+    }
+
+    /** Calls [onSeen] once: as soon as it is on screen, or after [SEEN_MS]. */
+    @RequiresApi(Build.VERSION_CODES.VANILLA_ICE_CREAM)
+    private fun watch(window: View) {
+        var told = false
+        val tell = { seen: Boolean ->
+            if (!told && root != null) {
+                told = true
+                onSeen(seen)
+            }
+        }
+        val listener = Consumer<Boolean> { if (it) tell(true) }
+        presented = listener
+        window.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+            override fun onViewAttachedToWindow(v: View) = windows.registerTrustedPresentationListener(
+                v.windowToken,
+                TrustedPresentationThresholds(0.5f, 0.5f, 100),
+                context.mainExecutor,
+                listener,
+            )
+
+            override fun onViewDetachedFromWindow(v: View) = Unit
+        })
+        handler.postDelayed({ tell(false) }, SEEN_MS)
     }
 
     /** Takes the window away at once, without [onGone]. */
     fun remove() {
         handler.removeCallbacksAndMessages(null)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            presented?.let(windows::unregisterTrustedPresentationListener)
+        }
+        presented = null
         root?.let {
             try {
                 windows.removeViewImmediate(it)
@@ -181,6 +225,7 @@ class RestPopup(
 
     companion object {
         private const val SHOW_MS = 8_000L
+        private const val SEEN_MS = 1_200L
         private const val LIME = 0xFFCCFF00.toInt()
         private const val INK = 0xFF0A0A0A.toInt()
         private const val CARD = 0xFF181B21.toInt()

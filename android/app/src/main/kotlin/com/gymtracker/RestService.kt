@@ -27,8 +27,8 @@ import androidx.core.content.ContextCompat
  * freeze an app that is not on screen: a scheduled notification then never
  * showed up while another app was open. While resting it shows the countdown (a
  * Live Update on Android 16+); at the end it pops up "Rest over" on top of
- * whatever is open: as [RestPopup] when the owner allowed it and another app is
- * open, else as a notification. An exact alarm does the same if the process
+ * whatever is open: as [RestPopup] when the owner allowed it, another app is
+ * open and that app does not hide it, else as a notification. An exact alarm does the same if the process
  * was killed.
  *
  * Everything runs on the main thread.
@@ -53,9 +53,8 @@ class RestService : Service() {
             intent?.getStringExtra(NEXT) ?: "next set",
         )
         // The alarm of the rest that just popped up: nothing left to do.
-        val shown = alert
-        if (intent?.action == FINISH && rest == null && popup != null && shown != null) {
-            foreground(DONE_ID, shown)
+        if (intent?.action == FINISH && rest == null && popup != null) {
+            alert?.let { foreground(DONE_ID, it) } ?: showCountdown(sent)
             return START_NOT_STICKY
         }
         // Required within seconds of every start, also when it ends right away.
@@ -103,24 +102,52 @@ class RestService : Service() {
     private fun finish(done: Rest) {
         end(this)
         handler.removeCallbacksAndMessages(null)
-        val shown = RestPopup(
+        val late = System.currentTimeMillis() - done.endsAt
+        val why = whyNoPopUp()
+        if (why != null) return announce(done, why, late)
+        val card = RestPopup(
             this,
             done.next,
+            onSeen = { seen ->
+                if (seen) {
+                    remember("card", late)
+                    // Stays a foreground service until the card is gone, else
+                    // the phone may freeze the app and leave it standing.
+                    val shown = doneNotification(DONE_POPUP_CHANNEL, done).build()
+                    alert = shown
+                    foreground(DONE_ID, shown)
+                } else {
+                    announce(done, "hidden", late)
+                }
+            },
             onTap = { packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity) },
             onGone = {
                 popup = null
                 // The notification stays in the shade.
                 if (rest == null) close(keep = true)
             },
-        ).takeIf { popup ->
-            val why = whyNoPopUp() ?: if (popup.show()) "card" else "refused"
-            remember(why, System.currentTimeMillis() - done.endsAt)
-            why == "card"
-        }
-        val alert = NotificationCompat.Builder(
-            this,
-            if (shown == null) DONE_CHANNEL else DONE_POPUP_CHANNEL,
         )
+        if (!card.show()) return announce(done, "refused", late)
+        popup = card
+    }
+
+    /**
+     * As a notification that Android itself pops up. While the phone is in use
+     * it is marked like an alarm: a full-screen intent then stays a pop-up, on
+     * top of every app.
+     */
+    private fun announce(done: Rest, why: String, late: Long) {
+        remember(why, late)
+        close()
+        val shown = doneNotification(DONE_CHANNEL, done)
+        if (why == "hidden" || why == "refused" || why == "permission") {
+            shown.setFullScreenIntent(openApp(), true)
+        }
+        getSystemService(NotificationManager::class.java).notify(DONE_ID, shown.build())
+    }
+
+    private fun doneNotification(channel: String, done: Rest) =
+        NotificationCompat.Builder(this, channel)
             .setSmallIcon(R.drawable.ic_rest_timer)
             .setColor(LIME)
             .setContentTitle("Rest over")
@@ -131,25 +158,13 @@ class RestService : Service() {
             .setDefaults(NotificationCompat.DEFAULT_ALL)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
-            .build()
-        if (shown == null) {
-            close()
-            getSystemService(NotificationManager::class.java).notify(DONE_ID, alert)
-        } else {
-            // Stays a foreground service until the popup is gone, else the
-            // phone may freeze the app and leave the popup standing.
-            popup = shown
-            this.alert = alert
-            foreground(DONE_ID, alert)
-        }
-    }
 
     /** `null` when another app is open and the phone is in use. */
     private fun whyNoPopUp(): String? = when {
         MainActivity.visible -> "open"
-        !RestPopup.allowed(this) -> "permission"
         !getSystemService(PowerManager::class.java).isInteractive -> "screen"
         getSystemService(KeyguardManager::class.java).isKeyguardLocked -> "screen"
+        !RestPopup.allowed(this) -> "permission"
         else -> null
     }
 

@@ -185,7 +185,8 @@ class LocalRestAlerts implements RestAlerts {
         'open' => 'no card, Gym Tracker was in front',
         'permission' => 'no card, the permission was off',
         'screen' => 'no card, the phone was locked or the screen off',
-        'refused' => 'the phone refused the card',
+        'refused' => 'the phone refused the card, sent as a notification',
+        'hidden' => 'the open app does not allow cards, sent as a notification',
         _ => null,
       };
       if (words == null) return null;
