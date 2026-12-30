@@ -33,6 +33,9 @@ abstract interface class RestAlerts {
 
   /// Whether to explain the pop-up now: once per install.
   Future<bool> firstAsk();
+
+  /// How the last rest was announced, in words; `null` when unknown.
+  Future<String?> lastAlert();
 }
 
 enum RestAccessPage { allowPopUp, allowBackground, appInfo }
@@ -74,6 +77,9 @@ class NoRestAlerts implements RestAlerts {
 
   @override
   Future<bool> firstAsk() async => false;
+
+  @override
+  Future<String?> lastAlert() async => null;
 }
 
 /// The rest runs in a native foreground service (`RestService.kt`), so it also
@@ -165,6 +171,29 @@ class LocalRestAlerts implements RestAlerts {
       return await _service.invokeMethod<bool>('firstAsk') ?? false;
     } on Object {
       return false;
+    }
+  }
+
+  @override
+  Future<String?> lastAlert() async {
+    try {
+      // "card 0" (RestService.kt).
+      final last = await _service.invokeMethod<String>('lastAlert');
+      final [what, late] = last?.split(' ') ?? const ['', '0'];
+      final words = switch (what) {
+        'card' => 'shown as a card',
+        'open' => 'no card, Gym Tracker was in front',
+        'permission' => 'no card, the permission was off',
+        'screen' => 'no card, the phone was locked or the screen off',
+        'refused' => 'the phone refused the card',
+        _ => null,
+      };
+      if (words == null) return null;
+      final seconds = int.tryParse(late) ?? 0;
+      return seconds < 2 ? words : '$words, $seconds s late';
+    } on Object catch (e) {
+      debugPrint('Last rest alert unknown: $e');
+      return null;
     }
   }
 

@@ -112,7 +112,11 @@ class RestService : Service() {
                 // The notification stays in the shade.
                 if (rest == null) close(keep = true)
             },
-        ).takeIf { canPopUp() && it.show() }
+        ).takeIf { popup ->
+            val why = whyNoPopUp() ?: if (popup.show()) "card" else "refused"
+            remember(why, System.currentTimeMillis() - done.endsAt)
+            why == "card"
+        }
         val alert = NotificationCompat.Builder(
             this,
             if (shown == null) DONE_CHANNEL else DONE_POPUP_CHANNEL,
@@ -140,11 +144,20 @@ class RestService : Service() {
         }
     }
 
-    /** Another app is open and the phone is in use. */
-    private fun canPopUp() = !MainActivity.visible &&
-        RestPopup.allowed(this) &&
-        getSystemService(PowerManager::class.java).isInteractive &&
-        !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+    /** `null` when another app is open and the phone is in use. */
+    private fun whyNoPopUp(): String? = when {
+        MainActivity.visible -> "open"
+        !RestPopup.allowed(this) -> "permission"
+        !getSystemService(PowerManager::class.java).isInteractive -> "screen"
+        getSystemService(KeyguardManager::class.java).isKeyguardLocked -> "screen"
+        else -> null
+    }
+
+    /** For the check in Settings: what happened, and how late. */
+    private fun remember(what: String, lateMs: Long) =
+        getSharedPreferences("rest", Context.MODE_PRIVATE).edit()
+            .putString("last", "$what ${lateMs.coerceAtLeast(0) / 1000}")
+            .apply()
 
     /** [keep] leaves the shown notification behind. */
     private fun close(keep: Boolean = false) {
@@ -251,6 +264,10 @@ class RestService : Service() {
 
         /** A button changed the rest: the new end, or `null` when skipped. */
         var onChanged: ((Long?) -> Unit)? = null
+
+        /** "card 0": how the last rest was announced, and seconds too late. */
+        fun lastAlert(context: Context): String? =
+            context.getSharedPreferences("rest", Context.MODE_PRIVATE).getString("last", null)
 
         /** Starts a rest, or moves the end of the running one. */
         fun start(context: Context, endsAt: Long, next: String) {

@@ -31,6 +31,7 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
 
   late final AppLifecycleListener _lifecycle;
   RestAccess? _access;
+  String? _last;
   bool _testing = false;
 
   RestAlerts get _alerts => ref.read(restAlertsProvider);
@@ -51,7 +52,12 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
 
   Future<void> _check() async {
     final access = await _alerts.access();
-    if (mounted) setState(() => _access = access);
+    final last = await _alerts.lastAlert();
+    if (!mounted) return;
+    setState(() {
+      _access = access;
+      _last = last;
+    });
   }
 
   void _test() {
@@ -131,6 +137,10 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
             textAlign: TextAlign.center,
             style: muted,
           ),
+        ],
+        if (_last case final last?) ...[
+          const SizedBox(height: 8),
+          Text('Last alert: $last.', textAlign: TextAlign.center, style: muted),
         ],
         const SizedBox(height: 8),
         FilledButton(

@@ -65,6 +65,7 @@ class MainActivity : FlutterActivity() {
                         openForApp(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
                         result.success(null)
                     }
+                    "lastAlert" -> result.success(RestService.lastAlert(this))
                     // True once per install, and only without the permission.
                     "firstAsk" -> {
                         val seen = getSharedPreferences("rest", Context.MODE_PRIVATE)
@@ -100,21 +101,23 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    override fun onStart() {
-        super.onStart()
+    // Not onStart/onStop: Android may report onStop up to 10 seconds after
+    // another app was opened, and a rest that ended in between had no pop-up.
+    override fun onResume() {
+        super.onResume()
         visible = true
     }
 
-    override fun onStop() {
+    override fun onPause() {
         visible = false
-        super.onStop()
+        super.onPause()
     }
 
     private fun openForApp(action: String) =
         startActivity(Intent(action, Uri.parse("package:$packageName")))
 
     companion object {
-        /** On screen: no pop-up over the app itself. */
+        /** In front: no pop-up over the app itself. */
         var visible = false
             private set
     }
