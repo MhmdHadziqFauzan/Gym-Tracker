@@ -12,6 +12,7 @@ import '../../app/widgets/motion.dart';
 import '../../domain/catalog.dart';
 import '../../domain/format.dart';
 import '../../domain/session.dart';
+import '../session/rest_bubble.dart';
 
 /// One session from the history (M4): every set per exercise, the treadmill
 /// and what was skipped.
@@ -55,6 +56,7 @@ class SessionDetailScreen extends ConsumerWidget {
     }
 
     return Scaffold(
+      floatingActionButton: const RestBubble(),
       body: SafeArea(
         bottom: false,
         child: Column(

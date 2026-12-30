@@ -13,6 +13,7 @@ import '../../domain/format.dart';
 import '../../domain/session.dart';
 import '../../src/rust/api/model.dart' as core;
 import '../body_weight/weight_chart.dart';
+import '../session/rest_bubble.dart';
 
 /// One exercise: the moving picture, the muscles it trains, strength over
 /// time and every logged session. The catalog is open to everyone, so
@@ -45,6 +46,7 @@ class ExerciseDetailScreen extends ConsumerWidget {
     var i = 0;
     return Scaffold(
       appBar: AppBar(title: Text(exercise.name)),
+      floatingActionButton: const RestBubble(),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           20,

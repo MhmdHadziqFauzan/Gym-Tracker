@@ -16,6 +16,8 @@ import '../../domain/catalog.dart';
 import '../../domain/format.dart';
 import '../../domain/session.dart';
 import '../../src/rust/api/model.dart' as core;
+import '../session/rest_access_sheet.dart';
+import '../session/rest_bubble.dart';
 import '../session/rest_timer.dart';
 import '../session/session_logic.dart';
 import '../update/update_prompt.dart';
@@ -68,6 +70,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
+      floatingActionButton: const RestBubble(),
       body: ListView(
         padding: EdgeInsets.fromLTRB(
           20,
@@ -147,6 +150,11 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ],
               ),
+            ),
+            _Row(
+              'Rest alert over other apps',
+              subtitle: 'Permissions and a quick test',
+              onTap: () => showRestAccessSheet(context),
             ),
             SwitchListTile(
               contentPadding: EdgeInsets.zero,

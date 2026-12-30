@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/session/rest_bubble.dart';
 import 'router.dart';
 import 'theme.dart';
 
@@ -36,6 +37,7 @@ class HomeShell extends StatelessWidget {
   Widget build(BuildContext context) => Scaffold(
     extendBody: true,
     body: child,
+    floatingActionButton: const RestBubble(),
     bottomNavigationBar: _GlassNav(
       index: indexOf(location),
       onSelect: (i) => context.go(_tabs[i].$1),

@@ -34,6 +34,26 @@ class RestState {
     final left = endsAt.difference(now);
     return left.isNegative ? Duration.zero : left;
   }
+
+  /// Time since the end; zero while resting.
+  Duration overtime(DateTime now) {
+    final over = now.difference(endsAt);
+    return over.isNegative ? Duration.zero : over;
+  }
+
+  /// After this the rest is forgotten rather than counted (a workout that was
+  /// left open).
+  static const maxOvertime = Duration(minutes: 15);
+
+  /// "1:24" left, or "-0:12" once it is over.
+  String clock(DateTime now) {
+    final over = overtime(now).inSeconds;
+    final seconds = over > 0
+        ? over
+        : (remaining(now).inMilliseconds / 1000).ceil();
+    return '${over > 0 ? '-' : ''}${seconds ~/ 60}:'
+        '${(seconds % 60).toString().padLeft(2, '0')}';
+  }
 }
 
 class RestTimer extends Notifier<RestState?> {
@@ -80,7 +100,7 @@ class RestTimer extends Notifier<RestState?> {
     unawaited(ref.read(restAlertsProvider).start(endsAt: endsAt, next: s.next));
   }
 
-  /// Skip the rest or dismiss the "time is up" banner.
+  /// Skip the rest, or stop counting its overtime.
   void stop() {
     if (state == null) return;
     state = null;
@@ -104,7 +124,9 @@ class RestBanner extends ConsumerStatefulWidget {
 
 class _RestBannerState extends ConsumerState<RestBanner> {
   Timer? _ticker;
-  bool _alerted = false;
+
+  /// The rest was seen running here, so its end is news.
+  bool _running = false;
 
   @override
   void dispose() {
@@ -112,13 +134,17 @@ class _RestBannerState extends ConsumerState<RestBanner> {
     super.dispose();
   }
 
+  DateTime get _now => ref.read(clockProvider)();
+
   void _sync(RestState? state) {
-    if (state == null) {
+    if (state == null || state.remaining(_now) == Duration.zero) {
       _ticker?.cancel();
       _ticker = null;
-      _alerted = false;
+      if (state != null && _running) HapticFeedback.heavyImpact();
+      _running = false;
       return;
     }
+    _running = true;
     _ticker ??= Timer.periodic(
       const Duration(milliseconds: 250),
       (_) => mounted ? setState(() {}) : null,
@@ -129,29 +155,15 @@ class _RestBannerState extends ConsumerState<RestBanner> {
   Widget build(BuildContext context) {
     final state = ref.watch(restTimerProvider);
     _sync(state);
-    final now = ref.watch(clockProvider)();
 
     Widget child = const SizedBox(width: double.infinity);
-    if (state != null) {
-      final left = state.remaining(now);
-      final done = left == Duration.zero;
-      if (done && !_alerted) {
-        _alerted = true;
-        HapticFeedback.heavyImpact();
-        // The "time is up" banner leaves by itself after a few seconds.
-        Future.delayed(const Duration(seconds: 6), () {
-          if (mounted && ref.read(restTimerProvider) == state) {
-            ref.read(restTimerProvider.notifier).stop();
-          }
-        });
-      } else if (!done) {
-        _alerted = false;
-      }
+    // Over: nothing here. The notification says so, and the bubble on the
+    // other tabs counts the overtime (owner, 2026-12-29).
+    if (state != null && _running) {
       child = _Banner(
         key: const ValueKey('rest'),
         state: state,
-        left: left,
-        done: done,
+        now: _now,
         onOpen: () => showRestFocus(context),
         onAdd: () =>
             ref.read(restTimerProvider.notifier).addSeconds(restAddSeconds),
@@ -172,16 +184,14 @@ class _Banner extends StatelessWidget {
   const _Banner({
     super.key,
     required this.state,
-    required this.left,
-    required this.done,
+    required this.now,
     required this.onOpen,
     required this.onAdd,
     required this.onStop,
   });
 
   final RestState state;
-  final Duration left;
-  final bool done;
+  final DateTime now;
 
   /// Opens the full-screen timer.
   final VoidCallback onOpen;
@@ -191,28 +201,24 @@ class _Banner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final seconds = (left.inMilliseconds / 1000).ceil();
-    final clock =
-        '${seconds ~/ 60}:${(seconds % 60).toString().padLeft(2, '0')}';
+    final clock = state.clock(now);
+    final left = state.remaining(now);
     final progress = state.totalSeconds == 0
         ? 1.0
         : 1 - left.inMilliseconds / (state.totalSeconds * 1000);
 
     return Semantics(
-      liveRegion: done,
-      label: done ? 'Rest over' : 'Resting, $clock left',
+      label: 'Resting, $clock left',
       child: GestureDetector(
-        onTap: done ? null : onOpen,
+        onTap: onOpen,
         child: Container(
           margin: const EdgeInsets.fromLTRB(16, 8, 16, 4),
           padding: const EdgeInsets.fromLTRB(14, 10, 6, 10),
           decoration: BoxDecoration(
-            color: done ? AppColors.primary : AppColors.surfaceAlt,
+            color: AppColors.surfaceAlt,
             borderRadius: BorderRadius.circular(AppRadii.card),
             border: Border.all(
-              color: done
-                  ? AppColors.primary
-                  : AppColors.primary.withValues(alpha: 0.35),
+              color: AppColors.primary.withValues(alpha: 0.35),
             ),
           ),
           child: Row(
@@ -220,12 +226,7 @@ class _Banner extends StatelessWidget {
               SizedBox(
                 width: 40,
                 height: 40,
-                child: done
-                    ? const Icon(
-                        Icons.notifications_active_rounded,
-                        color: AppColors.onPrimary,
-                      )
-                    : ProgressRing(value: progress, size: 40, stroke: 4),
+                child: ProgressRing(value: progress, size: 40, stroke: 4),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -233,9 +234,8 @@ class _Banner extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      done ? 'Rest over!' : 'Rest $clock',
+                      'Rest $clock',
                       style: text.titleMedium?.copyWith(
-                        color: done ? AppColors.onPrimary : null,
                         fontWeight: FontWeight.w800,
                         fontFeatures: const [FontFeature.tabularFigures()],
                       ),
@@ -245,24 +245,19 @@ class _Banner extends StatelessWidget {
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                       style: text.bodySmall?.copyWith(
-                        color: done
-                            ? AppColors.onPrimary
-                            : AppColors.onSurfaceVariant,
+                        color: AppColors.onSurfaceVariant,
                       ),
                     ),
                   ],
                 ),
               ),
-              if (!done)
-                TextButton(onPressed: onAdd, child: const Text('+30 s')),
+              TextButton(onPressed: onAdd, child: const Text('+30 s')),
               IconButton(
                 onPressed: onStop,
-                tooltip: done ? 'Close' : 'Skip rest',
-                icon: Icon(
-                  done ? Icons.close_rounded : Icons.skip_next_rounded,
-                  color: done
-                      ? AppColors.onPrimary
-                      : AppColors.onSurfaceVariant,
+                tooltip: 'Skip rest',
+                icon: const Icon(
+                  Icons.skip_next_rounded,
+                  color: AppColors.onSurfaceVariant,
                 ),
               ),
             ],
