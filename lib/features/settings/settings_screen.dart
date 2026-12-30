@@ -153,7 +153,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
             ),
             _Row(
               'Rest alert over other apps',
-              subtitle: 'Permissions and a quick test',
+              subtitle: 'Permission and a quick test',
               onTap: () => showRestAccessSheet(context),
             ),
             SwitchListTile(

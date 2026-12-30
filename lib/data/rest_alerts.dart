@@ -25,32 +25,21 @@ abstract interface class RestAlerts {
   Future<void> start({required DateTime endsAt, required String next});
   Future<void> cancel();
 
-  /// What the phone allows for the pop-up over other apps.
-  Future<RestAccess> access();
+  /// Whether the phone lets the app run in the background (left out of
+  /// battery optimisation).
+  Future<bool> background();
 
   /// Open the phone's own page for a permission.
   Future<void> openAccess(RestAccessPage page);
 
-  /// Whether to explain the pop-up now: once per install.
+  /// Whether to explain the permission now: once per install.
   Future<bool> firstAsk();
 
   /// How the last rest was announced, in words; `null` when unknown.
   Future<String?> lastAlert();
 }
 
-enum RestAccessPage { allowPopUp, allowBackground, appInfo }
-
-class RestAccess {
-  const RestAccess({required this.popUp, required this.background});
-
-  /// "Display over other apps".
-  final bool popUp;
-
-  /// Left out of battery optimisation.
-  final bool background;
-
-  bool get complete => popUp && background;
-}
+enum RestAccessPage { allowBackground, appInfo }
 
 /// Does nothing (tests, platforms without notifications).
 class NoRestAlerts implements RestAlerts {
@@ -69,8 +58,7 @@ class NoRestAlerts implements RestAlerts {
   Future<void> cancel() async {}
 
   @override
-  Future<RestAccess> access() async =>
-      const RestAccess(popUp: true, background: true);
+  Future<bool> background() async => true;
 
   @override
   Future<void> openAccess(RestAccessPage page) async {}
@@ -143,16 +131,13 @@ class LocalRestAlerts implements RestAlerts {
   }
 
   @override
-  Future<RestAccess> access() async {
+  Future<bool> background() async {
     try {
       final now = await _service.invokeMapMethod<String, bool>('access');
-      return RestAccess(
-        popUp: now?['popUp'] ?? false,
-        background: now?['background'] ?? false,
-      );
+      return now?['background'] ?? false;
     } on Object catch (e) {
       debugPrint('Rest access unknown: $e');
-      return const RestAccess(popUp: false, background: false);
+      return false;
     }
   }
 
@@ -177,16 +162,13 @@ class LocalRestAlerts implements RestAlerts {
   @override
   Future<String?> lastAlert() async {
     try {
-      // "card 0" (RestService.kt).
+      // "sent 0" (RestService.kt).
       final last = await _service.invokeMethod<String>('lastAlert');
       final [what, late] = last?.split(' ') ?? const ['', '0'];
       final words = switch (what) {
-        'card' => 'shown as a card',
-        'open' => 'no card, Gym Tracker was in front',
-        'permission' => 'no card, the permission was off',
-        'screen' => 'no card, the phone was locked or the screen off',
-        'refused' => 'the phone refused the card, sent as a notification',
-        'hidden' => 'the open app does not allow cards, sent as a notification',
+        'sent' => 'sent while another app was open',
+        'open' => 'sent while Gym Tracker was open',
+        'screen' => 'sent while the phone was locked',
         _ => null,
       };
       if (words == null) return null;

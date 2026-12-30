@@ -46,15 +46,10 @@ class MainActivity : FlutterActivity() {
                     }
                     "access" -> result.success(
                         mapOf(
-                            "popUp" to RestPopup.allowed(this),
                             "background" to getSystemService(PowerManager::class.java)
                                 .isIgnoringBatteryOptimizations(packageName),
                         ),
                     )
-                    "allowPopUp" -> {
-                        openForApp(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
-                        result.success(null)
-                    }
                     "allowBackground" -> {
                         @SuppressLint("BatteryLife")
                         val ask = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
@@ -69,7 +64,8 @@ class MainActivity : FlutterActivity() {
                     // True once per install, and only without the permission.
                     "firstAsk" -> {
                         val seen = getSharedPreferences("rest", Context.MODE_PRIVATE)
-                        val ask = !RestPopup.allowed(this) && !seen.getBoolean("asked", false)
+                        val ask = !getSystemService(PowerManager::class.java)
+                            .isIgnoringBatteryOptimizations(packageName) && !seen.getBoolean("asked", false)
                         if (ask) seen.edit().putBoolean("asked", true).apply()
                         result.success(ask)
                     }
@@ -102,7 +98,7 @@ class MainActivity : FlutterActivity() {
     }
 
     // Not onStart/onStop: Android may report onStop up to 10 seconds after
-    // another app was opened, and a rest that ended in between had no pop-up.
+    // another app was opened.
     override fun onResume() {
         super.onResume()
         visible = true
@@ -117,7 +113,7 @@ class MainActivity : FlutterActivity() {
         startActivity(Intent(action, Uri.parse("package:$packageName")))
 
     companion object {
-        /** In front: no pop-up over the app itself. */
+        /** In front. */
         var visible = false
             private set
     }

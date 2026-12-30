@@ -6,8 +6,8 @@ import '../../app/theme.dart';
 import '../../data/rest_alerts.dart';
 import 'rest_timer.dart';
 
-/// Explains and opens the two phone permissions behind "Rest over" on top of
-/// other apps. Shown once when a session opens, and from Settings.
+/// Explains and opens the phone permission behind "Rest over" while another
+/// app is open. Shown once when a session opens, and from Settings.
 Future<void> showRestAccessSheet(BuildContext context) =>
     showModalBottomSheet<void>(
       context: context,
@@ -26,11 +26,11 @@ class _RestAccessSheet extends ConsumerStatefulWidget {
 }
 
 class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
-  /// Long enough to open another app.
-  static const _testSeconds = 8;
+  /// Longer than some phones (XOS) take to pause an app in the background.
+  static const _testSeconds = 15;
 
   late final AppLifecycleListener _lifecycle;
-  RestAccess? _access;
+  bool? _background;
   String? _last;
   bool _testing = false;
 
@@ -51,11 +51,11 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
   }
 
   Future<void> _check() async {
-    final access = await _alerts.access();
+    final background = await _alerts.background();
     final last = await _alerts.lastAlert();
     if (!mounted) return;
     setState(() {
-      _access = access;
+      _background = background;
       _last = last;
     });
   }
@@ -74,7 +74,7 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
     final muted = text.bodySmall?.copyWith(color: AppColors.onSurfaceVariant);
-    final access = _access;
+    final background = _background;
     // A test would replace the real rest.
     final resting =
         (ref.watch(restTimerProvider)?.remaining(ref.read(clockProvider)()) ??
@@ -92,38 +92,31 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
         Text('Rest over, even in other apps', style: text.titleLarge),
         const SizedBox(height: 4),
         Text(
-          'Scrolling between sets? A small card tells you when to lift '
-          'again. Your phone asks you to allow it.',
+          'Scrolling between sets? A pop-up tells you when to lift again. '
+          'Some phones pause apps a few seconds after you leave, so allow '
+          'Gym Tracker to keep running.',
           style: text.bodyMedium?.copyWith(color: AppColors.onSurfaceVariant),
         ),
         const SizedBox(height: 12),
         _permission(
-          title: 'Display over other apps',
-          why: 'Shows the card on top of any app.',
-          on: access?.popUp,
-          page: RestAccessPage.allowPopUp,
-        ),
-        _permission(
           title: 'Run without battery limits',
           why: 'Keeps the timer alive while you are elsewhere.',
-          on: access?.background,
+          on: background,
           page: RestAccessPage.allowBackground,
         ),
-        if (access != null && !access.popUp) ...[
-          const SizedBox(height: 4),
-          Text(
-            'Is the switch greyed out? Open App info, tap ⋮ and choose '
-            '"Allow restricted settings", then try again.',
-            style: muted,
+        const SizedBox(height: 4),
+        Text(
+          'Still no pop-up? In App info, also turn on background usage and '
+          'auto-start, if your phone has them.',
+          style: muted,
+        ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: TextButton(
+            onPressed: () => _alerts.openAccess(RestAccessPage.appInfo),
+            child: const Text('Open App info'),
           ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton(
-              onPressed: () => _alerts.openAccess(RestAccessPage.appInfo),
-              child: const Text('Open App info'),
-            ),
-          ),
-        ],
+        ),
         const SizedBox(height: 12),
         OutlinedButton.icon(
           onPressed: resting ? null : _test,
@@ -133,7 +126,7 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
         if (_testing) ...[
           const SizedBox(height: 8),
           Text(
-            'Now open another app and wait for the card.',
+            'Now open another app and wait for the pop-up.',
             textAlign: TextAlign.center,
             style: muted,
           ),
@@ -145,7 +138,7 @@ class _RestAccessSheetState extends ConsumerState<_RestAccessSheet> {
         const SizedBox(height: 8),
         FilledButton(
           onPressed: () => Navigator.pop(context),
-          child: Text(access?.complete ?? false ? 'Done' : 'Not now'),
+          child: Text(background ?? false ? 'Done' : 'Not now'),
         ),
       ],
     );
