@@ -13,7 +13,7 @@ import 'package:gymtracker/features/session/rest_timer.dart';
 import 'package:gymtracker/features/session/session_logic.dart';
 
 /// Records what the rest timer asks the notification layer to do.
-class _Alerts implements RestAlerts {
+class _Alerts extends NoRestAlerts {
   late ValueChanged<DateTime?> change;
 
   @override

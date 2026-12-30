@@ -24,6 +24,29 @@ abstract interface class RestAlerts {
 
   Future<void> start({required DateTime endsAt, required String next});
   Future<void> cancel();
+
+  /// What the phone allows for the pop-up over other apps.
+  Future<RestAccess> access();
+
+  /// Open the phone's own page for a permission.
+  Future<void> openAccess(RestAccessPage page);
+
+  /// Whether to explain the pop-up now: once per install.
+  Future<bool> firstAsk();
+}
+
+enum RestAccessPage { allowPopUp, allowBackground, appInfo }
+
+class RestAccess {
+  const RestAccess({required this.popUp, required this.background});
+
+  /// "Display over other apps".
+  final bool popUp;
+
+  /// Left out of battery optimisation.
+  final bool background;
+
+  bool get complete => popUp && background;
 }
 
 /// Does nothing (tests, platforms without notifications).
@@ -41,6 +64,16 @@ class NoRestAlerts implements RestAlerts {
 
   @override
   Future<void> cancel() async {}
+
+  @override
+  Future<RestAccess> access() async =>
+      const RestAccess(popUp: true, background: true);
+
+  @override
+  Future<void> openAccess(RestAccessPage page) async {}
+
+  @override
+  Future<bool> firstAsk() async => false;
 }
 
 /// The rest runs in a native foreground service (`RestService.kt`), so it also
@@ -100,6 +133,38 @@ class LocalRestAlerts implements RestAlerts {
       });
     } on Object catch (e) {
       debugPrint('Rest alert not started: $e');
+    }
+  }
+
+  @override
+  Future<RestAccess> access() async {
+    try {
+      final now = await _service.invokeMapMethod<String, bool>('access');
+      return RestAccess(
+        popUp: now?['popUp'] ?? false,
+        background: now?['background'] ?? false,
+      );
+    } on Object catch (e) {
+      debugPrint('Rest access unknown: $e');
+      return const RestAccess(popUp: false, background: false);
+    }
+  }
+
+  @override
+  Future<void> openAccess(RestAccessPage page) async {
+    try {
+      await _service.invokeMethod<void>(page.name);
+    } on Object catch (e) {
+      debugPrint('${page.name} not opened: $e');
+    }
+  }
+
+  @override
+  Future<bool> firstAsk() async {
+    try {
+      return await _service.invokeMethod<bool>('firstAsk') ?? false;
+    } on Object {
+      return false;
     }
   }
 

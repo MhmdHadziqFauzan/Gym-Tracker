@@ -1,6 +1,11 @@
 package com.gymtracker
 
+import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
+import android.net.Uri
+import android.os.PowerManager
+import android.provider.Settings
 import android.view.WindowManager
 import androidx.core.content.FileProvider
 import io.flutter.embedding.android.FlutterActivity
@@ -39,6 +44,34 @@ class MainActivity : FlutterActivity() {
                         RestService.stop(applicationContext)
                         result.success(null)
                     }
+                    "access" -> result.success(
+                        mapOf(
+                            "popUp" to RestPopup.allowed(this),
+                            "background" to getSystemService(PowerManager::class.java)
+                                .isIgnoringBatteryOptimizations(packageName),
+                        ),
+                    )
+                    "allowPopUp" -> {
+                        openForApp(Settings.ACTION_MANAGE_OVERLAY_PERMISSION)
+                        result.success(null)
+                    }
+                    "allowBackground" -> {
+                        @SuppressLint("BatteryLife")
+                        val ask = Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS
+                        openForApp(ask)
+                        result.success(null)
+                    }
+                    "appInfo" -> {
+                        openForApp(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
+                        result.success(null)
+                    }
+                    // True once per install, and only without the permission.
+                    "firstAsk" -> {
+                        val seen = getSharedPreferences("rest", Context.MODE_PRIVATE)
+                        val ask = !RestPopup.allowed(this) && !seen.getBoolean("asked", false)
+                        if (ask) seen.edit().putBoolean("asked", true).apply()
+                        result.success(ask)
+                    }
                     else -> result.notImplemented()
                 }
             } catch (e: Exception) {
@@ -65,6 +98,25 @@ class MainActivity : FlutterActivity() {
                     result.error("update", e.message, null)
                 }
             }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        visible = true
+    }
+
+    override fun onStop() {
+        visible = false
+        super.onStop()
+    }
+
+    private fun openForApp(action: String) =
+        startActivity(Intent(action, Uri.parse("package:$packageName")))
+
+    companion object {
+        /** On screen: no pop-up over the app itself. */
+        var visible = false
+            private set
     }
 
     override fun cleanUpFlutterEngine(flutterEngine: FlutterEngine) {

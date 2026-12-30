@@ -1,6 +1,8 @@
 package com.gymtracker
 
 import android.app.AlarmManager
+import android.app.KeyguardManager
+import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
@@ -25,7 +27,9 @@ import androidx.core.content.ContextCompat
  * freeze an app that is not on screen: a scheduled notification then never
  * showed up while another app was open. While resting it shows the countdown (a
  * Live Update on Android 16+); at the end it pops up "Rest over" on top of
- * whatever is open. An exact alarm does the same if the process was killed.
+ * whatever is open: as [RestPopup] when the owner allowed it and another app is
+ * open, else as a notification. An exact alarm does the same if the process
+ * was killed.
  *
  * Everything runs on the main thread.
  */
@@ -36,6 +40,10 @@ class RestService : Service() {
     private var wakeLock: PowerManager.WakeLock? = null
     private var lastStartId = 0
 
+    /** On screen now, with the notification that belongs to it. */
+    private var popup: RestPopup? = null
+    private var alert: Notification? = null
+
     override fun onBind(intent: Intent?): IBinder? = null
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -44,6 +52,12 @@ class RestService : Service() {
             intent?.getLongExtra(ENDS_AT, 0) ?: 0,
             intent?.getStringExtra(NEXT) ?: "next set",
         )
+        // The alarm of the rest that just popped up: nothing left to do.
+        val shown = alert
+        if (intent?.action == FINISH && rest == null && popup != null && shown != null) {
+            foreground(DONE_ID, shown)
+            return START_NOT_STICKY
+        }
         // Required within seconds of every start, also when it ends right away.
         showCountdown(rest ?: sent)
         when (intent?.action) {
@@ -74,6 +88,9 @@ class RestService : Service() {
     /** Waits for the end of the current rest, also with the screen off. */
     private fun run() {
         val now = rest ?: return
+        popup?.remove()
+        popup = null
+        alert = null
         val left = (now.endsAt - System.currentTimeMillis()).coerceAtLeast(0)
         handler.removeCallbacksAndMessages(null)
         handler.postDelayed({ finish(now) }, left)
@@ -85,8 +102,21 @@ class RestService : Service() {
 
     private fun finish(done: Rest) {
         end(this)
-        close()
-        val alert = NotificationCompat.Builder(this, DONE_CHANNEL)
+        handler.removeCallbacksAndMessages(null)
+        val shown = RestPopup(
+            this,
+            done.next,
+            onTap = { packageManager.getLaunchIntentForPackage(packageName)?.let(::startActivity) },
+            onGone = {
+                popup = null
+                // The notification stays in the shade.
+                if (rest == null) close(keep = true)
+            },
+        ).takeIf { canPopUp() && it.show() }
+        val alert = NotificationCompat.Builder(
+            this,
+            if (shown == null) DONE_CHANNEL else DONE_POPUP_CHANNEL,
+        )
             .setSmallIcon(R.drawable.ic_rest_timer)
             .setColor(LIME)
             .setContentTitle("Rest over")
@@ -98,14 +128,36 @@ class RestService : Service() {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .build()
-        getSystemService(NotificationManager::class.java).notify(DONE_ID, alert)
+        if (shown == null) {
+            close()
+            getSystemService(NotificationManager::class.java).notify(DONE_ID, alert)
+        } else {
+            // Stays a foreground service until the popup is gone, else the
+            // phone may freeze the app and leave the popup standing.
+            popup = shown
+            this.alert = alert
+            foreground(DONE_ID, alert)
+        }
     }
 
-    private fun close() {
+    /** Another app is open and the phone is in use. */
+    private fun canPopUp() = !MainActivity.visible &&
+        RestPopup.allowed(this) &&
+        getSystemService(PowerManager::class.java).isInteractive &&
+        !getSystemService(KeyguardManager::class.java).isKeyguardLocked
+
+    /** [keep] leaves the shown notification behind. */
+    private fun close(keep: Boolean = false) {
+        popup?.remove()
+        popup = null
+        alert = null
         handler.removeCallbacksAndMessages(null)
         wakeLock?.takeIf { it.isHeld }?.release()
         wakeLock = null
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        ServiceCompat.stopForeground(
+            this,
+            if (keep) ServiceCompat.STOP_FOREGROUND_DETACH else ServiceCompat.STOP_FOREGROUND_REMOVE,
+        )
         // Not when another start is already on its way.
         stopSelf(lastStartId)
     }
@@ -117,6 +169,8 @@ class RestService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacksAndMessages(null)
+        popup?.remove()
+        popup = null
         wakeLock?.takeIf { it.isHeld }?.release()
         if (instance === this) instance = null
         super.onDestroy()
@@ -146,12 +200,16 @@ class RestService : Service() {
             .addAction(0, "+$ADD_SECONDS s", button(ADD, shown))
             .addAction(0, "Skip rest", button(SKIP, shown))
             .build()
+        foreground(COUNTDOWN_ID, countdown)
+    }
+
+    private fun foreground(id: Int, shown: Notification) {
         val type = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
             ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE
         } else {
             0
         }
-        ServiceCompat.startForeground(this, COUNTDOWN_ID, countdown, type)
+        ServiceCompat.startForeground(this, id, shown, type)
     }
 
     private fun button(action: String, shown: Rest) = pending(this, action, shown)
@@ -178,6 +236,9 @@ class RestService : Service() {
         private const val COUNTDOWN_CHANNEL = "rest_countdown"
         private const val DONE_CHANNEL = "rest_done"
 
+        /** Sound without a second pop-up below [RestPopup]. */
+        private const val DONE_POPUP_CHANNEL = "rest_done_popup"
+
         /** Same as `restAddSeconds` in Dart. */
         private const val ADD_SECONDS = 30
         private const val LIME = 0xFFCCFF00.toInt()
@@ -201,7 +262,7 @@ class RestService : Service() {
             ContextCompat.startForegroundService(context, intent(context, START, wanted))
         }
 
-        /** Skipped in the app, or its "Rest over" banner was closed. */
+        /** Skipped in the app. */
         fun stop(context: Context) {
             end(context)
             // Not running yet: the pending start sees that the rest is gone.
@@ -256,6 +317,16 @@ class RestService : Service() {
                     DONE_CHANNEL, "Rest over", NotificationManager.IMPORTANCE_HIGH,
                 ).apply {
                     description = "Alerts when your rest time is up"
+                    enableVibration(true)
+                },
+            )
+            manager.createNotificationChannel(
+                NotificationChannel(
+                    DONE_POPUP_CHANNEL,
+                    "Rest over, over other apps",
+                    NotificationManager.IMPORTANCE_DEFAULT,
+                ).apply {
+                    description = "Sound of the pop-up over other apps"
                     enableVibration(true)
                 },
             )
