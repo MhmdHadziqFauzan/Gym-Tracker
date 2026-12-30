@@ -17,7 +17,7 @@ import 'rest_timer.dart';
 class RestBubble extends ConsumerStatefulWidget {
   const RestBubble({super.key});
 
-  static const size = 76.0;
+  static const size = 60.0;
 
   @override
   ConsumerState<RestBubble> createState() => _RestBubbleState();
@@ -90,38 +90,35 @@ class _Bubble extends StatelessWidget {
           shape: BoxShape.circle,
           color: fill,
           boxShadow: [
-            BoxShadow(color: fill.withValues(alpha: 0.35), blurRadius: 24),
+            BoxShadow(color: fill.withValues(alpha: 0.35), blurRadius: 18),
           ],
         ),
         child: CustomPaint(
-          painter: _LeftPainter(over ? 1 : left.clamp(0, 1), ink),
+          painter: _RestRingPainter(
+            left: over ? 1 : left.clamp(0, 1),
+            color: ink,
+            label: text.labelSmall!.copyWith(
+              color: ink,
+              fontSize: 9,
+              height: 1,
+              letterSpacing: 0,
+              fontWeight: FontWeight.w900,
+            ),
+          ),
           child: ExcludeSemantics(
             child: Padding(
-              padding: const EdgeInsets.all(13),
+              // Inside the ring; a little lower, clear of the word.
+              padding: const EdgeInsets.fromLTRB(12, 14, 12, 11),
               child: FittedBox(
                 fit: BoxFit.scaleDown,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'REST',
-                      style: text.labelSmall?.copyWith(
-                        color: ink,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    Text(
-                      rest.clock(now),
-                      style: text.titleMedium?.copyWith(
-                        color: ink,
-                        height: 1.1,
-                        fontWeight: FontWeight.w800,
-                        fontFeatures: const [FontFeature.tabularFigures()],
-                      ),
-                    ),
-                  ],
+                child: Text(
+                  rest.clock(now),
+                  style: text.titleSmall?.copyWith(
+                    color: ink,
+                    height: 1.1,
+                    fontWeight: FontWeight.w800,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
                 ),
               ),
             ),
@@ -132,38 +129,73 @@ class _Bubble extends StatelessWidget {
   }
 }
 
-/// Ring with the time left, just inside the edge.
-class _LeftPainter extends CustomPainter {
-  _LeftPainter(this.left, this.color);
+/// Ring with the time left, just inside the edge. "REST" is part of the line
+/// at the top, like ──REST── (owner, 2026-12-30).
+class _RestRingPainter extends CustomPainter {
+  _RestRingPainter({
+    required this.left,
+    required this.color,
+    required this.label,
+  });
 
   final double left;
   final Color color;
+  final TextStyle label;
+
+  static const _stroke = 3.0;
+  static const _inset = 7.5;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final arc = (Offset.zero & size).deflate(6);
+    final center = size.center(Offset.zero);
+    final radius = size.shortestSide / 2 - _inset;
+    final letters = [
+      for (final c in 'REST'.split(''))
+        TextPainter(
+          text: TextSpan(text: c, style: label),
+          textDirection: TextDirection.ltr,
+        )..layout(),
+    ];
+    const spacing = 0.6;
+    final width = letters.fold(0.0, (w, l) => w + l.width + spacing) - spacing;
+
+    // Each letter stands on the circle, turned with it.
+    var x = -width / 2;
+    for (final letter in letters) {
+      canvas
+        ..save()
+        ..translate(center.dx, center.dy)
+        ..rotate((x + letter.width / 2) / radius);
+      letter.paint(
+        canvas,
+        Offset(-letter.width / 2, -radius - letter.height / 2),
+      );
+      canvas.restore();
+      x += letter.width + spacing;
+      letter.dispose();
+    }
+
+    // The line runs from the end of the word around to its start.
+    final gap = (width / 2 + 2 + _stroke / 2) / radius;
+    final arc = Rect.fromCircle(center: center, radius: radius);
+    final sweep = math.pi * 2 - gap * 2;
     final pen = Paint()
       ..style = PaintingStyle.stroke
       ..strokeCap = StrokeCap.round
-      ..strokeWidth = 3.5;
+      ..strokeWidth = _stroke;
+    final start = -math.pi / 2 + gap;
     canvas.drawArc(
       arc,
-      0,
-      math.pi * 2,
+      start,
+      sweep,
       false,
       pen..color = color.withValues(alpha: 0.18),
     );
     if (left <= 0) return;
-    canvas.drawArc(
-      arc,
-      -math.pi / 2,
-      math.pi * 2 * left,
-      false,
-      pen..color = color,
-    );
+    canvas.drawArc(arc, start, sweep * left, false, pen..color = color);
   }
 
   @override
-  bool shouldRepaint(_LeftPainter old) =>
-      old.left != left || old.color != color;
+  bool shouldRepaint(_RestRingPainter old) =>
+      old.left != left || old.color != color || old.label != label;
 }
